@@ -727,6 +727,22 @@ describe("a tool call runs its routes as the person, via Claude (SPEC §11, Who 
     );
   });
 
+  it("tells Claude a saved template stops following the built-in one, and follows it again on null (SPEC §9)", async () => {
+    const tool = (await listTools()).find((t) => t.name === "update_template")!;
+    expect(tool.description).toContain("Saving opts it out of upgrades; say so.");
+    const arg = (tool.inputSchema.properties as Record<string, { description: string }>)
+      .email_template;
+    expect(arg?.description).toContain("`null`, or the default's text, follows the default again.");
+    expect(await callOk("update_template", { email_template: tpl("v1") })).toMatchObject({
+      saved: true,
+      follows_built_in: false,
+    });
+    expect(await callOk("update_template", { email_template: null })).toMatchObject({
+      saved: true,
+      follows_built_in: true,
+    });
+  });
+
   it("plans an import before committing, and never gives the attestation for the person", async () => {
     const file = { name: "l.txt", text: "a@x.io\n" };
     const plan = await callOk("import_subscribers", { file });
