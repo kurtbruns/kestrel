@@ -16,6 +16,7 @@ To move a running instance from one version to another, follow [Upgrade to a new
 - The Claude Code instructions a new instance starts with (`.claude/CLAUDE.md`) offer, once Lock the dashboard with Access is done, to turn on Managed OAuth and sign in, so Claude checks later setup pages through the API rather than asking what a screen shows.
 - The confirmation email's built-in line above the button reads "Please confirm your email address to start receiving the newsletter.", no longer thanking the reader for subscribing before they have. An instance still on the built-in line gets the new one; wording you edited is kept.
 - `kestrel init` refusing a folder with files in the way names three and counts the rest ("README.md, .gitignore, package.json, and 32 other files already exist"), instead of listing every file it would write.
+- The setup guide closes the smaller gaps the second new instance's setup found. Deploy the app explains a brief `error code: 1104` right after a deploy. Lock the dashboard with Access says where to see whether you already have Zero Trust. Create an AWS account no longer waits for an "account is ready" email. Request production access says AWS can grant a request at once. Verify it works can prove production access with an address that isn't verified in SES.
 
 ### Fixed
 

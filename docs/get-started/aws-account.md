@@ -41,7 +41,7 @@ AWS may offer two ways to sign up. Choose **Sign up for AWS (advanced)**. The ot
 
 5. Choose the free Basic support plan. It's enough for everything the setup guide does. Asking AWS to let SES send to anyone is a form in the SES console, with no paid support plan needed.
 
-6. Complete the sign-up. The console opens, signed in as the root user, and AWS emails the account's address when the account is ready.
+6. Complete the sign-up. The console opens, signed in as the root user.
 
 ## 3. Secure the root user
 

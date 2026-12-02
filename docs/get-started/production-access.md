@@ -21,7 +21,7 @@ AWS may visit the publication's website to review the request. On a new instance
 
 ## 2. Submit the request
 
-AWS reviews each request by hand, for the region the app sends from.
+AWS grants production access one region at a time, so request it for the region the app sends from.
 
 1. In the [SES console](https://console.aws.amazon.com/ses/), choose the region the app sends from, the one in `AWS_REGION`. Open the **Account dashboard**, select **View Get set up page**, and then **Request production access**.
 
@@ -38,7 +38,7 @@ AWS reviews each request by hand, for the region the app sends from.
 
 Most often, within seconds of the request, AWS sends an automated email asking for more information, in a support case. The SES console then shows **More information needed**, and the editor says AWS hasn't granted production access yet and has replied in AWS Support, with the case number. That's expected, and not a refusal: answer it as the next section describes.
 
-AWS can also grant the request as soon as it's submitted, with no questions. If its answer says production access is granted, skip to [Check that AWS granted it](#4-check-that-aws-granted-it).
+AWS may grant the request as soon as it's submitted, with no questions. If its answer says production access is granted, skip to [Check that AWS granted it](#4-check-that-aws-granted-it).
 
 ## 3. Answer AWS's questions
 
