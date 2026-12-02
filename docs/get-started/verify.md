@@ -101,11 +101,14 @@ The app writes a log line for each thing it does, and Cloudflare keeps them for 
 
 1. In the Cloudflare dashboard, go to **Workers & Pages**, and select your Worker, the `name` in the `production` block of `wrangler.jsonc`. Select **Observability**.
 
-2. Set the time range to one that covers the send from section 4, such as **Last 3 hours**. The default, **Last 1 hour**, misses an older send.
+2. Find the post you sent yourself in section 4. Search for it in either of two ways:
 
-3. In **Search with query language...**, enter `event : send.completed`, and press Enter. The post you sent yourself in section 4 is listed, with its `sendId`.
+    - In **Search with query language...**, enter `event = "send.completed"`, and press Enter.
+    - Open the **Query Builder** with the button at the left of the search box. Under **Filters**, add `event` equals `send.completed`, and select **Run Query**.
 
-4. Check for errors. On a healthy instance, the **Events** chart reads **0 Errors**. To list any, search for `level : error` instead. Nothing is listed, and this is the first place to look when something seems wrong.
+    The send is listed, with its `sendId`. If nothing is listed, choose a time range that covers the send, and search again.
+
+3. Search the same way for `level` equal to `error`. A healthy instance shows nothing, and this is the first place to look when something seems wrong.
 
 A long time range may show only a sample, so narrow it when you follow one send by its `sendId`. Cloudflare's [Query Builder](https://developers.cloudflare.com/workers/observability/query-builder/) describes the rest of the screen.
 

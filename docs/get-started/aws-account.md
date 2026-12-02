@@ -17,9 +17,9 @@ The address you sign up with belongs to the account's root user, the identity th
 
 1. Choose an address named for its purpose, on your own domain, such as `aws@example.com`. Use one you'll keep, since recovering the account depends on it.
 
-2. Make sure it receives mail before you sign up, since AWS emails it a code right away. If `example.com` receives mail at another mail host, such as Google Workspace, create the address there, and skip to step 6. Email Routing, which the next steps use, replaces a domain's mail servers.
+2. Make sure it receives mail before you sign up, since AWS emails it a code right away. If `example.com` already receives mail at a mail host, create the address there, and skip to step 6. Email Routing, which the next steps use, replaces a domain's mail servers.
 
-3. If `example.com` isn't on Email Routing yet, forward the address to your inbox with Cloudflare Email Routing. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Compute → Email Service → Email Routing**, select **Onboard Domain**, and choose `example.com`. Cloudflare adds the DNS records that deliver the domain's mail to it. Cloudflare's [Enable Email Routing](https://developers.cloudflare.com/email-routing/get-started/enable-email-routing/) shows each screen.
+3. If `example.com` receives no mail yet, forward the address to your inbox with Cloudflare Email Routing. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Compute → Email Service → Email Routing**, select **Onboard Domain**, and choose `example.com`. Cloudflare adds the DNS records that deliver the domain's mail to it. Cloudflare's [Enable Email Routing](https://developers.cloudflare.com/email-routing/get-started/enable-email-routing/) shows each screen.
 
 4. Under **Destination Addresses**, add your inbox's address. Cloudflare emails it a link. Open that email, and select **Verify email address**.
 
