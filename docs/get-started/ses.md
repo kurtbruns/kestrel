@@ -4,8 +4,6 @@ This page connects the app to Amazon Simple Email Service (Amazon SES), which de
 
 In this guide, you set up how the app sends mail through SES and receives bounces and complaints.
 
-These steps assume a new AWS account, whose SES console opens on a setup wizard. If the account has used SES before, check that it has a **Domain** identity for `send.example.com`, with **Easy DKIM** at **RSA_2048_BIT** and a MAIL FROM domain of `bounce`. Check too that it's on à la carte pricing, with Virtual Deliverability Manager and Auto Validation off. Then start at [Publish the DNS records](#2-publish-the-dns-records), and verify both test addresses in section 3.
-
 ## Before you begin
 
 - An AWS account for the newsletter, from [Create an AWS account](aws-account.md).
@@ -32,6 +30,11 @@ A new account's console opens on a setup wizard. Besides your hostname and your 
 - **Every deliverability feature off.** Kestrel records each delivery, bounce, and complaint itself. Engagement tracking would add a tracking pixel and rewrite every link after the publisher has tested the email. Auto Validation drops addresses without Kestrel hearing why.
 
 The configuration set you make in section 4 uses the account's settings, so these choices reach the newsletter's email.
+
+If you've used SES before, the console has no wizard. Check that the account has these, creating the identity under **Configuration → Identities** if it's missing, then go on to [Publish the DNS records](#2-publish-the-dns-records):
+
+- A **Domain** identity for `send.example.com`, with **Easy DKIM** at **RSA_2048_BIT** and `bounce` as its MAIL FROM domain
+- À la carte pricing, with Virtual Deliverability Manager and Auto Validation off
 
 1. On the card headed **Start using Amazon Simple Email Service**, select **Get started**.
 
@@ -89,7 +92,7 @@ SES lists five records that prove you control `send.example.com`: three for DKIM
 
 ## 3. Verify your second test address
 
-1. In SES, under **Configuration**, choose **Identities**, then **Create identity**. Select **Email address**, and enter your second test address. Leave **Assign a default configuration set** and **Assign to a tenant** unchecked. The form's notice about DMARC is about sending from the address, and the app only sends to it. Choose **Create identity**.
+1. In SES, under **Configuration**, choose **Identities**, then **Create identity**. Select **Email address**, and enter your second test address, or each of them if you had no wizard. Leave **Assign a default configuration set** and **Assign to a tenant** unchecked. The form's notice about DMARC is about sending from the address, and the app only sends to it. Choose **Create identity**.
 
 2. Open the email AWS sends to each of your two addresses, and follow its link. Each identity's status changes to **Verified**.
 
