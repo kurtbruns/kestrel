@@ -26,5 +26,5 @@ Each one adds one thing, and you can come back to any of them later.
 - Before anyone relies on the newsletter, to hear when SES refuses your account or Kestrel stops: [Set up alerts](../guides/alerts.md)
 - Before you share your subscribe link: [Rate-limit the subscribe form](../guides/rate-limit.md)
 - To move to a new release: [Upgrade to a new release](../guides/upgrade.md)
-- To see when your list needs Workers Paid or higher SES limits: [As your list grows](../guides/as-your-list-grows.md)
+- To see when your list needs Workers Paid or higher SES limits, and what SES's Virtual Deliverability Manager adds: [As your list grows](../guides/as-your-list-grows.md)
 - To run scripts with no one signed in: [Automate with a service token](../guides/automate.md)

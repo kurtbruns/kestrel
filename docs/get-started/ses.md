@@ -13,25 +13,44 @@ In this guide, you set up how the app sends mail through SES and receives bounce
 
 SES sends only from an identity you've verified. Verifying the whole hostname lets any address on it send, and sets up DKIM, which lets inboxes trust your mail.
 
-The same form sets a custom MAIL FROM domain, so SPF also passes for your domain. [SPF: authorize the return path](../reference/sending-domain-dns.md#spf-authorize-the-return-path) explains why it matters.
+The same step sets a custom MAIL FROM domain, so SPF also passes for your domain. [SPF: authorize the return path](../reference/sending-domain-dns.md#spf-authorize-the-return-path) explains why it matters.
 
-1. Open the [SES console](https://console.aws.amazon.com/ses/), and choose a region near you in the region menu at the top right.
+1. Open the [SES console](https://console.aws.amazon.com/ses/). Before anything else, choose a region near you in the region menu at the top right, since the setup wizard creates everything in the region it shows.
 
     SES keeps identities, quotas, and the sandbox separately in each region, so do every step on this page in the region you chose. [Configuration](../reference/configuration.md#vars) says more about choosing one, under `AWS_REGION`.
 
 2. Note the region's code, such as `us-west-2`. The menu shows it beside the region's name, and [Amazon SES endpoints](https://docs.aws.amazon.com/general/latest/gr/ses.html) lists each one too. AWS names a region in more than one way, such as United States (Oregon) and US West (Oregon), so go by the code. Later steps use it.
 
-3. Under **Configuration**, choose **Identities**, then **Create identity**.
+3. The console shows a card headed **Start using Amazon Simple Email Service**. Select **Get started**.
 
-4. Select **Domain**, and enter `send.example.com`. Leave **Assign a default configuration set** and **Assign to a tenant** unchecked. Section 4 makes the configuration set, and the app names it on every email, so the hostname needs no default.
+    If there's no **Get started**, the account has used SES before. Under **Configuration**, choose **Identities**, then **Create identity**, and make a **Domain** identity for `send.example.com`, with step 5's MAIL FROM settings and **Easy DKIM** at **RSA_2048_BIT**. Check **Pricing plan** and **Virtual Deliverability Manager** in the menu against steps 6 and 7, then continue at step 11.
 
-5. Select **Use a custom MAIL FROM domain**. In **MAIL FROM domain**, enter `bounce`; the form shows `.send.example.com` after it. For **Behavior on MX failure**, keep **Use default MAIL FROM domain**.
+4. Under **Add your email address**, enter the first of the two test addresses that [section 3](#3-verify-your-test-addresses) describes, and choose **Next**.
 
-6. Expand **Advanced DKIM settings**, and select **Easy DKIM**. Keep **RSA_2048_BIT** as the key length. Choose **Create identity**.
+5. Under **Add your sending domain**, enter `send.example.com` as the **Sending domain**, and ignore the wizard's advice to use a domain that loads a webpage.
 
-7. The identity opens on its **Authentication** tab, which lists five DNS records to publish. Under DKIM, three CNAME records. Under **Custom MAIL FROM domain**, expand **Publish DNS records** for an MX record and a TXT record.
+    In **MAIL FROM domain - optional**, enter `bounce`; the form shows `.send.example.com` after it. For **Behavior on MX failure**, keep **Use default MAIL FROM domain**, and choose **Next**.
 
-8. Add all five to your domain's DNS records in Cloudflare, with their proxy status set to **DNS only**. SES can't read a proxied record, so check each one's status. You can import them in one go, or add them by hand:
+6. Under **Select pricing plan**, switch from **Essentials**, marked **Current plan**, to à la carte. At the bottom, under **Downgrade to à la carte pricing**, select **Cancel plan**, and then **Next**.
+
+    À la carte costs $0.10 per 1,000 emails, and Essentials $0.16 for features Kestrel doesn't use, as [Amazon SES pricing](https://aws.amazon.com/ses/pricing/) lists.
+
+7. Under **Deliverability enhancements**, all four features start on. Turn them off:
+
+    - Turn off **Virtual Deliverability Manager**, which charges for each email for a record Kestrel keeps itself. That also turns off **Engagement tracking**, which would add a tracking pixel and rewrite every link, and **Optimized shared delivery**.
+    - Clear **Auto Validation**. It drops addresses SES judges undeliverable without Kestrel hearing why, and SES still charges for them.
+
+    The configuration set you make in section 4 uses the account's settings, so what you choose here reaches the newsletter's email. Choose **Next**.
+
+8. Under **Create your Dedicated IP pool**, leave **Yes, enable Dedicated IPs** off, and choose **Next**. SES's shared addresses suit a newsletter, and dedicated ones cost a monthly fee.
+
+9. Under **Add tenant management**, leave **Tenant Name** empty, which skips it, and choose **Next**. One publication needs no tenant, and a tenant's name can't be changed later.
+
+10. Under **Review and get started with SES**, check three steps. Step 2 shows `bounce.send.example.com` with **Use default MAIL FROM domain**, and step 3 shows **À la carte**. Step 4 shows **Virtual Deliverability Manager** and **Auto Validation settings** as **Disabled**. Choose **Get started**.
+
+11. The console opens on **Get set up**. Under **Configuration**, choose **Identities**, and open `send.example.com`. Its **Authentication** tab lists five DNS records to publish. Under DKIM, three CNAME records, with **Easy DKIM** and **RSA_2048_BIT**, as the app needs. Under **Custom MAIL FROM domain**, expand **Publish DNS records** for an MX record and a TXT record.
+
+12. Add all five to your domain's DNS records in Cloudflare, with their proxy status set to **DNS only**. SES can't read a proxied record, so check each one's status. You can import them in one go, or add them by hand:
 
     - **Import them.** Copy this into a text file. Replace each `REPLACE_WITH_NAME_…` and `REPLACE_WITH_VALUE_…` with a DKIM record's name and value, exactly as SES lists them, and keep the dot after each. Replace `us-east-1` with your region's code. In the Cloudflare dashboard, open your domain's **DNS → Records**, select **Import and Export**, and import the file with **Proxy imported DNS records** unchecked. SES's own **Download .csv record set** is in a format Cloudflare doesn't import.
 
@@ -45,7 +64,7 @@ The same form sets a custom MAIL FROM domain, so SPF also passes for your domain
 
     - **Add them by hand.** Add each record exactly as SES lists it. Cloudflare adds your domain to the name, so each DKIM name ends in `._domainkey.send`, and the MAIL FROM records are named `bounce.send`.
 
-9. Wait until SES shows **Identity status** as **Verified**, and both **DKIM configuration** and **MAIL FROM configuration** as **Successful**.
+13. Wait until SES shows **Identity status** as **Verified**, and both **DKIM configuration** and **MAIL FROM configuration** as **Successful**.
 
     If they stay pending, check that each record's proxy status is **DNS only**.
 
@@ -73,9 +92,9 @@ DMARC tells inboxes what to do with mail that fails its checks, and can ask them
 
 A new SES account starts in the sandbox: it sends only to addresses you've verified, up to 200 emails a day and one a second. The test emails in [Verify it works](verify.md) go to two addresses of your own, so verify those now. [Request production access](production-access.md) lifts the limit, once AWS grants it.
 
-1. Choose two addresses you own, such as a personal address and a work address. Verify it works uses both.
+1. Choose two addresses you own, each its own inbox, such as a personal address and a work address. Verify it works replies from the second as a reader would, so it can't forward to the first.
 
-2. For each, under **Identities**, choose **Create identity**, select **Email address**, and enter it. Leave **Assign a default configuration set** and **Assign to a tenant** unchecked. The form's notice about DMARC is about sending from the address, and the app only sends to it. Choose **Create identity**.
+2. The wizard in section 1 already added the first. For the second, or both if you used the form, go to **Identities**, choose **Create identity**, select **Email address**, and enter it. Leave **Assign a default configuration set** and **Assign to a tenant** unchecked. The form's notice about DMARC is about sending from the address, and the app only sends to it. Choose **Create identity**.
 
 3. Open the email AWS sends to each address, and follow its link. The identity's status changes to **Verified**.
 
@@ -298,11 +317,11 @@ Replies to a post go to your From address, `newsletter@send.example.com`, which 
 
 3. Add `send.example.com` to Email Routing: select `example.com`, then **Settings**, and add `send` under **Subdomains**.
 
-4. Cloudflare adds MX, SPF, and DKIM records for `send.example.com`, and locks them. Wait until they show as added. Its SPF record is for forwarding: SES's mail passes SPF at `bounce.send.example.com`, from section 1.
+4. Cloudflare adds MX and SPF records for `send.example.com`, and locks them. The subdomain's row shows **Enabled**, with its DNS records **Locked**. Its SPF record is for forwarding: SES's mail passes SPF at `bounce.send.example.com`, from section 1.
 
 5. Under **Destination Addresses**, add the publisher's inbox. Open the email Cloudflare sends to it, and select **Verify email address**. If it isn't your inbox, ask the publisher to do this step.
 
-6. Under **Routing Rules**, select **Create routing rule**. For **Email pattern**, enter `newsletter`, the part of your From address before the `@`, and select `send.example.com`. Set **Action** to **Send to an email**, select the publisher's inbox as the **Destination**, and save.
+6. Under **Routing Rules**, select **Create routing rule**. For **Email pattern**, enter `newsletter`, the part of your From address before the `@`. The domain menu beside it starts on `example.com`, so change it to `send.example.com`. Set **Action** to **Send to an email**, select the publisher's inbox as the **Destination**, and save.
 
 7. **(Optional)** Forward your DMARC reports too, if you collect them and the address in your DMARC record doesn't receive mail. Add a rule that forwards `dmarc` the same way. Then change the record's `rua` to `mailto:dmarc@send.example.com`. Reports come about once a day from each inbox provider that received your mail. A day or two after your next email goes out, check that they arrive. Email Routing's **Activity log** shows each forward's status.
 
