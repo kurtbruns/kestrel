@@ -99,13 +99,13 @@ If the bounce address has no flag, or the complaint address is still pending, SE
 
 The app writes a log line for each thing it does, and Cloudflare keeps them for a few days, depending on your plan. They're the one record of what the app did and when, the once-a-minute schedule that sends posts included, so it's worth knowing where to look before you need it. Each of the app's lines shows its event's name under **Message**, such as `sweep.tick`. Every minute also has a line reading `* * * * *`, Cloudflare's own for the schedule that runs `sweep.tick`.
 
-1. In the Cloudflare dashboard, go to **Workers & Pages**, and select your Worker, the `name` in the `production` block of `wrangler.jsonc`. Select **Observability**, and then the **Overview** tab.
+1. In the Cloudflare dashboard, go to **Workers & Pages**, and select your Worker, the `name` in the `production` block of `wrangler.jsonc`. Select **Observability**.
 
-2. In the **Filter** section, select **+**. Select **Select key...** and enter `event`, choose **Equals**, then select **Select value...** and enter `send.completed`. Select **Run**.
+2. Set the time range to one that covers the send from section 4, such as **Last 3 hours**. The default, **Last 1 hour**, misses an older send.
 
-3. Open the **Events** view. The post you sent yourself in section 4 is there, with its `sendId`. If nothing is listed, choose a time range that covers the send, and run it again.
+3. In **Search with query language...**, enter `event : send.completed`, and press Enter. The post you sent yourself in section 4 is listed, with its `sendId`.
 
-4. Change the filter's key to `level` and its value to `error`, and run it again. A healthy instance shows nothing, and this is the first place to look when something seems wrong.
+4. Check for errors. On a healthy instance, the **Events** chart reads **0 Errors**. To list any, search for `level : error` instead. Nothing is listed, and this is the first place to look when something seems wrong.
 
 A long time range may show only a sample, so narrow it when you follow one send by its `sendId`. Cloudflare's [Query Builder](https://developers.cloudflare.com/workers/observability/query-builder/) describes the rest of the screen.
 
