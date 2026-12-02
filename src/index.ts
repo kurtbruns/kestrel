@@ -51,7 +51,7 @@ let reportedConfigError: string | undefined;
 function reportConfigError(err: ConfigError): void {
   if (reportedConfigError !== err.message) {
     reportedConfigError = err.message;
-    log.error("config.invalid", { variable: err.variable, message: err.message });
+    log.error("config.invalid", { variable: err.variable, error: err.message });
   }
 }
 

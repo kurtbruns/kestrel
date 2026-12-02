@@ -97,7 +97,7 @@ If the bounce address has no flag, or the complaint address is still pending, SE
 
 ## 7. Read the logs
 
-The app writes a log line for each thing it does, and Cloudflare keeps them for a few days, depending on your plan. They're the one record of what the app did and when, the once-a-minute schedule that sends posts included, so it's worth knowing where to look before you need it.
+The app writes a log line for each thing it does, and Cloudflare keeps them for a few days, depending on your plan. They're the one record of what the app did and when, the once-a-minute schedule that sends posts included, so it's worth knowing where to look before you need it. Each of the app's lines shows its event's name under **Message**, such as `sweep.tick`. Every minute also has a line reading `* * * * *`, Cloudflare's own for the schedule that runs `sweep.tick`.
 
 1. In the Cloudflare dashboard, go to **Workers & Pages**, and select your Worker, the `name` in the `production` block of `wrangler.jsonc`. Select **Observability**, and then the **Overview** tab.
 

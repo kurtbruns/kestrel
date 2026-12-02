@@ -41,6 +41,10 @@ let spies: MockInstance[] = [];
 /** Every line the helper logged so far, in order. */
 const lines = (): LoggedLine[] => logged(...spies);
 
+/** Every line as the console got it, `message` included, which `logged` checks and drops. */
+const rawLines = (): Record<string, unknown>[] =>
+  spies.flatMap((spy) => spy.mock.calls.map((call) => JSON.parse(String(call[0]))));
+
 const eventsFor = (sendId: string) =>
   lines()
     .filter((l) => l.sendId === sendId)
@@ -662,8 +666,24 @@ describe("the helper", () => {
     const [info, warn] = spies;
     expect(warn).toHaveBeenCalledTimes(1);
     expect(info).not.toHaveBeenCalled();
-    expect(lines()).toEqual([
-      { event: "send.halted", level: "warn", sendId: "s1", reason: "account", retries: 2 },
+    expect(rawLines()).toEqual([
+      {
+        event: "send.halted",
+        level: "warn",
+        message: "send.halted",
+        sendId: "s1",
+        reason: "account",
+        retries: 2,
+      },
+    ]);
+  });
+
+  it("names every line in its message, which no field of the caller's replaces (SPEC §12)", () => {
+    withRun("tick-9", () =>
+      log.info("sweep.tick", { ok: true, message: "ada@example.com", event: "x", level: "error" }),
+    );
+    expect(rawLines()).toEqual([
+      { event: "sweep.tick", level: "info", message: "sweep.tick", run: "tick-9", ok: true },
     ]);
   });
 
