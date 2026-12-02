@@ -6,7 +6,7 @@ In this guide, you set up Cloudflare Zero Trust, create one Access application t
 
 ## 1. Set up Zero Trust
 
-Access is part of Cloudflare Zero Trust. Your account needs a Zero Trust organization before it can create an Access application. Skip this section if your account already has one.
+Access is part of Cloudflare Zero Trust. Your account needs a Zero Trust organization before it can create an Access application. Skip this section if your account already has one. Its team name shows under **Zero Trust → Settings**.
 
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), select **Zero Trust**.
 

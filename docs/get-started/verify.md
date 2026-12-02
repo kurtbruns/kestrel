@@ -58,7 +58,7 @@ The publisher sets their own address in [Get notified](../publishing/get-notifie
 
 This is a real send, to a list of one. It proves the whole path: subscribing, confirming, scheduling, and sending.
 
-1. Open `https://newsletter.example.com/subscribe`, and subscribe with your second address.
+1. Open `https://newsletter.example.com/subscribe`, and subscribe with your second address. If AWS has already granted production access, you can use an address you own that isn't verified in SES instead. The sandbox couldn't mail it, so its arrival proves the grant too.
 
 2. Open the confirmation email, and follow its link. In the browser you subscribed from, the link confirms you at once. Anywhere else, such as your mail app's own browser, it opens a page headed "Finish subscribing": select **Confirm subscription** there. In the editor, **Subscribers** shows the address as **Confirmed**.
 
@@ -68,7 +68,7 @@ This is a real send, to a list of one. It proves the whole path: subscribing, co
 
 5. Cancel the send, to see that canceling stops it. Then select **Schedule** and **Send now** again, uncheck **Include in archive** as before, and let it go.
 
-6. When the send finishes, the post arrives at your second address. A notification arrives at your first, with the subject `Sent:` and the post's title.
+6. When the send finishes, the post arrives at the address you subscribed. A notification arrives at your first, with the subject `Sent:` and the post's title.
 
 If the send shows in red under **Sent**, its line names the fix. Once that's fixed, the send resumes on its own.
 
@@ -117,7 +117,7 @@ The checks leave test addresses on the list. Erase them, so the publisher starts
 
 2. Erase `bounce@simulator.amazonses.com` and `complaint@simulator.amazonses.com`. Open each one's menu (⋯), and select **Erase**.
 
-3. Erase your second address too, if it won't be a reader.
+3. Erase the address you subscribed in section 4 too, if it won't be a reader.
 
 Erasing keeps only the address, so it's never mailed again, but the person can subscribe again through the subscribe page. Erasing your own address doesn't lock you out.
 
