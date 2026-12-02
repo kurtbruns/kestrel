@@ -196,7 +196,7 @@ const WARNING_LINKS: Record<ProviderWarning["code"], string> = {
   configuration_set_paused: "Send bounces and complaints to the app",
   key_rejected: "Create the app’s AWS key",
   sending_disabled: "A problem with Amazon SES",
-  sender_unverified: "Set up SES",
+  sender_unverified: "Publish the DNS records",
   account_probation: "A problem with Amazon SES",
   bounces_not_routed: "Send bounces and complaints to the app",
   receipts_not_arriving: "Reports from SES aren’t arriving",

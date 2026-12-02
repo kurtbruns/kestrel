@@ -11,9 +11,9 @@ In this guide, you set up how the app sends mail through SES and receives bounce
 
 ## 1. Set up SES
 
-SES sends only from an identity you've verified. This section verifies your sending hostname, which lets any address on it send and sets up DKIM, so inboxes can trust your mail. It also sets a custom MAIL FROM domain, so SPF passes for your domain too.
+SES sends only from an identity you've verified. This section creates one for your sending hostname, which lets any address on it send and sets up DKIM, so inboxes can trust your mail. It also sets a custom MAIL FROM domain, so SPF passes for your domain too. Section 2 verifies it.
 
-A new account sets all of this up in the SES setup wizard. If you've used SES in this account before, the console has no wizard. Choose your region, then check the account against [What you have now](#what-you-have-now).
+A new account sets all of this up in the SES setup wizard. If you've used SES in this account before, the console has no wizard. Choose your region, then [set up SES without the wizard](#set-up-ses-without-the-wizard).
 
 ### Choose a region
 
@@ -43,7 +43,7 @@ A new account's SES console opens on a card headed **Start using Amazon Simple E
 
 5. On **Deliverability enhancements**, turn off **Turn on Virtual Deliverability Manager**. The engagement tracking and optimized shared delivery toggles below it disappear.
 
-    The configuration set you make in section 4 inherits these settings, so each would reach every email. Engagement tracking adds a tracking pixel and rewrites every link, after the publisher has tested the email. Optimized shared delivery can hold email back before sending it. Virtual Deliverability Manager is a paid dashboard, and [What you have now](#what-you-have-now) says what it adds.
+    Virtual Deliverability Manager is a paid dashboard of delivery, bounce, and complaint rates for each inbox provider. Kestrel already records each delivery, bounce, and complaint, so a new list doesn't need it. Its other two features would change the newsletter's email, since the configuration set you make in section 4 inherits them. Engagement tracking adds a tracking pixel and rewrites every link, after the publisher has tested the email. Optimized shared delivery can hold email back before sending it.
 
 6. On the same screen, under **Auto Validation**, clear **Enabled**, and select **Next**.
 
@@ -57,23 +57,33 @@ A new account's SES console opens on a card headed **Start using Amazon Simple E
 
     The console opens on **Get set up**. Its first card reads **You are in Sandbox**, followed by the region you chose.
 
+### Set up SES without the wizard
+
+An account that has used SES before has no wizard, so you make the same choices by hand, in your region. If you ran the wizard, skip to [What you have now](#what-you-have-now).
+
+1. Under **Configuration**, choose **Identities**. If `send.example.com` is listed, go to step 5. Otherwise, choose **Create identity**.
+
+2. Select **Domain**, and enter `send.example.com`. Leave **Assign a default configuration set** and **Assign to a tenant** unchecked. Section 4 makes the configuration set, and the app names it on every email, so the hostname needs no default.
+
+3. Select **Use a custom MAIL FROM domain**. In **MAIL FROM domain**, enter `bounce`; the form shows `.send.example.com` after it. For **Behavior on MX failure**, keep **Use default MAIL FROM domain**.
+
+4. Expand **Advanced DKIM settings**, and select **Easy DKIM**. Keep **RSA_2048_BIT** as the key length. Choose **Create identity**.
+
+5. In the console's menu, open **Pricing plan**, then **Virtual Deliverability Manager**, then **Auto Validation** under **Email validation**. Check each against the wizard's steps 4 to 6 above, which say what to choose and why.
+
 ### What you have now
 
-Whether you ran the wizard or set SES up before, the account in your region now has:
+Whether you ran the wizard or not, the account in your region now has:
 
 - A **Domain** identity for `send.example.com`, with **Easy DKIM** at **RSA_2048_BIT** and `bounce` as its MAIL FROM domain.
 - À la carte pricing, with Virtual Deliverability Manager and Auto Validation off.
 - Your first test address, verified or pending.
 
-If the identity is missing, create it with those settings under **Configuration → Identities → Create identity**. [Publish the DNS records](#2-publish-the-dns-records) picks up from there.
-
-Virtual Deliverability Manager is SES's paid dashboard. It shows delivery, bounce, and complaint rates for each inbox provider, which Kestrel doesn't. So when bounces rise, it can show which provider they come from. It doesn't show whether mail lands in the inbox or in spam. Kestrel already records each delivery, bounce, and complaint, so the guide leaves it off. If you turn it on later, the Essentials plan is the cheaper way to pay for it. Leave its engagement tracking off. AWS's [Virtual Deliverability Manager](https://docs.aws.amazon.com/ses/latest/dg/vdm.html) describes it.
-
 ## 2. Publish the DNS records
 
 SES lists five records that prove you control `send.example.com`: three for DKIM, and two for the MAIL FROM domain. You also add a DMARC record, which tells inboxes what to do with mail that fails its checks, and can ask them to send you reports. It starts in monitor mode, `p=none`, which blocks nothing, your own mail included.
 
-1. Under **Configuration**, choose **Identities**, and open `send.example.com`. Its **Authentication** tab shows **Easy DKIM** at **RSA_2048_BIT**, and lists five DNS records to publish. Under DKIM, three CNAME records. Under **Custom MAIL FROM domain**, expand **Publish DNS records** for an MX record and a TXT record.
+1. Under **Configuration**, choose **Identities**, and open `send.example.com`. If it isn't listed, check the region menu, then create it as [Set up SES without the wizard](#set-up-ses-without-the-wizard) shows. Its **Authentication** tab shows **Easy DKIM** at **RSA_2048_BIT**, and lists five DNS records to publish. Under DKIM, three CNAME records. Under **Custom MAIL FROM domain**, expand **Publish DNS records** for an MX record and a TXT record.
 
 2. Add all five to your domain's DNS records in Cloudflare, with their proxy status set to **DNS only**. SES can't read a proxied record, so check each one's status. You can import them in one go, or add them by hand:
 
