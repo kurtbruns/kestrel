@@ -6370,6 +6370,16 @@ button.set-embed-copy svg {
 .set-tpl-editor-wrap:focus-within {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
 }
+/* The template editor's textarea takes its size from here, which the touch-screen rule for
+   fields (after .url-field input) can't reach, so it moves to 16px here, after the rule above.
+   The gutter, the highlight, and the textarea inherit it together, at a whole-pixel line
+   height so the three stay aligned. */
+@media (hover: none) and (pointer: coarse) {
+  .set-tpl-editor-wrap {
+    font-size: 16px;
+    line-height: 26px;
+  }
+}
 .set-tpl-stack {
   display: flex;
   width: max-content;
