@@ -11,8 +11,9 @@ These are the steps to deploy a Kestrel instance and get it ready to send. Each 
 3. [Create an AWS account](get-started/aws-account.md)
 4. [Connect Amazon SES](get-started/ses.md)
 5. [Request production access](get-started/production-access.md)
-6. [Verify it works](get-started/verify.md)
-7. [Go live](get-started/go-live.md)
+6. [Receive replies](get-started/receive-replies.md)
+7. [Verify it works](get-started/verify.md)
+8. [Go live](get-started/go-live.md)
 
 ## Guides
 

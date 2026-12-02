@@ -2,14 +2,13 @@
 
 This page connects the app to Amazon Simple Email Service (Amazon SES), which delivers the newsletter's email. A new SES account starts in a sandbox, where it can send only to addresses you've verified, until AWS reviews it. See [Request production access](production-access.md) to take it out of the sandbox.
 
-In this guide, you set up how the app sends mail through SES and receives bounces and complaints, and how readers' replies reach the publisher.
+In this guide, you set up how the app sends mail through SES and receives bounces and complaints.
 
 These steps assume a new AWS account, whose SES console opens on a setup wizard. If the account has used SES before, check that it has a **Domain** identity for `send.example.com`, with **Easy DKIM** at **RSA_2048_BIT** and a MAIL FROM domain of `bounce`. Check too that it's on à la carte pricing, with Virtual Deliverability Manager and Auto Validation off. Then start at [Publish the DNS records](#2-publish-the-dns-records), and verify both test addresses in section 3.
 
 ## Before you begin
 
 - An AWS account for the newsletter, from [Create an AWS account](aws-account.md).
-- The publisher's inbox, for readers' replies.
 
 ## 1. Set up SES
 
@@ -296,42 +295,6 @@ SNS delivers events only to a subscriber that has confirmed. The app confirms on
 8. Check that SES's reports now reach the app. In the editor, open **Template** and select **Send test email** again, to an address you verified. Within a few minutes, **Settings → Email provider** says when SES last reported back, at a time after this test. If it still says no report has reached Kestrel, check the configuration set's destination and the topic's access policy in [Send bounces and complaints to the app](#4-send-bounces-and-complaints-to-the-app), then this section's steps. An hour after the test, the same section shows an amber warning that links what to check. When a report came from a topic other than the one `SNS_TOPIC_ARN` names, the warning names both: check which topic the configuration set's destination uses before you change either.
 
 9. **(Optional)** Keep what SNS still can't deliver. On the subscription, choose **Edit**, and set a **Redrive policy (dead-letter queue)** to an SQS queue of your own. SNS then moves an event there instead of discarding it. [Amazon SNS dead-letter queues](https://docs.aws.amazon.com/sns/latest/dg/sns-dead-letter-queues.html) covers the queue and its permissions.
-
-## 8. Receive replies at your From address
-
-Replies to a post go to your From address, `newsletter@send.example.com`, which has no inbox yet, so they bounce. The reader is told your domain couldn't be found. This section forwards that address to the publisher's inbox with Cloudflare Email Routing. Forwarding only receives mail, so it doesn't change how SES sends.
-
-1. Check that your From address has no inbox yet. This prints nothing:
-
-    ```bash
-    dig +short MX send.example.com
-    ```
-
-    If it lists mail servers, `send.example.com` already receives mail elsewhere, and Email Routing would replace those servers. Check that your mail host has a mailbox for `newsletter@send.example.com`, and skip the rest of this section.
-
-2. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Compute → Email Service → Email Routing**.
-
-3. Add `send.example.com` to Email Routing: select `example.com`, then **Settings**, and add `send` under **Subdomains**.
-
-4. Cloudflare adds MX and SPF records for `send.example.com`, and locks them. The subdomain's row shows **Enabled**, with its DNS records **Locked**. Its SPF record is for forwarding: SES's mail passes SPF at `bounce.send.example.com`, from section 1.
-
-5. Under **Destination Addresses**, add the publisher's inbox. Open the email Cloudflare sends to it, and select **Verify email address**. If it isn't your inbox, ask the publisher to do this step.
-
-6. Under **Routing Rules**, select **Create routing rule**. For **Email pattern**, enter `newsletter`, the part of your From address before the `@`. The domain menu beside it starts on `example.com`, so change it to `send.example.com`. Set **Action** to **Send to an email**, select the publisher's inbox as the **Destination**, and save.
-
-7. **(Optional)** Forward your DMARC reports too, if you collect them and the address in your DMARC record doesn't receive mail. Add a rule that forwards `dmarc` the same way. Then change the record's `rua` to `mailto:dmarc@send.example.com`. Reports come about once a day from each inbox provider that received your mail. A day or two after your next email goes out, check that they arrive. Email Routing's **Activity log** shows each forward's status.
-
-8. Check that your From address receives mail. This now lists Cloudflare's three `route` mail servers:
-
-    ```bash
-    dig +short MX send.example.com
-    ```
-
-9. Send an email to `newsletter@send.example.com` from an address whose mail doesn't go through the publisher's inbox. Gmail, for one, hides a forwarded copy of mail you sent yourself. In Email Routing's **Activity log**, the email shows as **Forwarded**.
-
-    If it bounces saying the domain couldn't be found, the sender's provider is still remembering that `send.example.com` had no mail servers. That happens after an email to it before this section, and lasts up to 30 minutes on Cloudflare's DNS. Wait, and send it again.
-
-Out-of-office and other automatic replies reach the publisher's inbox too. Bounces don't: they go to SES, which reports them to the app. The publisher answers from their own inbox, not from `newsletter@send.example.com`. To answer from the newsletter's address instead, give it a mailbox at a mail host such as [Fastmail](https://www.fastmail.help/hc/en-us/articles/360060591133) or [Google Workspace](https://support.google.com/a/answer/140034), in place of forwarding.
 
 SES is now connected in the sandbox. Until AWS grants production access, it sends only to your two test addresses. It also sends to the SES test addresses Verify it works uses. SES charges for each email it sends, test emails included, as [Amazon SES pricing](https://aws.amazon.com/ses/pricing/) lists.
 
