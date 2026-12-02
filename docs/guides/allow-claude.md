@@ -4,6 +4,8 @@ Connecting Claude to the instance lets the publisher draft, test, and schedule p
 
 In this guide, you turn on Cloudflare's Managed OAuth for the Access application that locks the dashboard, then connect Claude, or send the publisher the address to connect to.
 
+Claude Code signs in through the same setting, with `npx kestrel login`. If you're setting up with Claude Code, you can do section 1 as soon as the dashboard is locked with Access, so Claude can check the rest of setup through the API.
+
 To run a script or scheduled job with no one present, use a service token instead, as [Automate with a service token](automate.md) describes.
 
 ## Before you begin
@@ -33,7 +35,7 @@ Managed OAuth lets an app such as Claude act with a person's account, the way th
 
     Access accepts Claude only with an address listed here. Leave it out if no one will connect Claude Desktop or claude.ai.
 
-6. Set the **Grant session duration** to 1 week. A connection renews itself while it's in use until this ends, and then Claude asks the person to approve it again. Cloudflare recommends one to two weeks for a command-line tool.
+6. Set the **Grant session duration** to 1 week. A connection renews itself while it's in use until this ends, and then Claude asks the person to approve it again. Cloudflare recommends one to two weeks for a command-line tool. If the application's own session duration is already a week, leave it on **Same as session duration**.
 
 7. Save the application.
 
@@ -64,6 +66,26 @@ Anyone the Access application's Allow policy lets into the dashboard can connect
 1. Connect Claude Desktop or claude.ai, as [Connect Claude](../publishing/connect-claude.md) describes. The connector lists Kestrel's tools, such as **Get the publication** and **Save a draft**.
 
 2. Ask Claude what the publication is called. It answers with the name the dashboard shows.
+
+3. For Claude Code, or any use of the CLI, sign in from your instance's repository. Your browser opens on your Access login for you to approve it:
+
+    ```bash
+    npx kestrel login https://newsletter.example.com
+    ```
+
+    It ends by saying who you're signed in as:
+
+    ```
+    Signed in to https://newsletter.example.com as you@example.com.
+    ```
+
+4. Check that the CLI reaches the API. This prints the instance's settings:
+
+    ```bash
+    npx kestrel api GET /api/settings
+    ```
+
+If you use only the CLI, steps 3 and 4 are the checks, and steps 1 and 2 don't apply.
 
 If a check fails:
 
