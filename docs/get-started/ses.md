@@ -10,42 +10,59 @@ In this guide, you set up how the app sends mail through SES and receives bounce
 
 ## 1. Set up SES
 
-SES sends only from an identity you've verified. Verifying the whole hostname lets any address on it send, and sets up DKIM, which lets inboxes trust your mail. The same setup sets a custom MAIL FROM domain, so SPF also passes for your domain. [SPF: authorize the return path](../reference/sending-domain-dns.md#spf-authorize-the-return-path) explains why it matters.
+SES sends only from an identity you've verified. This section verifies your sending hostname, which lets any address on it send and sets up DKIM, so inboxes can trust your mail. It also sets a custom MAIL FROM domain, so SPF passes for your domain too.
 
-A new account also starts in the sandbox, where SES sends only to addresses you've verified, up to 200 emails a day. The test emails in [Verify it works](verify.md) go to two addresses of your own, so choose them now. Use two inboxes of your own, such as a personal address and a work address. Verify it works replies from the second as a reader would, so it can't forward to the first. The wizard verifies the first, and section 3 the second.
+A new account sets all of this up in the SES setup wizard. If you've used SES in this account before, the console has no wizard. Choose your region, then check the account against [What you have now](#what-you-have-now).
 
 ### Choose a region
 
-SES keeps identities, quotas, and the sandbox separately in each region, so do every step on this page in the region you choose. [Configuration](../reference/configuration.md#vars) says more about choosing one, under `AWS_REGION`.
+SES keeps identities, quotas, and the sandbox separately in each region. The console may open on any region, and the wizard creates everything in the one shown, so choose yours first. [Configuration](../reference/configuration.md#vars) says more about choosing one, under `AWS_REGION`.
 
-1. Open the [SES console](https://console.aws.amazon.com/ses/), and choose a region near you in the region menu at the top right. Do this before anything else, since the console may open on another region.
+1. Open the [SES console](https://console.aws.amazon.com/ses/).
 
-2. Note the region's code, such as `us-west-2`, shown beside its name. AWS names a region in more than one way, so go by the code. Later steps use it.
+2. In the region menu at the top right, select a region near you.
+
+3. Note the region's code, such as `us-west-2`, which the menu shows beside its name. AWS names a region in more than one way, so go by the code. Later steps use it.
 
 ### Run the setup wizard
 
-A new account's SES console opens on a card headed **Start using Amazon Simple Email Service**. Its **Get started** button opens **Get set up**, a wizard whose seven steps are the seven below.
+A new account's SES console opens on a card headed **Start using Amazon Simple Email Service**. Its **Get started** button opens **Get set up**, a wizard of seven steps.
 
-Besides your sending hostname and first test address, the wizard asks for a pricing plan and deliverability features. Choose à la carte pricing, at $0.10 per 1,000 emails, over Essentials, which a new account starts on, at $0.16, as [Amazon SES pricing](https://aws.amazon.com/ses/pricing/) lists. Turn every deliverability feature off. Kestrel records each delivery, bounce, and complaint itself, and engagement tracking would rewrite every link after the publisher has tested the email. The configuration set you make in section 4 uses the account's settings, so these choices reach the newsletter's email.
+The wizard asks for these:
 
-If you've used SES before, the console has no wizard. Check that the account has these, creating the identity under **Configuration → Identities** if it's missing, then go on to [Publish the DNS records](#2-publish-the-dns-records):
+- **A test address.** A new account is in the sandbox, sending only to addresses you've verified. [Verify it works](verify.md) uses two inboxes of your own, such as a personal and a work address. It replies from the second, so that one can't forward to the first. Enter the first here, and section 3 verifies the second.
+- **A sending domain.** Use `send.example.com`. The wizard's advice to use a domain that loads a webpage doesn't apply to a sending hostname.
+- **A MAIL FROM domain.** Use `bounce`, which makes `bounce.send.example.com`. **Behavior on MX failure** is already **Use default MAIL FROM domain**, which keeps mail flowing while the MX record is missing. [SPF: authorize the return path](../reference/sending-domain-dns.md#spf-authorize-the-return-path) explains why the domain matters.
+- **A pricing plan.** A new account starts on Essentials, at $0.16 per 1,000 emails, for features Kestrel doesn't use. À la carte is $0.10 per 1,000 emails, as [Amazon SES pricing](https://aws.amazon.com/ses/pricing/) lists.
+- **Deliverability features.** All of them start on, and the configuration set you make in section 4 inherits them, so turn them off. Kestrel records each delivery, bounce, and complaint itself. Engagement tracking would add a tracking pixel and rewrite every link after the publisher has tested the email. Auto Validation drops addresses without Kestrel hearing why.
 
-- A **Domain** identity for `send.example.com`, with **Easy DKIM** at **RSA_2048_BIT** and `bounce` as its MAIL FROM domain
-- À la carte pricing, with Virtual Deliverability Manager and Auto Validation off
+Dedicated IPs start off and the tenant name starts empty. Leave both as they are.
 
-1. Select **Get started**. On **Add your email address**, enter your first test address, and select **Next**.
+1. On the **Start using Amazon Simple Email Service** card, select **Get started**. On **Add your email address**, enter your first test address, and select **Next**.
 
-2. On **Add your sending domain**, enter `send.example.com` as the **Sending domain**. Its advice to use a domain that loads a webpage doesn't apply. In **MAIL FROM domain**, enter `bounce`, leave **Behavior on MX failure** at **Use default MAIL FROM domain**, and select **Next**.
+2. On **Add your sending domain**, enter `send.example.com` in **Sending domain** and `bounce` in **MAIL FROM domain**. Select **Next**.
 
 3. On **Select pricing plan**, scroll to **Downgrade to à la carte pricing**, select **Cancel plan**, and then select **Next**.
 
-4. On **Deliverability enhancements**, turn off **Turn on Virtual Deliverability Manager**, which hides and turns off the two features under it. Under **Auto Validation settings**, clear **Enabled**, and select **Next**.
+4. On **Deliverability enhancements**, turn off **Turn on Virtual Deliverability Manager**. This also turns off engagement tracking and optimized shared delivery. Under **Auto Validation**, clear **Enabled**, and select **Next**.
 
 5. On **Create your Dedicated IP pool**, select **Next**.
 
-6. On **Add tenant management**, leave **Tenant Name** empty, and select **Next**.
+6. On **Add tenant management**, select **Next**.
 
 7. On **Review and get started with SES**, check that **Selected plan** reads **À la carte**, and that **Virtual Deliverability Manager** and **Auto Validation settings** read **Disabled**. Select **Get started**.
+
+    The console opens on **Get set up**. Its first card reads **You are in Sandbox**, followed by the region you chose.
+
+### What you have now
+
+Whether you ran the wizard or set SES up before, the account in your region now has:
+
+- A **Domain** identity for `send.example.com`, with **Easy DKIM** at **RSA_2048_BIT** and `bounce` as its MAIL FROM domain.
+- À la carte pricing, with Virtual Deliverability Manager and Auto Validation off.
+- Your first test address, verified or pending.
+
+If the identity is missing, create it with those settings under **Configuration → Identities → Create identity**. [Publish the DNS records](#2-publish-the-dns-records) picks up from there.
 
 ## 2. Publish the DNS records
 
