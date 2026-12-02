@@ -14,6 +14,12 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 - Lock the dashboard with Access ends by pointing anyone setting up with Claude Code to Allow Claude to connect, so Claude can sign in with `npx kestrel login` and check the rest of setup through the API. Allow Claude to connect's Check it covers the CLI.
 - The Claude Code instructions a new instance starts with (`.claude/CLAUDE.md`) offer, once Lock the dashboard with Access is done, to turn on Managed OAuth and sign in, so Claude checks later setup pages through the API rather than asking what a screen shows.
+- The confirmation email's built-in line above the button reads "Please confirm your email address to start receiving the newsletter.", no longer thanking the reader for subscribing before they have. An instance still on the built-in line gets the new one; wording you edited is kept.
+- `kestrel init` refusing a folder with files in the way names three and counts the rest ("README.md, .gitignore, package.json, and 32 other files already exist"), instead of listing every file it would write.
+
+### Fixed
+
+- On a phone, tapping the editor's subject or body, or any other field in the admin app, no longer zooms the page in: iOS Safari zooms into text under 16px, so on a touch screen fields take 16px.
 
 ## [1.27.0] - 2026-11-25
 
