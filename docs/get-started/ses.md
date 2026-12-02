@@ -15,42 +15,44 @@ SES sends only from an identity you've verified. Verifying the whole hostname le
 
 The same step sets a custom MAIL FROM domain, so SPF also passes for your domain. [SPF: authorize the return path](../reference/sending-domain-dns.md#spf-authorize-the-return-path) explains why it matters.
 
-1. Open the [SES console](https://console.aws.amazon.com/ses/). Before anything else, choose a region near you in the region menu at the top right, since the setup wizard creates everything in the region it shows.
+### Choose a region
 
-    SES keeps identities, quotas, and the sandbox separately in each region, so do every step on this page in the region you chose. [Configuration](../reference/configuration.md#vars) says more about choosing one, under `AWS_REGION`.
+SES keeps identities, quotas, and the sandbox separately in each region, so do every step on this page in the region you choose. [Configuration](../reference/configuration.md#vars) says more about choosing one, under `AWS_REGION`.
 
-2. Note the region's code, such as `us-west-2`. The menu shows it beside the region's name, and [Amazon SES endpoints](https://docs.aws.amazon.com/general/latest/gr/ses.html) lists each one too. AWS names a region in more than one way, such as United States (Oregon) and US West (Oregon), so go by the code. Later steps use it.
+1. Open the [SES console](https://console.aws.amazon.com/ses/), and choose a region near you in the region menu at the top right. Do this before anything else, since the console may open on another region.
 
-3. The console shows a card headed **Start using Amazon Simple Email Service**. Select **Get started**.
+2. Note the region's code, such as `us-west-2`, shown beside its name. AWS names a region in more than one way, so go by the code. Later steps use it.
 
-    If there's no **Get started**, the account has used SES before. Under **Configuration**, choose **Identities**, then **Create identity**, and make a **Domain** identity for `send.example.com`, with step 5's MAIL FROM settings and **Easy DKIM** at **RSA_2048_BIT**. Check **Pricing plan** and **Virtual Deliverability Manager** in the menu against steps 6 and 7, then continue at step 11.
+### Run the setup wizard
 
-4. Under **Add your email address**, enter the first of the two test addresses that [section 3](#3-verify-your-test-addresses) describes, and choose **Next**.
+A new account's console opens on a setup wizard. Besides your hostname and your first test address, it asks for a pricing plan and four deliverability features. Choose these:
 
-5. Under **Add your sending domain**, enter `send.example.com` as the **Sending domain**, and ignore the wizard's advice to use a domain that loads a webpage.
+- **À la carte pricing.** It costs $0.10 per 1,000 emails. Essentials, which a new account starts on, costs $0.16 for features Kestrel doesn't use. [Amazon SES pricing](https://aws.amazon.com/ses/pricing/) lists both.
+- **Every deliverability feature off.** Kestrel records each delivery, bounce, and complaint itself. Engagement tracking would add a tracking pixel and rewrite every link after the publisher has tested the email. Auto Validation drops addresses without Kestrel hearing why.
 
-    In **MAIL FROM domain - optional**, enter `bounce`; the form shows `.send.example.com` after it. For **Behavior on MX failure**, keep **Use default MAIL FROM domain**, and choose **Next**.
+The configuration set you make in section 4 uses the account's settings, so these choices reach the newsletter's email.
 
-6. Under **Select pricing plan**, switch from **Essentials**, marked **Current plan**, to à la carte. At the bottom, under **Downgrade to à la carte pricing**, select **Cancel plan**, and then **Next**.
+If the console shows no **Get started**, the account has used SES before. Under **Configuration**, choose **Identities**, then **Create identity**. Make a **Domain** identity for `send.example.com`, with step 3's MAIL FROM settings and **Easy DKIM** at **RSA_2048_BIT**. Check **Pricing plan** and **Virtual Deliverability Manager** in the menu against the choices above, then go on to [Publish the DNS records](#publish-the-dns-records).
 
-    À la carte costs $0.10 per 1,000 emails, and Essentials $0.16 for features Kestrel doesn't use, as [Amazon SES pricing](https://aws.amazon.com/ses/pricing/) lists.
+1. On the card headed **Start using Amazon Simple Email Service**, select **Get started**.
 
-7. Under **Deliverability enhancements**, all four features start on. Turn them off:
+2. Under **Add your email address**, enter the first of the two test addresses that [section 3](#3-verify-your-test-addresses) describes, and select **Next**.
 
-    - Turn off **Virtual Deliverability Manager**, which charges for each email for a record Kestrel keeps itself. That also turns off **Engagement tracking**, which would add a tracking pixel and rewrite every link, and **Optimized shared delivery**.
-    - Clear **Auto Validation**. It drops addresses SES judges undeliverable without Kestrel hearing why, and SES still charges for them.
+3. Under **Add your sending domain**, enter `send.example.com`, and ignore the advice to use a domain that loads a webpage. In **MAIL FROM domain - optional**, enter `bounce`; the form shows `.send.example.com` after it. Keep **Behavior on MX failure** at **Use default MAIL FROM domain**, and select **Next**.
 
-    The configuration set you make in section 4 uses the account's settings, so what you choose here reaches the newsletter's email. Choose **Next**.
+4. Under **Select pricing plan**, go to **Downgrade to à la carte pricing** at the bottom, select **Cancel plan**, and then **Next**.
 
-8. Under **Create your Dedicated IP pool**, leave **Yes, enable Dedicated IPs** off, and choose **Next**. SES's shared addresses suit a newsletter, and dedicated ones cost a monthly fee.
+5. Under **Deliverability enhancements**, turn off **Virtual Deliverability Manager**, which turns off the two features under it too. Clear **Auto Validation**, and select **Next**.
 
-9. Under **Add tenant management**, leave **Tenant Name** empty, which skips it, and choose **Next**. One publication needs no tenant, and a tenant's name can't be changed later.
+6. Select **Next** past **Create your Dedicated IP pool** and **Add tenant management**, leaving both empty.
 
-10. Under **Review and get started with SES**, check three steps. Step 2 shows `bounce.send.example.com` with **Use default MAIL FROM domain**, and step 3 shows **À la carte**. Step 4 shows **Virtual Deliverability Manager** and **Auto Validation settings** as **Disabled**. Choose **Get started**.
+7. Under **Review and get started with SES**, check that step 2 shows `bounce.send.example.com`, step 3 shows **À la carte**, and step 4 shows both features as **Disabled**. Select **Get started**.
 
-11. The console opens on **Get set up**. Under **Configuration**, choose **Identities**, and open `send.example.com`. Its **Authentication** tab lists five DNS records to publish. Under DKIM, three CNAME records, with **Easy DKIM** and **RSA_2048_BIT**, as the app needs. Under **Custom MAIL FROM domain**, expand **Publish DNS records** for an MX record and a TXT record.
+### Publish the DNS records
 
-12. Add all five to your domain's DNS records in Cloudflare, with their proxy status set to **DNS only**. SES can't read a proxied record, so check each one's status. You can import them in one go, or add them by hand:
+1. Under **Configuration**, choose **Identities**, and open `send.example.com`. Its **Authentication** tab shows **Easy DKIM** at **RSA_2048_BIT**, and lists five DNS records to publish. Under DKIM, three CNAME records. Under **Custom MAIL FROM domain**, expand **Publish DNS records** for an MX record and a TXT record.
+
+2. Add all five to your domain's DNS records in Cloudflare, with their proxy status set to **DNS only**. SES can't read a proxied record, so check each one's status. You can import them in one go, or add them by hand:
 
     - **Import them.** Copy this into a text file. Replace each `REPLACE_WITH_NAME_…` and `REPLACE_WITH_VALUE_…` with a DKIM record's name and value, exactly as SES lists them, and keep the dot after each. Replace `us-east-1` with your region's code. In the Cloudflare dashboard, open your domain's **DNS → Records**, select **Import and Export**, and import the file with **Proxy imported DNS records** unchecked. SES's own **Download .csv record set** is in a format Cloudflare doesn't import.
 
@@ -64,7 +66,7 @@ The same step sets a custom MAIL FROM domain, so SPF also passes for your domain
 
     - **Add them by hand.** Add each record exactly as SES lists it. Cloudflare adds your domain to the name, so each DKIM name ends in `._domainkey.send`, and the MAIL FROM records are named `bounce.send`.
 
-13. Wait until SES shows **Identity status** as **Verified**, and both **DKIM configuration** and **MAIL FROM configuration** as **Successful**.
+3. Wait until SES shows **Identity status** as **Verified**, and both **DKIM configuration** and **MAIL FROM configuration** as **Successful**.
 
     If they stay pending, check that each record's proxy status is **DNS only**.
 
