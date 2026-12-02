@@ -279,7 +279,7 @@ export const REPORTS_DOC = { slug: "troubleshooting", anchor: "reports-from-ses-
 const KEY_DOC = { slug: "ses", anchor: "5-create-the-apps-aws-key" };
 
 /** The guide's step that verifies the sending hostname. */
-const SENDER_DOC = { slug: "ses", anchor: "1-verify-your-sending-hostname" };
+const SENDER_DOC = { slug: "ses", anchor: "1-set-up-ses" };
 
 /** Troubleshooting's section on problems with the SES account, which covers what AWS does to it. */
 const ACCOUNT_DOC = { slug: "troubleshooting", anchor: "a-problem-with-amazon-ses" };

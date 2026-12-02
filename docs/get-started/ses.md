@@ -4,16 +4,18 @@ This page connects the app to Amazon Simple Email Service (Amazon SES), which de
 
 In this guide, you set up how the app sends mail through SES and receives bounces and complaints, and how readers' replies reach the publisher.
 
+These steps assume a new AWS account, whose SES console opens on a setup wizard. If the account has used SES before, check that it has a **Domain** identity for `send.example.com`, with **Easy DKIM** at **RSA_2048_BIT** and a MAIL FROM domain of `bounce`. Check too that it's on à la carte pricing, with Virtual Deliverability Manager and Auto Validation off. Then start at [Publish the DNS records](#2-publish-the-dns-records), and verify both test addresses in section 3.
+
 ## Before you begin
 
 - An AWS account for the newsletter, from [Create an AWS account](aws-account.md).
 - The publisher's inbox, for readers' replies.
 
-## 1. Verify your sending hostname
+## 1. Set up SES
 
-SES sends only from an identity you've verified. Verifying the whole hostname lets any address on it send, and sets up DKIM, which lets inboxes trust your mail.
+SES sends only from an identity you've verified. Verifying the whole hostname lets any address on it send, and sets up DKIM, which lets inboxes trust your mail. The same setup sets a custom MAIL FROM domain, so SPF also passes for your domain. [SPF: authorize the return path](../reference/sending-domain-dns.md#spf-authorize-the-return-path) explains why it matters.
 
-The same step sets a custom MAIL FROM domain, so SPF also passes for your domain. [SPF: authorize the return path](../reference/sending-domain-dns.md#spf-authorize-the-return-path) explains why it matters.
+A new account also starts in the sandbox, where SES sends only to addresses you've verified, up to 200 emails a day. The test emails in [Verify it works](verify.md) go to two addresses of your own, so choose them now. Use two inboxes of your own, such as a personal address and a work address. Verify it works replies from the second as a reader would, so it can't forward to the first. The wizard verifies the first, and section 3 the second.
 
 ### Choose a region
 
@@ -32,11 +34,9 @@ A new account's console opens on a setup wizard. Besides your hostname and your 
 
 The configuration set you make in section 4 uses the account's settings, so these choices reach the newsletter's email.
 
-If the console shows no **Get started**, the account has used SES before. Under **Configuration**, choose **Identities**, then **Create identity**. Make a **Domain** identity for `send.example.com`, with step 3's MAIL FROM settings and **Easy DKIM** at **RSA_2048_BIT**. Check **Pricing plan** and **Virtual Deliverability Manager** in the menu against the choices above, then go on to [Publish the DNS records](#publish-the-dns-records).
-
 1. On the card headed **Start using Amazon Simple Email Service**, select **Get started**.
 
-2. Under **Add your email address**, enter the first of the two test addresses that [section 3](#3-verify-your-test-addresses) describes, and select **Next**.
+2. Under **Add your email address**, enter your first test address, and select **Next**.
 
 3. Under **Add your sending domain**, enter `send.example.com`, and ignore the advice to use a domain that loads a webpage. In **MAIL FROM domain - optional**, enter `bounce`; the form shows `.send.example.com` after it. Keep **Behavior on MX failure** at **Use default MAIL FROM domain**, and select **Next**.
 
@@ -48,7 +48,9 @@ If the console shows no **Get started**, the account has used SES before. Under 
 
 7. Under **Review and get started with SES**, check that step 2 shows `bounce.send.example.com`, step 3 shows **À la carte**, and step 4 shows both features as **Disabled**. Select **Get started**.
 
-### Publish the DNS records
+## 2. Publish the DNS records
+
+SES lists five records that prove you control `send.example.com`: three for DKIM, and two for the MAIL FROM domain. You also add a DMARC record, which tells inboxes what to do with mail that fails its checks, and can ask them to send you reports. It starts in monitor mode, `p=none`, which blocks nothing, your own mail included.
 
 1. Under **Configuration**, choose **Identities**, and open `send.example.com`. Its **Authentication** tab shows **Easy DKIM** at **RSA_2048_BIT**, and lists five DNS records to publish. Under DKIM, three CNAME records. Under **Custom MAIL FROM domain**, expand **Publish DNS records** for an MX record and a TXT record.
 
@@ -66,39 +68,31 @@ If the console shows no **Get started**, the account has used SES before. Under 
 
     - **Add them by hand.** Add each record exactly as SES lists it. Cloudflare adds your domain to the name, so each DKIM name ends in `._domainkey.send`, and the MAIL FROM records are named `bounce.send`.
 
-3. Wait until SES shows **Identity status** as **Verified**, and both **DKIM configuration** and **MAIL FROM configuration** as **Successful**.
-
-    If they stay pending, check that each record's proxy status is **DNS only**.
-
-## 2. Add a DMARC record
-
-DMARC tells inboxes what to do with mail that fails its checks, and can ask them to send you reports. The `rua` tag that asks for them is optional, and the policy works without it. SES doesn't add this record, so you add it yourself. It starts in monitor mode, `p=none`, which blocks nothing, your own mail included. It only monitors: inboxes still deliver mail that fails, so it doesn't stop anyone sending as your domain.
-
-1. In the Cloudflare dashboard, open your domain's DNS records, and add a record:
+3. Add the DMARC record too:
 
     - **Type:** `TXT`
     - **Name:** `_dmarc.send`
     - **Content:** `v=DMARC1; p=none; rua=mailto:dmarc@example.com`
 
-2. Replace `dmarc@example.com` with an address on your own domain that receives mail, such as one forwarded to your inbox with Cloudflare Email Routing. Reports arrive there as attachments. An address on another domain, such as a Gmail address, gets no reports unless that domain publishes a record allowing them, which Gmail doesn't.
+    Replace `dmarc@example.com` with an address on your own domain that receives mail, such as one forwarded to your inbox with Cloudflare Email Routing. Reports arrive there as attachments. An address on another domain, such as a Gmail address, gets no reports unless that domain allows them, which Gmail doesn't. The `rua` tag is optional, and the policy works without it.
 
-3. Check that the record is published. This prints it:
+4. Check that the DMARC record is published. This prints it:
 
     ```bash
     dig +short TXT _dmarc.send.example.com
     ```
 
+5. Wait until SES shows **Identity status** as **Verified**, and both **DKIM configuration** and **MAIL FROM configuration** as **Successful**.
+
+    If they stay pending, check that each record's proxy status is **DNS only**.
+
 [Sending-domain DNS](../reference/sending-domain-dns.md#dmarc-publish-a-policy-and-collect-reports) explains each record, and when to tighten DMARC.
 
-## 3. Verify your test addresses
+## 3. Verify your second test address
 
-A new SES account starts in the sandbox: it sends only to addresses you've verified, up to 200 emails a day and one a second. The test emails in [Verify it works](verify.md) go to two addresses of your own, so verify those now. [Request production access](production-access.md) lifts the limit, once AWS grants it.
+1. In SES, under **Configuration**, choose **Identities**, then **Create identity**. Select **Email address**, and enter your second test address. Leave **Assign a default configuration set** and **Assign to a tenant** unchecked. The form's notice about DMARC is about sending from the address, and the app only sends to it. Choose **Create identity**.
 
-1. Choose two addresses you own, each its own inbox, such as a personal address and a work address. Verify it works replies from the second as a reader would, so it can't forward to the first.
-
-2. The wizard in section 1 already added the first. For the second, or both if you used the form, go to **Identities**, choose **Create identity**, select **Email address**, and enter it. Leave **Assign a default configuration set** and **Assign to a tenant** unchecked. The form's notice about DMARC is about sending from the address, and the app only sends to it. Choose **Create identity**.
-
-3. Open the email AWS sends to each address, and follow its link. The identity's status changes to **Verified**.
+2. Open the email AWS sends to each of your two addresses, and follow its link. Each identity's status changes to **Verified**.
 
     AWS's email and confirmation page say you can now send from the address. That's expected: SES has one kind of verified address, and the same verification lets the sandbox send to it.
 
@@ -249,7 +243,7 @@ Until now the app has run with no email provider connected, refusing to send. Se
 
 5. In the editor, **Settings → Email provider** shows Amazon SES and your From address, where it said **No email provider connected** before. Within a couple of minutes, a **Sandbox** pill appears in its heading, once the app has read your SES account.
 
-6. In the editor, open **Template** and select **Send test email**, to an address you verified in [Verify your test addresses](#3-verify-your-test-addresses). It arrives. Signups stay closed until SES takes an email, so the **Not proven yet** pill in **Settings → Email provider** is gone once it has. If SES refuses it, the test's line says why and what fixes it. SES's report of this test has nowhere to go until the app subscribes to the topic in the next section, so **Settings → Email provider** says no report has reached Kestrel yet, and an hour on, warns that reports aren't arriving until you finish that section.
+6. In the editor, open **Template** and select **Send test email**, to one of your test addresses from [Set up SES](#1-set-up-ses). It arrives. Signups stay closed until SES takes an email, so the **Not proven yet** pill in **Settings → Email provider** is gone once it has. If SES refuses it, the test's line says why and what fixes it. SES's report of this test has nowhere to go until the app subscribes to the topic in the next section, so **Settings → Email provider** says no report has reached Kestrel yet, and an hour on, warns that reports aren't arriving until you finish that section.
 
 7. In a browser, `https://newsletter.example.com/subscribe` shows the subscribe form, where it said signups aren't open yet.
 
@@ -339,6 +333,6 @@ Replies to a post go to your From address, `newsletter@send.example.com`, which 
 
 Out-of-office and other automatic replies reach the publisher's inbox too. Bounces don't: they go to SES, which reports them to the app. The publisher answers from their own inbox, not from `newsletter@send.example.com`. To answer from the newsletter's address instead, give it a mailbox at a mail host such as [Fastmail](https://www.fastmail.help/hc/en-us/articles/360060591133) or [Google Workspace](https://support.google.com/a/answer/140034), in place of forwarding.
 
-SES is now connected in the sandbox. Until AWS grants production access, it sends only to the addresses you verified in section 3. It also sends to the SES test addresses Verify it works uses. SES charges for each email it sends, test emails included, as [Amazon SES pricing](https://aws.amazon.com/ses/pricing/) lists.
+SES is now connected in the sandbox. Until AWS grants production access, it sends only to your two test addresses. It also sends to the SES test addresses Verify it works uses. SES charges for each email it sends, test emails included, as [Amazon SES pricing](https://aws.amazon.com/ses/pricing/) lists.
 
 Next, [request production access](production-access.md).

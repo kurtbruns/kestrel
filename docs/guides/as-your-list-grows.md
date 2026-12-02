@@ -42,7 +42,7 @@ Over years, one more limit can matter: on the free plan, one [D1 database](https
 
 ## 3. Consider Virtual Deliverability Manager
 
-[Connect Amazon SES](../get-started/ses.md#1-verify-your-sending-hostname) leaves SES's Virtual Deliverability Manager off. Kestrel already records each delivery, bounce, and complaint, and **Settings → Email provider** says when email stops getting out.
+[Connect Amazon SES](../get-started/ses.md#1-set-up-ses) leaves SES's Virtual Deliverability Manager off. Kestrel already records each delivery, bounce, and complaint, and **Settings → Email provider** says when email stops getting out.
 
 The manager adds what Kestrel doesn't show: delivery, bounce, and complaint rates for each inbox provider, such as Outlook, and advice on your DNS and sending. So when bounces or complaints rise, it can show which inbox provider they come from. Neither it nor Kestrel shows whether mail lands in the inbox or in spam.
 
