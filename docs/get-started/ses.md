@@ -24,31 +24,28 @@ SES keeps identities, quotas, and the sandbox separately in each region, so do e
 
 ### Run the setup wizard
 
-A new account's console opens on a setup wizard. Besides your hostname and your first test address, it asks for a pricing plan and four deliverability features. Choose these:
+A new account's SES console opens on a card headed **Start using Amazon Simple Email Service**. Its **Get started** button opens **Get set up**, a wizard whose seven steps are the seven below.
 
-- **À la carte pricing.** It costs $0.10 per 1,000 emails. Essentials, which a new account starts on, costs $0.16 for features Kestrel doesn't use. [Amazon SES pricing](https://aws.amazon.com/ses/pricing/) lists both.
-- **Every deliverability feature off.** Kestrel records each delivery, bounce, and complaint itself. Engagement tracking would add a tracking pixel and rewrite every link after the publisher has tested the email. Auto Validation drops addresses without Kestrel hearing why.
-
-The configuration set you make in section 4 uses the account's settings, so these choices reach the newsletter's email.
+Besides your sending hostname and first test address, the wizard asks for a pricing plan and deliverability features. Choose à la carte pricing, at $0.10 per 1,000 emails, over Essentials, which a new account starts on, at $0.16, as [Amazon SES pricing](https://aws.amazon.com/ses/pricing/) lists. Turn every deliverability feature off. Kestrel records each delivery, bounce, and complaint itself, and engagement tracking would rewrite every link after the publisher has tested the email. The configuration set you make in section 4 uses the account's settings, so these choices reach the newsletter's email.
 
 If you've used SES before, the console has no wizard. Check that the account has these, creating the identity under **Configuration → Identities** if it's missing, then go on to [Publish the DNS records](#2-publish-the-dns-records):
 
 - A **Domain** identity for `send.example.com`, with **Easy DKIM** at **RSA_2048_BIT** and `bounce` as its MAIL FROM domain
 - À la carte pricing, with Virtual Deliverability Manager and Auto Validation off
 
-1. On the card headed **Start using Amazon Simple Email Service**, select **Get started**.
+1. Select **Get started**. On **Add your email address**, enter your first test address, and select **Next**.
 
-2. Under **Add your email address**, enter your first test address, and select **Next**.
+2. On **Add your sending domain**, enter `send.example.com` as the **Sending domain**. Its advice to use a domain that loads a webpage doesn't apply. In **MAIL FROM domain**, enter `bounce`, leave **Behavior on MX failure** at **Use default MAIL FROM domain**, and select **Next**.
 
-3. Under **Add your sending domain**, enter `send.example.com`, and ignore the advice to use a domain that loads a webpage. In **MAIL FROM domain - optional**, enter `bounce`; the form shows `.send.example.com` after it. Keep **Behavior on MX failure** at **Use default MAIL FROM domain**, and select **Next**.
+3. On **Select pricing plan**, scroll to **Downgrade to à la carte pricing**, select **Cancel plan**, and then select **Next**.
 
-4. Under **Select pricing plan**, go to **Downgrade to à la carte pricing** at the bottom, select **Cancel plan**, and then **Next**.
+4. On **Deliverability enhancements**, turn off **Turn on Virtual Deliverability Manager**, which hides and turns off the two features under it. Under **Auto Validation settings**, clear **Enabled**, and select **Next**.
 
-5. Under **Deliverability enhancements**, turn off **Virtual Deliverability Manager**, which turns off the two features under it too. Clear **Auto Validation**, and select **Next**.
+5. On **Create your Dedicated IP pool**, select **Next**.
 
-6. Select **Next** past **Create your Dedicated IP pool** and **Add tenant management**, leaving both empty.
+6. On **Add tenant management**, leave **Tenant Name** empty, and select **Next**.
 
-7. Under **Review and get started with SES**, check that step 2 shows `bounce.send.example.com`, step 3 shows **À la carte**, and step 4 shows both features as **Disabled**. Select **Get started**.
+7. On **Review and get started with SES**, check that **Selected plan** reads **À la carte**, and that **Virtual Deliverability Manager** and **Auto Validation settings** read **Disabled**. Select **Get started**.
 
 ## 2. Publish the DNS records
 
