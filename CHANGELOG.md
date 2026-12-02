@@ -25,7 +25,7 @@ To move a running instance from one version to another, follow [Upgrade to a new
 ### Fixed
 
 - On a phone, tapping the editor's subject or body, or any other field in the admin app, no longer zooms the page in: iOS Safari zooms into text under 16px, so on a touch screen fields take 16px.
-- Verify it works finds the log lines from the Observability tab's search box or its Query Builder, since the Filter section it sent you to is gone.
+- Verify it works finds the log lines from the Observability tab's search box, since the Filter section it sent you to is gone.
 
 ## [1.27.0] - 2026-11-25
 
