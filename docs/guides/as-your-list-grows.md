@@ -2,7 +2,7 @@
 
 A new instance runs on Cloudflare's free Workers plan with your starting Amazon SES limits. Workers Free suits a list of up to about 1,000 subscribers. Past about 5,000, one send can use up the day's database writes and stop the newsletter until midnight UTC. As the list grows, two limits start to matter: how fast a send goes out, and how many database writes the free plan allows a day.
 
-In this guide, you raise your SES limits, which helps on either plan, and upgrade to Workers Paid, which a larger list needs. You see how long a send takes after each, and what SES's Virtual Deliverability Manager adds.
+In this guide, you raise your SES limits, which helps on either plan, and upgrade to Workers Paid, which a larger list needs. Then you see how long a send takes after each.
 
 ## 1. Raise your SES limits
 
@@ -39,18 +39,6 @@ Cloudflare's $5 Workers Paid plan helps in two ways, at any size of list.
     ```
 
 Over years, one more limit can matter: on the free plan, one [D1 database](https://developers.cloudflare.com/d1/platform/limits/) holds at most 500 MB, and every send keeps a row for each recipient in its record. Workers Paid raises it to 10 GB.
-
-## 3. Consider Virtual Deliverability Manager
-
-[Connect Amazon SES](../get-started/ses.md#1-set-up-ses) leaves SES's Virtual Deliverability Manager off. Kestrel already records each delivery, bounce, and complaint, and **Settings → Email provider** says when email stops getting out.
-
-The manager adds what Kestrel doesn't show: delivery, bounce, and complaint rates for each inbox provider, such as Outlook, and advice on your DNS and sending. So when bounces or complaints rise, it can show which inbox provider they come from. Neither it nor Kestrel shows whether mail lands in the inbox or in spam.
-
-To turn it on, open the [SES console](https://console.aws.amazon.com/ses/) in the region the app sends from:
-
-1. Open **Pricing plan** in the menu, and choose **Essentials**, which includes the manager for $0.16 per 1,000 emails. À la carte with the manager added costs more, as [Amazon SES pricing](https://aws.amazon.com/ses/pricing/) lists.
-
-2. Open **Virtual Deliverability Manager** in the menu, and turn it on. Leave engagement tracking off, since it changes every email after the publisher has tested it.
 
 ## How long a send takes
 

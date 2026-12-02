@@ -7,6 +7,7 @@ In this guide, you set up how the app sends mail through SES and receives bounce
 ## Before you begin
 
 - An AWS account for the newsletter, from [Create an AWS account](aws-account.md).
+- Two inboxes of your own for test emails, such as a personal and a work address. [Verify it works](verify.md) replies from the second, so it can't forward to the first.
 
 ## 1. Set up SES
 
@@ -26,31 +27,33 @@ SES keeps identities, quotas, and the sandbox separately in each region. The con
 
 ### Run the setup wizard
 
-A new account's SES console opens on a card headed **Start using Amazon Simple Email Service**. Its **Get started** button opens **Get set up**, a wizard of seven steps.
+A new account's SES console opens on a card headed **Start using Amazon Simple Email Service**. Its **Get started** button opens **Get set up**, a wizard of seven steps. The wizard marks three of them optional, but the features on the first of those start turned on, so go through every step.
 
-The wizard asks for these:
+1. On the **Start using Amazon Simple Email Service** card, select **Get started**.
 
-- **A test address.** A new account is in the sandbox, sending only to addresses you've verified. [Verify it works](verify.md) uses two inboxes of your own, such as a personal and a work address. It replies from the second, so that one can't forward to the first. Enter the first here, and section 3 verifies the second.
-- **A sending domain.** Use `send.example.com`. The wizard's advice to use a domain that loads a webpage doesn't apply to a sending hostname.
-- **A MAIL FROM domain.** Use `bounce`, which makes `bounce.send.example.com`. **Behavior on MX failure** is already **Use default MAIL FROM domain**, which keeps mail flowing while the MX record is missing. [SPF: authorize the return path](../reference/sending-domain-dns.md#spf-authorize-the-return-path) explains why the domain matters.
-- **A pricing plan.** A new account starts on Essentials, at $0.16 per 1,000 emails, for features Kestrel doesn't use. À la carte is $0.10 per 1,000 emails, as [Amazon SES pricing](https://aws.amazon.com/ses/pricing/) lists.
-- **Deliverability features.** All of them start on, and the configuration set you make in section 4 inherits them, so turn them off. Kestrel records each delivery, bounce, and complaint itself. Engagement tracking would add a tracking pixel and rewrite every link after the publisher has tested the email. Auto Validation drops addresses without Kestrel hearing why.
+2. On **Add your email address**, enter your first test address, and select **Next**. SES emails it a link, which you follow in section 3.
 
-Dedicated IPs start off and the tenant name starts empty. Leave both as they are.
+3. On **Add your sending domain**, enter `send.example.com` in **Sending domain**. The wizard's advice to use a domain that loads a webpage doesn't apply to a sending hostname.
 
-1. On the **Start using Amazon Simple Email Service** card, select **Get started**. On **Add your email address**, enter your first test address, and select **Next**.
+    In **MAIL FROM domain**, enter `bounce`, which makes `bounce.send.example.com`. Keep **Behavior on MX failure** as **Use default MAIL FROM domain**, which keeps mail flowing while the MX record is missing. Select **Next**. [SPF: authorize the return path](../reference/sending-domain-dns.md#spf-authorize-the-return-path) explains why the domain matters.
 
-2. On **Add your sending domain**, enter `send.example.com` in **Sending domain** and `bounce` in **MAIL FROM domain**. Select **Next**.
+4. On **Select pricing plan**, scroll to **Downgrade to à la carte pricing**, and select **Cancel plan**. This cancels only the plan, and the account then pays for each feature it uses. Select **Next**.
 
-3. On **Select pricing plan**, scroll to **Downgrade to à la carte pricing**, select **Cancel plan**, and then select **Next**.
+    A new account starts on Essentials, at $0.16 per 1,000 emails, for features Kestrel doesn't use. À la carte is $0.10 per 1,000 emails, as [Amazon SES pricing](https://aws.amazon.com/ses/pricing/) lists.
 
-4. On **Deliverability enhancements**, turn off **Turn on Virtual Deliverability Manager**. This also turns off engagement tracking and optimized shared delivery. Under **Auto Validation**, clear **Enabled**, and select **Next**.
+5. On **Deliverability enhancements**, turn off **Turn on Virtual Deliverability Manager**. The engagement tracking and optimized shared delivery toggles below it disappear.
 
-5. On **Create your Dedicated IP pool**, select **Next**.
+    The configuration set you make in section 4 inherits these settings, so each would reach every email. Engagement tracking adds a tracking pixel and rewrites every link, after the publisher has tested the email. Optimized shared delivery can hold email back before sending it. Virtual Deliverability Manager is a paid dashboard, and [What you have now](#what-you-have-now) says what it adds.
 
-6. On **Add tenant management**, select **Next**.
+6. On the same screen, under **Auto Validation**, clear **Enabled**, and select **Next**.
 
-7. On **Review and get started with SES**, check that **Selected plan** reads **À la carte**, and that **Virtual Deliverability Manager** and **Auto Validation settings** read **Disabled**. Select **Get started**.
+    Auto Validation holds back email to addresses SES judges unlikely to deliver, and still charges for it. SES reports each as a hard bounce, so Kestrel would stop mailing a reader whose address never bounced.
+
+7. On **Create your Dedicated IP pool**, leave **Yes, enable Dedicated IPs** off, and select **Next**. Dedicated IPs cost extra, and the newsletter doesn't need them.
+
+8. On **Add tenant management**, leave **Tenant Name** empty, and select **Next**. Tenants separate several senders in one account, and this account has one.
+
+9. On **Review and get started with SES**, check that **Selected plan** reads **À la carte**, and that **Virtual Deliverability Manager** and **Auto Validation settings** read **Disabled**. Select **Get started**.
 
     The console opens on **Get set up**. Its first card reads **You are in Sandbox**, followed by the region you chose.
 
@@ -63,6 +66,8 @@ Whether you ran the wizard or set SES up before, the account in your region now 
 - Your first test address, verified or pending.
 
 If the identity is missing, create it with those settings under **Configuration → Identities → Create identity**. [Publish the DNS records](#2-publish-the-dns-records) picks up from there.
+
+Virtual Deliverability Manager is SES's paid dashboard. It shows delivery, bounce, and complaint rates for each inbox provider, which Kestrel doesn't. So when bounces rise, it can show which provider they come from. It doesn't show whether mail lands in the inbox or in spam. Kestrel already records each delivery, bounce, and complaint, so the guide leaves it off. If you turn it on later, the Essentials plan is the cheaper way to pay for it. Leave its engagement tracking off. AWS's [Virtual Deliverability Manager](https://docs.aws.amazon.com/ses/latest/dg/vdm.html) describes it.
 
 ## 2. Publish the DNS records
 
