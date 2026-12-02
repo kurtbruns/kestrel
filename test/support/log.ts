@@ -11,7 +11,9 @@ export interface LoggedLine {
 }
 
 /** Every structured line the spies caught, parsed, in the order they were written across
- *  all of them; anything else the runtime printed is left out. */
+ *  all of them; anything else the runtime printed is left out. Each line's `message` is its
+ *  event's name (SPEC §12), which this checks and then drops, so a spec asserts on the fields
+ *  that differ from line to line; `test/logging.spec.ts` reads the raw line. */
 export function logged(...spies: MockInstance[]): LoggedLine[] {
   return spies
     .flatMap((spy) =>
@@ -22,7 +24,13 @@ export function logged(...spies: MockInstance[]): LoggedLine[] {
     )
     .filter(({ text }) => text.startsWith("{"))
     .sort((a, b) => a.at - b.at)
-    .map(({ text }) => JSON.parse(text) as LoggedLine);
+    .map(({ text }) => {
+      const { message, ...line } = JSON.parse(text) as LoggedLine;
+      if (message !== line.event) {
+        throw new Error(`log line ${line.event} has the message ${String(message)}`);
+      }
+      return line as LoggedLine;
+    });
 }
 
 /** What the error guard (`test/log_guard.ts`) holds for the running test. */

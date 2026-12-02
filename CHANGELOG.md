@@ -10,6 +10,10 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 <!-- Add entries under Added / Changed / Fixed / Breaking. One operator-facing line each; see .claude/rules/changelog.md. Upgrade steps (a migration, a new setting) go once, in the Upgrading paragraph, never on an entry. -->
 
+### Added
+
+- Every log line Kestrel writes carries a `message`, its event's name, so the Worker's **Observability** tab names each line in its Message column where it showed a blank. `event`, `ok`, `cause`, and every other field are unchanged, so the Set up alerts queries need no change. The `config.invalid` line's error text moves from a field named `message` to `error` (SPEC §12).
+
 ### Changed
 
 - Lock the dashboard with Access ends by pointing anyone setting up with Claude Code to Allow Claude to connect, so Claude can sign in with `npx kestrel login` and check the rest of setup through the API. Allow Claude to connect's Check it covers the CLI.

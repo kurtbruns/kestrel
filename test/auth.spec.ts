@@ -29,14 +29,14 @@ describe("Access admin allowlist", () => {
 describe("Access claims to a principal", () => {
   const CLIENT_ID = "e367c0ffee5eb4.access";
   // Every line the mapping logs, parsed, from whichever console method its level used.
-  const logged = () => {
+  const spyLogged = () => {
     const spies = [vi.spyOn(console, "log"), vi.spyOn(console, "warn")];
-    return () => spies.flatMap((s) => s.mock.calls.map((call) => JSON.parse(String(call[0]))));
+    return () => logged(...spies);
   };
   afterEach(() => vi.restoreAllMocks());
 
   it("reads an email as a person, checked against the allowlist, and logs nothing", () => {
-    const lines = logged();
+    const lines = spyLogged();
     expect(principalFromClaims({ email: "you@example.com", sub: "u1" }, undefined)).toEqual({
       kind: "human",
       email: "you@example.com",
@@ -47,7 +47,7 @@ describe("Access claims to a principal", () => {
   });
 
   it("reads a common_name as a service token named by its Client ID, logging nothing (SPEC §12)", () => {
-    const lines = logged();
+    const lines = spyLogged();
     const payload = { common_name: CLIENT_ID, sub: "", iss: "https://team", aud: ["aud-tag"] };
     expect(principalFromClaims(payload, ["you@example.com"])).toEqual({
       kind: "service",
@@ -58,7 +58,7 @@ describe("Access claims to a principal", () => {
   });
 
   it("refuses a token with neither as unidentified, and warns with its claim names only (SPEC §11)", () => {
-    const lines = logged();
+    const lines = spyLogged();
     expect(principalFromClaims({ sub: "device-7", iss: "https://team" }, undefined)).toBe(
       "access_unidentified",
     );
@@ -74,7 +74,7 @@ describe("Access claims to a principal", () => {
   });
 
   it("reads an empty claim as no claim: an empty common_name names no token, an empty email no person (SPEC §11)", () => {
-    const lines = logged();
+    const lines = spyLogged();
     expect(principalFromClaims({ common_name: "", sub: "" }, undefined)).toBe(
       "access_unidentified",
     );

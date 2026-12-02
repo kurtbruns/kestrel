@@ -9,6 +9,10 @@
  * (`run`), minted once per sweep tick and per request by the entry point (`withRun`), so a
  * tick's or a request's lines group together without every caller threading it through.
  *
+ * Each line's `message` is its event's name, so the platform's log view, which labels a row
+ * by `message`, names every line without opening it. It is reserved like `event`, `level`,
+ * and `run`: a caller's field of that name is dropped, never written over it.
+ *
  * No address, token, or credential goes in a field (the line SPEC §9 draws for settings).
  * Field values are scalars only, so a row, an error object, or a recipient list can't be
  * dumped whole, and every string is scrubbed on the way out, of anything address-shaped
@@ -185,15 +189,22 @@ export function scrub(text: string): string {
   return redactCredentials(text).replace(ADDRESS, "…@$1").replace(TOKEN, "$1…");
 }
 
+// The fields `emit` writes itself, which no caller's field may replace.
+const RESERVED = new Set(["event", "level", "message", "run"]);
+
 function emit(level: LogLevel, event: string, fields: LogFields): void {
   try {
-    const line: Record<string, string | number | boolean | null> = { event, level };
+    const line: Record<string, string | number | boolean | null> = {
+      event,
+      level,
+      message: scrub(event),
+    };
     const run = runs.getStore();
     if (run) {
       line.run = run;
     }
     for (const [name, value] of Object.entries(fields)) {
-      if (value === undefined || name === "event" || name === "level" || name === "run") {
+      if (value === undefined || RESERVED.has(name)) {
         continue;
       }
       line[name] = typeof value === "string" ? scrub(value) : value;

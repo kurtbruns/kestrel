@@ -572,7 +572,7 @@ describe("a refused config, on each surface", () => {
     const provider = `sendgrid-${crypto.randomUUID()}`;
     expect((await fetchWith({ PROVIDER: provider }, "/")).status).toBe(503);
     expect(logged(spy).filter((l) => l.event === "config.invalid")).toEqual([
-      expect.objectContaining({ variable: "PROVIDER", message: expect.stringContaining(provider) }),
+      expect.objectContaining({ variable: "PROVIDER", error: expect.stringContaining(provider) }),
     ]);
   });
 
