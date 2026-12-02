@@ -13,11 +13,11 @@ In this guide, you set up how the app sends mail through SES and receives bounce
 
 SES sends only from an identity you've verified. This section creates one for your sending hostname, which lets any address on it send and sets up DKIM, so inboxes can trust your mail. It also sets a custom MAIL FROM domain, so SPF passes for your domain too. Section 2 verifies it.
 
-A new account sets all of this up in the SES setup wizard. If you've used SES in this account before, the console has no wizard. Choose your region, then [set up SES without the wizard](#set-up-ses-without-the-wizard).
+A new account sets all of this up in the SES setup wizard. If the console doesn't offer you the wizard, [set up SES without the wizard](#set-up-ses-without-the-wizard).
 
 ### Choose a region
 
-SES keeps identities, quotas, and the sandbox separately in each region. The console may open on any region, and the wizard creates everything in the one shown, so choose yours first. [Configuration](../reference/configuration.md#vars) says more about choosing one, under `AWS_REGION`.
+SES keeps everything separately in each region, and the console may open on any of them. Choose yours before you go on.
 
 1. Open the [SES console](https://console.aws.amazon.com/ses/).
 
@@ -59,7 +59,7 @@ A new account's SES console opens on a card headed **Start using Amazon Simple E
 
 ### Set up SES without the wizard
 
-An account that has used SES before has no wizard, so you make the same choices by hand, in your region. If you ran the wizard, skip to [What you have now](#what-you-have-now).
+If the console doesn't open on the **Start using Amazon Simple Email Service** card, as it may not in an account that has used SES before, make the same choices by hand. If you ran the wizard, skip to [Publish the DNS records](#2-publish-the-dns-records).
 
 1. Under **Configuration**, choose **Identities**. If `send.example.com` is listed, go to step 5. Otherwise, choose **Create identity**.
 
@@ -70,14 +70,6 @@ An account that has used SES before has no wizard, so you make the same choices 
 4. Expand **Advanced DKIM settings**, and select **Easy DKIM**. Keep **RSA_2048_BIT** as the key length. Choose **Create identity**.
 
 5. In the console's menu, open **Pricing plan**, then **Virtual Deliverability Manager**, then **Auto Validation** under **Email validation**. Check each against the wizard's steps 4 to 6 above, which say what to choose and why.
-
-### What you have now
-
-Whether you ran the wizard or not, the account in your region now has:
-
-- A **Domain** identity for `send.example.com`, with **Easy DKIM** at **RSA_2048_BIT** and `bounce` as its MAIL FROM domain.
-- À la carte pricing, with Virtual Deliverability Manager and Auto Validation off.
-- Your first test address, verified or pending.
 
 ## 2. Publish the DNS records
 
