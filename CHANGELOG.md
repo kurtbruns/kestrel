@@ -12,7 +12,7 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 ### Changed
 
-- Lock the dashboard with Access ends with Let Claude Code sign in, which points to Allow Claude to connect for anyone setting up with Claude Code, so Claude can sign in with `npx kestrel login` and check the rest of setup through the API. Allow Claude to connect says its first section can be done that early, its Check it covers the CLI, and it says when to leave **Grant session duration** as it is.
+- Lock the dashboard with Access ends by pointing anyone setting up with Claude Code to Allow Claude to connect, so Claude can sign in with `npx kestrel login` and check the rest of setup through the API. Allow Claude to connect's Check it covers the CLI.
 - The Claude Code instructions a new instance starts with (`.claude/CLAUDE.md`) offer, once Lock the dashboard with Access is done, to turn on Managed OAuth and sign in, so Claude checks later setup pages through the API rather than asking what a screen shows.
 
 ## [1.27.0] - 2026-11-25

@@ -153,6 +153,6 @@ If they don't have a Cloudflare account, add another way to sign in, such as a o
 
 ## Let Claude Code sign in
 
-If you're setting up with Claude Code, it can sign in to the instance as you now, with `npx kestrel login`. It can then check the rest of setup through the API, such as whether SES is connected or AWS has granted production access, instead of asking what a screen shows. Section 1 of [Allow Claude to connect](../guides/allow-claude.md) turns on what it needs, Managed OAuth on this application, and its Check it shows the sign-in working. This is optional, and can wait until the instance is live.
+If you're setting up with Claude Code, it can sign in to the instance as you now, and check the rest of setup through the API instead of asking what a screen shows. Section 1 of [Allow Claude to connect](../guides/allow-claude.md) turns on what it needs.
 
 Next, [create an AWS account](aws-account.md).
