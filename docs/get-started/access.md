@@ -151,4 +151,8 @@ To let someone else into the editor, such as the publisher or a co-editor, add t
 
 If they don't have a Cloudflare account, add another way to sign in, such as a one-time code by email, under **Zero Trust → Integrations → Identity providers**.
 
+## Let Claude Code sign in
+
+If you're setting up with Claude Code, it can sign in to the instance as you now, and check the rest of setup through the API instead of asking what a screen shows. Section 1 of [Allow Claude to connect](../guides/allow-claude.md) turns on what it needs.
+
 Next, [create an AWS account](aws-account.md).

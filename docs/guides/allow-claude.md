@@ -4,6 +4,8 @@ Connecting Claude to the instance lets the publisher draft, test, and schedule p
 
 In this guide, you turn on Cloudflare's Managed OAuth for the Access application that locks the dashboard, then connect Claude, or send the publisher the address to connect to.
 
+Claude Code signs in through the same setting, with `npx kestrel login`.
+
 To run a script or scheduled job with no one present, use a service token instead, as [Automate with a service token](automate.md) describes.
 
 ## Before you begin
@@ -64,6 +66,28 @@ Anyone the Access application's Allow policy lets into the dashboard can connect
 1. Connect Claude Desktop or claude.ai, as [Connect Claude](../publishing/connect-claude.md) describes. The connector lists Kestrel's tools, such as **Get the publication** and **Save a draft**.
 
 2. Ask Claude what the publication is called. It answers with the name the dashboard shows.
+
+3. For Claude Code, or any use of the CLI, sign in from your instance's repository. Your browser opens on your Access login for you to approve it:
+
+    ```bash
+    npx kestrel login https://newsletter.example.com
+    ```
+
+    It ends by saying who you're signed in as:
+
+    ```
+    Signed in to https://newsletter.example.com as you@example.com.
+    ```
+
+4. Check that the CLI's calls carry your sign-in:
+
+    ```bash
+    npx kestrel api GET /api/whoami
+    ```
+
+    It shows you as a signed-in person, by your email, with `client` naming the CLI: `claude-code` when Claude Code runs it, and `kestrel-cli` otherwise.
+
+Steps 3 and 4 are the checks for the CLI alone.
 
 If a check fails:
 
