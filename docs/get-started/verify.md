@@ -2,13 +2,13 @@
 
 This page checks your instance end to end with real email, while the list is empty and every email goes only to you. You confirm that inboxes trust your mail, that posts look right in a mail client, and that bounces, complaints, and unsubscribes reach the app.
 
-You can do all of this while SES is still in the sandbox, since every email goes to the addresses you verified in [Connect Amazon SES](ses.md#1-set-up-ses) or to SES's test addresses.
+You can do all of this while SES is still in the sandbox, since every email goes to the addresses you verified in [Connect Amazon SES](ses.md#3-verify-your-second-test-address) or to SES's test addresses.
 
 In this guide, you send yourself a test email, reply to it, and check that it passes authentication. You check that notifications arrive, send a real post to yourself as a subscriber, and unsubscribe. Finally, you check that bounces and complaints reach the app, read the app's logs, and clean up the test subscribers.
 
 ## Before you begin
 
-- The two addresses you verified in SES in [Connect Amazon SES](ses.md#1-set-up-ses). Some steps use both.
+- The two addresses you verified in SES in [Connect Amazon SES](ses.md#3-verify-your-second-test-address). Some steps use both.
 - The publication's time zone, set in the editor under **Settings → Time zone**. Nothing can be scheduled until it's set, and [Set the time zone](../publishing/name-your-publication.md#set-the-time-zone) says which to choose. The publisher can change it later.
 - A Gmail address, or another mail client that shows a message's original source and an **Unsubscribe** button.
 
