@@ -25,6 +25,7 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 ### Fixed
 
+- Create an AWS account no longer skips the routing rule for a domain already on Cloudflare Email Routing: its step 2 sent you past it, to the test email. It and Receive replies name Email Routing's labels as the dashboard shows them.
 - On a phone, tapping the editor's subject or body, or any other field in the admin app, no longer zooms the page in: iOS Safari zooms into text under 16px, so on a touch screen fields take 16px.
 - Verify it works finds the log lines from the Observability tab's search box, since the Filter section it sent you to is gone.
 

@@ -24,9 +24,9 @@ In this guide, you forward the From address to the publisher's inbox with Cloudf
 
 4. Cloudflare adds MX and SPF records for `send.example.com`, and locks them. The subdomain's row shows **Enabled**, with its DNS records **Locked**. Its SPF record is for forwarding: SES's mail passes SPF at `bounce.send.example.com`, from [Connect Amazon SES](ses.md#1-set-up-ses).
 
-5. Under **Destination Addresses**, add the publisher's inbox. Open the email Cloudflare sends to it, and select **Verify email address**. If it isn't your inbox, ask the publisher to do this step.
+5. Under **Destination addresses**, add the publisher's inbox. Open the email Cloudflare sends to it, and select **Verify email address**. If it isn't your inbox, ask the publisher to do this step.
 
-6. Under **Routing Rules**, select **Create routing rule**. For **Email pattern**, enter `newsletter`, the part of your From address before the `@`. The domain menu beside it starts on `example.com`, so change it to `send.example.com`. Set **Action** to **Send to an email**, select the publisher's inbox as the **Destination**, and save.
+6. Open `example.com`'s **Routing rules** tab, and select **Create routing rule**. For **Email pattern**, enter `newsletter`, the part of your From address before the `@`. The domain menu beside it starts on `example.com`, so change it to `send.example.com`. Set **Action** to **Send to an email**, select the publisher's inbox as the **Destination**, and save.
 
 ## 2. Forward your DMARC reports (optional)
 
