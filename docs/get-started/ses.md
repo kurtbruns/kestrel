@@ -59,7 +59,7 @@ A new account's SES console opens on a card headed **Start using Amazon Simple E
 
 ### Set up SES without the wizard
 
-The console may not open on the **Start using Amazon Simple Email Service** card in an account that has used SES before. If it doesn't, make the same choices by hand. If you ran the wizard, skip to [Publish the DNS records](#2-publish-the-dns-records).
+In an account that has set SES up before, the console opens on **Account dashboard**, with no **Start using Amazon Simple Email Service** card. If yours does, make the same choices by hand. If you ran the wizard, skip to [Publish the DNS records](#2-publish-the-dns-records).
 
 1. Under **Configuration**, choose **Identities**. If `send.example.com` is listed, go to step 5. Otherwise, choose **Create identity**.
 
