@@ -10,22 +10,25 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 <!-- Add entries under Added / Changed / Fixed / Breaking. One operator-facing line each; see .claude/rules/changelog.md. Upgrade steps (a migration, a new setting) go once, in the Upgrading paragraph, never on an entry. -->
 
+## [1.28.0] - 2026-12-02
+
+**Upgrading from 1.27.0.** No database migrations, so `npm run sync-migrations` brings in nothing and there's nothing to apply, and no new setting. Follow [Upgrade to a new release](https://github.com/kurtbruns/kestrel/blob/v1.28.0/docs/guides/upgrade.md): start with nothing uncommitted, install with `npm install @kurtbruns/kestrel@1.28.0`, run `npm run check-context` and `npm run typecheck`, commit, note a restore point, and deploy with `npx wrangler deploy --env production`. `check-context` reports one changed file of the operator's Claude context, `CLAUDE.md`, which you merge by hand if you've edited yours. Its change doesn't bear on safety. A log filter or alert of your own that reads `message` on the `config.invalid` line reads `error` instead; the Set up alerts queries need no change. An instance that is already set up has nothing to redo in AWS or Cloudflare.
+
 ### Added
 
-- Every log line Kestrel writes carries a `message`, its event's name, so the Worker's **Observability** tab names each line in its Message column where it showed a blank. `event`, `ok`, `cause`, and every other field are unchanged, so the Set up alerts queries need no change. The `config.invalid` line's error text moves from a field named `message` to `error` (SPEC §12).
+- Every log line carries a `message`, its event's name, so the Worker's **Observability** tab labels each line where it showed a blank. The `config.invalid` line's error text moves from `message` to `error`, and no other field changes (SPEC §12).
 
 ### Changed
 
-- Lock the dashboard with Access ends by pointing anyone setting up with Claude Code to Allow Claude to connect, so Claude can sign in with `npx kestrel login` and check the rest of setup through the API. Allow Claude to connect's Check it covers the CLI.
-- The Claude Code instructions a new instance starts with (`.claude/CLAUDE.md`) offer, once Lock the dashboard with Access is done, to turn on Managed OAuth and sign in, so Claude checks later setup pages through the API rather than asking what a screen shows.
-- The confirmation email's built-in line above the button reads "Please confirm your email address to start receiving the newsletter.", no longer thanking the reader for subscribing before they have. An instance still on the built-in line gets the new one; wording you edited is kept.
-- `kestrel init` refusing a folder with files in the way names three and counts the rest ("README.md, .gitignore, package.json, and 32 other files already exist"), instead of listing every file it would write.
-- The setup guide closes the smaller gaps the second new instance's setup found. Deploy the app explains a brief `error code: 1104` right after a deploy. Lock the dashboard with Access says where to see whether you already have Zero Trust. Create an AWS account no longer waits for an "account is ready" email. Request production access says AWS can grant a request at once. Verify it works can prove production access with an address that isn't verified in SES.
-- Connect Amazon SES follows the console's Get set up wizard that a new account opens on, with its own steps for an account the console doesn't offer the wizard. It recommends à la carte pricing over the Essentials plan a new account starts on, and turning off Virtual Deliverability Manager, engagement tracking, optimized shared delivery, and Auto Validation, each with its reason, since the configuration set inherits them. Its first sections are now Set up SES, Publish the DNS records (DMARC included), and Verify your second test address, and the unverified-sender warning in **Settings → Email provider** links to Publish the DNS records. Receiving replies at the From address is now its own setup page, Receive replies, after Request production access, so it fills AWS's review, and the From address's link in **Settings** goes there. Receive replies says the routing rule's domain menu starts on the parent domain, and neither page says Email Routing adds a DKIM record for the sending hostname any more, since it adds only MX and SPF.
+- Setting up with Claude Code, Claude can check each later setup page through the API rather than asking what a screen shows: Lock the dashboard with Access now points to Allow Claude to connect, and the instructions a new instance starts with (`.claude/CLAUDE.md`) have Claude offer to turn on Managed OAuth and sign in once Access is on.
+- The confirmation email's built-in line above the button no longer thanks the reader for subscribing before they have. It reads "Please confirm your email address to start receiving the newsletter." Wording you edited is kept.
+- `kestrel init`, refusing a folder with files in the way, names three and counts the rest instead of listing every one.
+- Connect Amazon SES follows the console's Get set up wizard, and recommends à la carte pricing and which deliverability settings to turn off, each with its reason. Receiving replies at the From address is now its own setup page, Receive replies, after Request production access.
+- The setup guide closes the smaller gaps the second new instance's setup found, in Deploy the app, Lock the dashboard with Access, Create an AWS account, Request production access, and Verify it works. It no longer says Cloudflare Email Routing adds a DKIM record for the sending hostname, since it adds only MX and SPF.
 
 ### Fixed
 
-- On a phone, tapping the editor's subject or body, or any other field in the admin app, no longer zooms the page in: iOS Safari zooms into text under 16px, so on a touch screen fields take 16px.
+- On a phone, tapping a field in the admin app, the editor's subject and body included, no longer zooms the page in.
 - Verify it works finds the log lines from the Observability tab's search box, since the Filter section it sent you to is gone.
 
 ## [1.27.0] - 2026-11-25
@@ -1013,7 +1016,8 @@ The first tagged release: a self-contained newsletter app on a Cloudflare Worker
 - A build-version stamp: every instance reports its version, commit, and build time, read-only in the editor and at `GET /api/version`.
 - This changelog and a semantic-versioning release process.
 
-[Unreleased]: https://github.com/kurtbruns/kestrel/compare/v1.27.0...HEAD
+[Unreleased]: https://github.com/kurtbruns/kestrel/compare/v1.28.0...HEAD
+[1.28.0]: https://github.com/kurtbruns/kestrel/releases/tag/v1.28.0
 [1.27.0]: https://github.com/kurtbruns/kestrel/releases/tag/v1.27.0
 [1.26.0]: https://github.com/kurtbruns/kestrel/releases/tag/v1.26.0
 [1.25.0]: https://github.com/kurtbruns/kestrel/releases/tag/v1.25.0
