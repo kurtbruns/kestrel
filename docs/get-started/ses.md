@@ -266,7 +266,7 @@ Until now the app has run with no email provider connected, refusing to send. Se
 
 5. In the editor, **Settings → Email provider** shows Amazon SES and your From address, where it said **No email provider connected** before. Within a couple of minutes, a **Sandbox** pill appears in its heading, once the app has read your SES account.
 
-6. In the editor, open **Template** and select **Send test email**, to one of your test addresses from [Set up SES](#1-set-up-ses). It arrives. Signups stay closed until SES takes an email, so the **Not proven yet** pill in **Settings → Email provider** is gone once it has. If SES refuses it, the test's line says why and what fixes it. SES's report of this test has nowhere to go until the app subscribes to the topic in the next section, so **Settings → Email provider** says no report has reached Kestrel yet, and an hour on, warns that reports aren't arriving until you finish that section.
+6. In the editor, open **Template** and select **Send test email**, to one of the test addresses you verified. It arrives. Signups stay closed until SES takes an email, so the **Not proven yet** pill in **Settings → Email provider** is gone once it has. If SES refuses it, the test's line says why and what fixes it. SES's report of this test has nowhere to go until the app subscribes to the topic in the next section, so **Settings → Email provider** says no report has reached Kestrel yet, and an hour on, warns that reports aren't arriving until you finish that section.
 
 7. In a browser, `https://newsletter.example.com/subscribe` shows the subscribe form, where it said signups aren't open yet.
 
