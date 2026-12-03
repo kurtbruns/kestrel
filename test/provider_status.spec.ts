@@ -618,7 +618,7 @@ describe("the account problems the check finds (SPEC §13)", () => {
         severity: "error",
         message:
           "SES has no verified identity for news@send.birds.example in us-east-1, so it refuses every email. Verify send.birds.example in SES, in the region AWS_REGION names.",
-        docs: { slug: "ses", anchor: "1-verify-your-sending-hostname" },
+        docs: { slug: "ses", anchor: "2-publish-the-dns-records" },
       },
     ]);
   });

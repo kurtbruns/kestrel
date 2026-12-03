@@ -62,10 +62,10 @@ Until AWS grants production access, SES sends only to your verified addresses, s
 
 2. If it reads **Sandbox** after AWS has said access is granted, look again in ten minutes. The app reads the account about that often, and nothing you do in the editor makes it read sooner.
 
-3. If it still reads **Sandbox**, AWS hasn't granted access yet. If it also says AWS has replied, with a case number, answer in that case, as section 3 describes. Meanwhile, continue with [Verify it works](verify.md), which runs in the sandbox. Come back to this section when AWS answers.
+3. If it still reads **Sandbox**, AWS hasn't granted access yet. If it also says AWS has replied, with a case number, answer in that case, as section 3 describes. Meanwhile, continue with [Receive replies](receive-replies.md) and [Verify it works](verify.md), which runs in the sandbox. Come back to this section when AWS answers.
 
 4. If it says Kestrel's AWS key needs permission to read your account, select **Add the permission** and follow the step it opens. The app checks again within an hour.
 
 5. If it reads just "Amazon SES", with nothing under it, the app hasn't heard from SES yet. Look again in ten minutes. If it still reads that way, the app's logs say why, in their `provider.account_checked` line, as [Read the logs](verify.md#7-read-the-logs) describes.
 
-Next, [verify it works](verify.md).
+Next, [receive replies](receive-replies.md).

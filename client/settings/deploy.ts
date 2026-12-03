@@ -73,7 +73,7 @@ function simulationBandHtml(sim: SimulationView): Html {
 
 // The setup guide's step that gives the From address an inbox. The app never receives mail
 // and can't see whether that step was done, so Settings only points to it (SPEC §9).
-const REPLIES_HREF = "#/docs/ses/8-receive-replies-at-your-from-address";
+const REPLIES_HREF = "#/docs/receive-replies/1-forward-your-from-address";
 
 /** The From address row: the deploy value as written, where readers' replies go, and, when a
  *  name was written in with the address, why that name is every email's sender (SPEC §9). */

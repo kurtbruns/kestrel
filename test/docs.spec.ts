@@ -32,6 +32,7 @@ describe("docs registry (the two sets' index files and the pages they list)", ()
       "self-hosting/get-started/aws-account",
       "self-hosting/get-started/ses",
       "self-hosting/get-started/production-access",
+      "self-hosting/get-started/receive-replies",
       "self-hosting/get-started/verify",
       "self-hosting/get-started/go-live",
       "self-hosting/guides/allow-claude",
@@ -238,8 +239,8 @@ describe("docs registry (the two sets' index files and the pages they list)", ()
     // address; finding none would mean the scan reads nothing.
     expect(links).toContainEqual([
       "../client/settings/deploy.ts",
-      "ses",
-      "8-receive-replies-at-your-from-address",
+      "receive-replies",
+      "1-forward-your-from-address",
     ]);
   });
 });

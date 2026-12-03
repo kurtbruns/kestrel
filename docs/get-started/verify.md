@@ -2,13 +2,13 @@
 
 This page checks your instance end to end with real email, while the list is empty and every email goes only to you. You confirm that inboxes trust your mail, that posts look right in a mail client, and that bounces, complaints, and unsubscribes reach the app.
 
-You can do all of this while SES is still in the sandbox, since every email goes to the addresses you verified in [Connect Amazon SES](ses.md#3-verify-your-test-addresses) or to SES's test addresses.
+You can do all of this while SES is still in the sandbox, since every email goes to the addresses you verified in [Connect Amazon SES](ses.md#3-verify-your-second-test-address) or to SES's test addresses.
 
 In this guide, you send yourself a test email, reply to it, and check that it passes authentication. You check that notifications arrive, send a real post to yourself as a subscriber, and unsubscribe. Finally, you check that bounces and complaints reach the app, read the app's logs, and clean up the test subscribers.
 
 ## Before you begin
 
-- The two addresses you verified in SES in [Connect Amazon SES](ses.md#3-verify-your-test-addresses). Some steps use both.
+- The two addresses you verified in SES in [Connect Amazon SES](ses.md#3-verify-your-second-test-address). Some steps use both.
 - The publication's time zone, set in the editor under **Settings → Time zone**. Nothing can be scheduled until it's set, and [Set the time zone](../publishing/name-your-publication.md#set-the-time-zone) says which to choose. The publisher can change it later.
 - A Gmail address, or another mail client that shows a message's original source and an **Unsubscribe** button.
 
@@ -24,7 +24,7 @@ A test email goes through the same code as a real send. If the test looks right,
 
 4. In **Settings → Email provider**, check when SES last reported back. Within a few minutes it shows a time after the test you just sent, which proves SES's reports reach the app. The amber warning that reports aren't arriving shows only an hour after an email, so its absence proves nothing yet. If no newer report comes, check [Send bounces and complaints to the app](ses.md#4-send-bounces-and-complaints-to-the-app) and [Subscribe the app to the topic](ses.md#7-subscribe-the-app-to-the-topic).
 
-5. Send a test email to your second address, not the publisher's inbox, and reply to it from there, as a reader would. The reply arrives in the publisher's inbox, the one you chose in [Connect Amazon SES](ses.md#8-receive-replies-at-your-from-address), or in your From address's own mailbox if you skipped forwarding. If it bounces, check the routing rule and the destination address there.
+5. Send a test email to your second address, not the publisher's inbox, and reply to it from there, as a reader would. The reply arrives in the publisher's inbox, the one you chose in [Receive replies](receive-replies.md), or in your From address's own mailbox if you skipped forwarding. If it bounces, check the routing rule and the destination address there.
 
 ## 2. Check that it passes authentication
 
@@ -38,9 +38,9 @@ Inboxes trust mail that passes DKIM and DMARC for the domain it's from. Passing 
     - `dmarc=pass` for `send.example.com`
     - `spf=pass`, for a hostname under `send.example.com`
 
-    If SPF passes for `amazonses.com` instead, SES couldn't read your custom MAIL FROM domain's MX record, and used its own. DMARC still passes, but check the MAIL FROM records from [Connect Amazon SES](ses.md#1-verify-your-sending-hostname).
+    If SPF passes for `amazonses.com` instead, SES couldn't read your custom MAIL FROM domain's MX record, and used its own. DMARC still passes, but check the MAIL FROM records from [Connect Amazon SES](ses.md#2-publish-the-dns-records).
 
-If a check fails, compare your DNS records with the ones in [Connect Amazon SES](ses.md#1-verify-your-sending-hostname). [Sending-domain DNS](../reference/sending-domain-dns.md#verify-alignment) explains each result.
+If a check fails, compare your DNS records with the ones in [Connect Amazon SES](ses.md#2-publish-the-dns-records). [Sending-domain DNS](../reference/sending-domain-dns.md#verify-alignment) explains each result.
 
 ## 3. Check that notifications arrive
 

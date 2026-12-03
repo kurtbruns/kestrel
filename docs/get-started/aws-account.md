@@ -63,7 +63,7 @@ AWS charges for what you use, with no spending limit, so a mistake or a leaked k
 
 2. Under **Use a template (simplified)**, select **Monthly cost budget**.
 
-3. Enter a name, and an amount a little above what you expect to spend each month. Add the account's email address, or your own, as an email recipient. Choose **Create budget**.
+3. Enter a name, and an amount a little above what you expect to spend each month. At $0.10 per 1,000 emails, a weekly newsletter to 5,000 readers costs about $2 a month, so $5 suits a small list. Add the account's email address, or your own, as an email recipient. Choose **Create budget**.
 
 4. AWS emails each recipient to verify it, and sends alerts only to a verified address. Open that email while you're signed in to the account, and verify the address within 12 hours, as [Budgets email recipients](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-email-recipients.html) describes.
 

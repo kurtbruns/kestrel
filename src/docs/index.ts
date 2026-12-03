@@ -27,6 +27,7 @@ import awsAccount from "../../docs/get-started/aws-account.md";
 import deploy from "../../docs/get-started/deploy.md";
 import goLive from "../../docs/get-started/go-live.md";
 import productionAccess from "../../docs/get-started/production-access.md";
+import receiveReplies from "../../docs/get-started/receive-replies.md";
 import ses from "../../docs/get-started/ses.md";
 import verify from "../../docs/get-started/verify.md";
 import alerts from "../../docs/guides/alerts.md";
@@ -74,6 +75,7 @@ const PAGES: Record<string, string> = {
   "get-started/access.md": access,
   "get-started/ses.md": ses,
   "get-started/production-access.md": productionAccess,
+  "get-started/receive-replies.md": receiveReplies,
   "get-started/verify.md": verify,
   "get-started/go-live.md": goLive,
   "guides/allow-claude.md": allowClaude,

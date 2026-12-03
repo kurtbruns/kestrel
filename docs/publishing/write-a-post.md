@@ -21,7 +21,7 @@ Choose **Schedule**, pick a time under **Send at**, and confirm. The time is you
 
 - **The From name and address,** which readers see first. The name is your publication's ([Name your publication](name-your-publication.md)); the address is set when your instance is deployed.
 - **Where it lands:** the inbox, Promotions, or spam. If it lands in spam, check your sending domain's records, as [Sending-domain DNS](../reference/sending-domain-dns.md) describes.
-- **A reply.** Reply to the test, and check that it reaches your inbox. Kestrel never sees replies, so this depends on [forwarding your From address](../get-started/ses.md#8-receive-replies-at-your-from-address).
+- **A reply.** Reply to the test, and check that it reaches your inbox. Kestrel never sees replies, so this depends on [forwarding your From address](../get-started/receive-replies.md).
 
 A test sent from a draft is only a preview, and doesn't check off the dashboard's **Send a test email for your first post**. A change to your template or publication identity re-makes the scheduled email, so test again after one.
 
