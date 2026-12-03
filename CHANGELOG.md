@@ -10,6 +10,10 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 <!-- Add entries under Added / Changed / Fixed / Breaking. One operator-facing line each; see .claude/rules/changelog.md. Upgrade steps (a migration, a new setting) go once, in the Upgrading paragraph, never on an entry. -->
 
+## [1.28.0] - 2026-12-02
+
+**Upgrading from 1.27.0.** No database migrations, so `npm run sync-migrations` brings in nothing and there's nothing to apply, and no new setting. In your instance's repository, start with nothing uncommitted, as [Upgrade to a new release](https://github.com/kurtbruns/kestrel/blob/v1.28.0/docs/guides/upgrade.md) says, and install the release with `npm install @kurtbruns/kestrel@1.28.0`. Run `npm run check-context`: this release changes one file of the operator's Claude context, `CLAUDE.md`, and a copy you've edited is merged by hand. Its change doesn't bear on safety: during setup, once Lock the dashboard with Access is done, Claude offers to turn on Managed OAuth and sign in, so it can check the later setup pages through the API. Then run `npm run typecheck`, commit the upgrade, note a restore point, and deploy with `npx wrangler deploy --env production`, as the guide lays out. From the deploy, every log line carries a `message`, and the Set up alerts queries need no change. A log filter or alert of your own that reads `message` on the `config.invalid` line reads `error` instead. A confirmation email still on the built-in line above the button takes the new wording from the deploy, with nothing to save; wording you edited is kept. An instance that is already set up has nothing to redo in AWS or Cloudflare: the setup guide's changes are for a new setup, though what Connect Amazon SES now recommends, à la carte pricing and the deliverability settings to turn off, holds for an existing SES account too.
+
 ### Added
 
 - Every log line Kestrel writes carries a `message`, its event's name, so the Worker's **Observability** tab names each line in its Message column where it showed a blank. `event`, `ok`, `cause`, and every other field are unchanged, so the Set up alerts queries need no change. The `config.invalid` line's error text moves from a field named `message` to `error` (SPEC §12).
@@ -1013,7 +1017,8 @@ The first tagged release: a self-contained newsletter app on a Cloudflare Worker
 - A build-version stamp: every instance reports its version, commit, and build time, read-only in the editor and at `GET /api/version`.
 - This changelog and a semantic-versioning release process.
 
-[Unreleased]: https://github.com/kurtbruns/kestrel/compare/v1.27.0...HEAD
+[Unreleased]: https://github.com/kurtbruns/kestrel/compare/v1.28.0...HEAD
+[1.28.0]: https://github.com/kurtbruns/kestrel/releases/tag/v1.28.0
 [1.27.0]: https://github.com/kurtbruns/kestrel/releases/tag/v1.27.0
 [1.26.0]: https://github.com/kurtbruns/kestrel/releases/tag/v1.26.0
 [1.25.0]: https://github.com/kurtbruns/kestrel/releases/tag/v1.25.0
