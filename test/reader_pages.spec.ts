@@ -108,7 +108,8 @@ describe("reader page previews (SPEC §5)", () => {
       "No posts yet. Subscribe to get the first one in your inbox.",
     );
     expect(await read("landing-empty")).toContain('name="email"');
-    for (const state of ["landing", "archive", "archive-empty"]) {
+    expect(await read("landing")).toContain(`<h2 class="r-h2">Subscribe to ${publication}</h2>`);
+    for (const state of ["archive", "archive-empty"]) {
       expect(await read(state), state).toContain('class="r-sub"');
     }
     // The pages a reader gets in their place are the Subscribe journey's.

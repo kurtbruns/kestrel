@@ -25,8 +25,10 @@ import {
   type ReaderBanner,
   type ReaderIdentity,
   readerPage,
+  SUBSCRIBE_LEDE,
   siteDescription,
   subscribeFormHtml,
+  toPublication,
 } from "../lib/page";
 import type { RequestContext } from "../router";
 import { readSignups } from "../services/sending";
@@ -95,15 +97,7 @@ function withConfirmCookie(res: Response, cookie: string): Response {
   return res;
 }
 
-/** A headline that names the publication when it has a name ("Subscribe to Birds") and
- *  reads whole without one ("Subscribe"), so no page shows a name the publisher didn't
- *  choose (SPEC §9). */
-function toPublication(action: string, name: string): string {
-  return name ? `${action} to ${name}` : action;
-}
-
-/** Wrap a subscribe-flow body in the branded reader shell (no masthead CTA — the
- *  reader is already here). Never served stale, since whether it takes signups can change
+/** Wrap a subscribe-flow body in the branded reader shell. Never served stale, since whether it takes signups can change
  *  at any moment (SPEC §7). */
 function subscribePage(
   c: RequestContext,
@@ -126,9 +120,7 @@ function subscribePage(
 
 /** The subscribe form, in the identity given (Settings' preview passes its own read). */
 export function subscribeFormPage(c: RequestContext, identity: ReaderIdentity): Response {
-  const lede = identity.tagline
-    ? escapeHtml(identity.tagline)
-    : "Get the next post delivered to your inbox.";
+  const lede = identity.tagline ? escapeHtml(identity.tagline) : SUBSCRIBE_LEDE;
   const main =
     `<h1 class="r-h1">${escapeHtml(toPublication("Subscribe", identity.name))}</h1>` +
     `<p class="r-lead">${lede}</p>` +

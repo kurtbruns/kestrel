@@ -67,7 +67,13 @@ const none: SubscriberCounts = { pending: 0, confirmed: 0, unsubscribed: 0, supp
 const config = () =>
   settingsResponse({
     settings: {
-      publication: { name: "Birds Weekly", tagline: "Owls & more", address: "", logo_url: "" },
+      publication: {
+        name: "Birds Weekly",
+        tagline: "Owls & more",
+        website: "",
+        address: "",
+        logo_url: "",
+      },
     },
     deployment: { archive_origin: "https://birds.example" },
   });
@@ -1321,6 +1327,7 @@ describe("dashboard", () => {
       appState.appConfig.settings.publication = {
         name: "",
         tagline: "",
+        website: "",
         address: "",
         logo_url: "",
       };

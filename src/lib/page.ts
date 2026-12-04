@@ -3,6 +3,7 @@
  *  reader lands on from an email (confirm, unsubscribe, not found), via `messagePage`.
  *  Automatic light/dark via prefers-color-scheme. */
 import { inlineStack, SANS_STACK, SERIF_STACK } from "../../shared/fonts";
+import { websiteHost } from "../../shared/website";
 import { describeHead, type PageDescription } from "./describe";
 import { escapeHtml, escapeHtmlAttr } from "./html";
 import { PAGE_SECURITY_HEADERS } from "./page_headers";
@@ -80,28 +81,47 @@ const READER_BANNER_STYLE = `${APP_ACCENT_TOKENS}
 .r-banner-text { overflow-wrap:anywhere; }
 `;
 
+/* The reader tokens. The eyebrow/link accent inherits the ink color. */
+const READER_TOKENS_LIGHT = `--r-bg:${READER_BG_LIGHT}; --r-ink:#1b1a17; --r-card:#ffffff; --r-line:#e7e5df; --r-mut:#6b6a63;
+  --r-serif:${SERIF_STACK}; --r-sans:${SANS_STACK}; --brand-ink:currentColor;`;
+const READER_TOKENS_DARK = `--r-bg:${READER_BG_DARK}; --r-ink:#ece9e3; --r-card:#1b1a17; --r-line:#2c2a25; --r-mut:#a5a199;`;
+
+/* The subscribe form, and the block that carries it after the home page's posts (`subscribeBlock`):
+   a hairline rule, a serif heading, a line saying what subscribing brings, the form, and
+   its fine print. */
+const SUBSCRIBE_STYLE = `
+.r-form { display:flex; gap:10px; flex-wrap:wrap; max-width:460px; margin:0; }
+.r-form input { box-sizing:border-box; flex:1 1 220px; min-width:0; font:inherit; font-size:16px; padding:11px 13px;
+                border:1px solid var(--r-line); border-radius:9px; background:var(--r-card); color:var(--r-ink); }
+.r-form input:focus-visible { outline:2px solid var(--brand-ink); outline-offset:-1px; border-color:var(--brand-ink); }
+.r-btn { box-sizing:border-box; font:inherit; font-size:15px; font-weight:600; padding:11px 20px; border-radius:9px;
+         border:1px solid var(--r-ink); background:var(--r-ink); color:var(--r-bg); cursor:pointer; white-space:nowrap; }
+.r-btn:hover { filter:brightness(1.06); }
+.r-btn:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+.r-fine { font-size:12.5px; color:var(--r-mut); margin:16px 0 0; }
+.r-join { margin:48px 0 0; padding:40px 0 0; border-top:1px solid var(--r-line); }
+/* The featured post's size, so the block closes the page at the weight the page opened with. */
+.r-h2 { font-family:var(--r-serif); font-size:26px; line-height:1.15; font-weight:600; letter-spacing:-.01em; margin:0 0 10px; }
+@media (prefers-color-scheme: dark) { .r-btn:focus-visible { outline-color:#60a5fa; } }
+`;
+
 const READER_STYLE = `
 :root {
   color-scheme: light dark;
-  --r-bg:${READER_BG_LIGHT}; --r-ink:#1b1a17; --r-card:#ffffff; --r-line:#e7e5df; --r-mut:#6b6a63;
-  --r-serif:${SERIF_STACK};
-  --r-sans:${SANS_STACK};
+  ${READER_TOKENS_LIGHT}
   --r-measure:820px; /* one reading width shared by the masthead, body, and footer so their edges line up */
-  /* The masthead sits on the card surface with a hairline rule (the footer's top
-     rule, mirrored); the eyebrow/link accent inherits the ink color. */
-  --brand-ink:currentColor;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --r-bg:${READER_BG_DARK}; --r-ink:#ece9e3; --r-card:#1b1a17; --r-line:#2c2a25; --r-mut:#a5a199; }
+  :root { ${READER_TOKENS_DARK} }
 }
 * { box-sizing:border-box; }
 body { margin:0; font-family:var(--r-sans); background:var(--r-bg); color:var(--r-ink); line-height:1.6; }
 a { color:inherit; }
 img { max-width:100%; }
 
-/* Masthead: identity + a subscribe call to action, on the card surface with a
-   hairline bottom rule — light with dark text in light mode, and it inverts with
-   the reader tokens in dark mode. */
+/* Masthead: the identity, and the publication's website in the far corner when it has one,
+   on the card surface with a hairline bottom rule (the footer's top rule, mirrored) — light
+   with dark text in light mode, and it inverts with the reader tokens in dark mode. */
 .r-mast { background:var(--r-card); color:var(--r-ink); border-bottom:1px solid var(--r-line); }
 .r-mast-in { max-width:var(--r-measure); margin:0 auto; padding:24px; display:flex; align-items:center; gap:16px; }
 .r-brand { display:flex; align-items:center; gap:14px; text-decoration:none; color:inherit; min-width:0; }
@@ -110,8 +130,18 @@ img { max-width:100%; }
 .r-logo img { max-width:100%; max-height:100%; display:block; }
 .r-name { font-family:var(--r-serif); font-size:23px; font-weight:600; letter-spacing:-.01em; line-height:1.15; }
 .r-tag { font-size:13px; opacity:.85; margin-top:2px; }
-.r-cta { margin-left:auto; flex:none; }
-.r-sub { display:inline-flex; align-items:center; gap:6px; font-size:13.5px; font-weight:600; color:inherit;
+/* The website link: quiet text, never a pill, so it doesn't read as the page's call to
+   action (that is the subscribe form, in the body). A long host is cut short rather than
+   pushing the brand out of the masthead. */
+.r-site { margin-left:auto; flex:0 1 auto; min-width:0; max-width:50%; font-size:13.5px; color:var(--r-mut);
+          text-decoration:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.r-site:hover { color:var(--r-ink); text-decoration:underline; }
+/* The archive index's heading row: the eyebrow, and across from it the subscribe pill, the
+   page's one button. An outlined pill, so it can't be taken for the website link above it,
+   which is plain text on the same side. The row stays one row at any width. */
+.r-head { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:0 0 12px; }
+.r-head .r-ey { margin:0; }
+.r-sub { flex:none; display:inline-flex; align-items:center; gap:6px; font-size:13.5px; font-weight:600; color:inherit;
          text-decoration:none; border:1px solid color-mix(in srgb, currentColor 45%, transparent);
          padding:8px 14px; border-radius:999px; white-space:nowrap; }
 .r-sub:hover { background:color-mix(in srgb, currentColor 14%, transparent); }
@@ -144,25 +174,18 @@ a.r-t:hover { text-decoration:underline; }
 .r-h1 { font-family:var(--r-serif); font-size:30px; line-height:1.12; font-weight:600; letter-spacing:-.01em; margin:0 0 12px; }
 .r-lead { font-size:16px; color:var(--r-mut); margin:0 0 22px; max-width:54ch; }
 .r-lead strong { color:var(--r-ink); font-weight:600; }
-.r-form { display:flex; gap:10px; flex-wrap:wrap; max-width:460px; }
-.r-form input { flex:1 1 220px; font:inherit; font-size:16px; padding:11px 13px; border:1px solid var(--r-line);
-                border-radius:9px; background:var(--r-card); color:var(--r-ink); }
-.r-form input:focus-visible { outline:2px solid var(--brand-ink); outline-offset:-1px; border-color:var(--brand-ink); }
-.r-btn { font:inherit; font-size:15px; font-weight:600; padding:11px 20px; border-radius:9px; border:1px solid var(--r-ink);
-         background:var(--r-ink); color:var(--r-bg); cursor:pointer; white-space:nowrap; }
-.r-btn:hover { filter:brightness(1.06); }
-.r-fine { font-size:12.5px; color:var(--r-mut); margin:16px 0 0; }
-
+${SUBSCRIBE_STYLE}
 .r-foot { border-top:1px solid var(--r-line); }
 .r-foot-in { max-width:var(--r-measure); margin:0 auto; padding:22px 24px 40px; font-size:12.5px; color:var(--r-mut); }
 
-a:focus-visible, .r-sub:focus-visible, .r-btn:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+a:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
 @media (prefers-color-scheme: dark) {
-  a:focus-visible, .r-sub:focus-visible, .r-btn:focus-visible { outline-color:#60a5fa; }
+  a:focus-visible { outline-color:#60a5fa; }
 }
 @media (max-width:560px) {
+  /* The website link takes a row of its own under the brand. */
   .r-mast-in { flex-wrap:wrap; gap:12px; }
-  .r-cta { margin-left:0; }
+  .r-site { margin-left:0; flex-basis:100%; max-width:100%; }
   li.r-item { flex-wrap:wrap; gap:6px 18px; }
   li.r-item .r-d { width:100%; }
 }
@@ -206,6 +229,9 @@ export interface ReaderIdentity {
   name: string;
   tagline?: string;
   logoUrl?: string;
+  /** The publication's own website (SPEC §9), an `http` or `https` address the masthead
+   *  links; absent with none set. */
+  website?: string;
   /** The publication's time zone, whose day dates a post (SPEC §9); absent or null reads UTC. */
   timeZone?: string | null;
 }
@@ -252,20 +278,26 @@ function readerBannerStyle(banner?: ReaderBanner): string {
   return banner ? `<style>${READER_BANNER_STYLE}</style>` : "";
 }
 
-/** The shared reader shell: a brand masthead (identity, plus a "Subscribe here →"
- *  call to action when `subscribeUrl` is given) and a footer, wrapping page-specific
- *  `mainHtml`. Public and indexable unless `private`; every link points only at public
- *  pages (§11). */
+/** The website link the masthead carries in its far corner (SPEC §5): the address's host as
+ *  its text, so it names where it goes. "" with no website, or one that isn't an address. */
+function websiteLink(website: string | undefined): string {
+  const host = website ? websiteHost(website) : "";
+  return host
+    ? `<a class="r-site" href="${escapeHtmlAttr(website ?? "")}">${escapeHtml(host)}&nbsp;<span aria-hidden="true">&nearr;</span></a>`
+    : "";
+}
+
+/** The shared reader shell: a brand masthead (the identity, plus a link to the publication's
+ *  website when it has one) and a footer, wrapping page-specific `mainHtml`. Public and
+ *  indexable unless `private`; every link points only at public pages (§11), or at the
+ *  website the publisher named. */
 export function readerPage(opts: {
   identity: ReaderIdentity;
   /** Where the brand links. Null for a page with no way home, whose masthead is left out
-   *  when the brand and the call to action are both empty. */
+   *  when the brand and the website link are both empty. */
   homeUrl: string | null;
   title: string;
   mainHtml: string;
-  /** When set, the masthead shows the subscribe CTA linking here. Omitted on the
-   *  subscribe pages themselves, where the CTA would point at the current page. */
-  subscribeUrl?: string;
   /** Dev-only: the `/dashboard` URL for the local-developer shortcut. Passed solely
    *  on a dev-shaped instance (§11); omitted — and so hidden — in any deployed env. */
   devDashboardUrl?: string;
@@ -283,7 +315,7 @@ export function readerPage(opts: {
    *  Left out of a page reached from an email (`messagePage`), whose address may hold a token. */
   describe?: PageDescription;
 }): Response {
-  const { name, tagline, logoUrl } = opts.identity;
+  const { name, tagline, logoUrl, website } = opts.identity;
   const logo = logoUrl
     ? `<span class="r-logo"><img src="${escapeHtmlAttr(logoUrl)}" alt=""></span>`
     : "";
@@ -299,12 +331,10 @@ export function readerPage(opts: {
         ? `<span class="r-brand">${logo}${text}</span>`
         : ""
       : `<a class="r-brand" href="${escapeHtmlAttr(opts.homeUrl)}"${label}>${logo || text ? `${logo}${text}` : "Archive"}</a>`;
-  const cta = opts.subscribeUrl
-    ? `<span class="r-cta"><a class="r-sub" href="${escapeHtmlAttr(opts.subscribeUrl)}">Subscribe here &rarr;</a></span>`
-    : "";
+  const site = websiteLink(website);
   const masthead =
-    brand || cta
-      ? `<header class="r-mast"><div class="r-mast-in">\n${brand}\n${cta}\n</div></header>\n`
+    brand || site
+      ? `<header class="r-mast"><div class="r-mast-in">\n${brand}\n${site}\n</div></header>\n`
       : "";
   const banner = opts.banner
     ? `<div class="r-banner" role="note"><div class="r-banner-in"><span class="r-banner-tag">${escapeHtml(opts.banner.tag)}</span><span class="r-banner-text">${escapeHtml(opts.banner.text)}</span></div></div>`
@@ -375,7 +405,7 @@ export interface MessagePageOptions {
 /** A message page in the reader shell (confirm, unsubscribe, not found): an optional
  *  eyebrow, a serif headline, a muted lede, and an optional form or link beneath. A reader
  *  arrives here from an email, so the page carries their newsletter's identity but no
- *  subscribe call to action, which would pull them off the task they came for. Always
+ *  subscribe form, which would pull them off the task they came for. Always
  *  `private`: several show the reader's address, and none is worth indexing. */
 export function messagePage(opts: MessagePageOptions): Response {
   return readerPage({
@@ -446,15 +476,40 @@ export function archiveLink(url: string, label: string): string {
   return `<a class="r-arch" href="${escapeHtmlAttr(url)}">${escapeHtml(label)} &rarr;</a>`;
 }
 
-/** The email field + submit + fine print, shared by the subscribe pages and the empty home
- *  page. Posts same-origin to `/subscribe`; the double opt-in starts from there (I1), and
- *  the fine print says so to whoever reads the page, AWS's reviewer included. */
+/** What subscribing brings, said under a subscribe heading with no tagline to say more. */
+export const SUBSCRIBE_LEDE = "Get the next post delivered to your inbox.";
+
+/** The email field + submit + fine print, shared by the subscribe pages, the empty home
+ *  page, and the block after the home page's posts (`subscribeBlock`). Posts same-origin to
+ *  `/subscribe`; the double opt-in starts from there (I1), and the fine print says so to
+ *  whoever reads the page, AWS's reviewer included. */
 export function subscribeFormHtml(): string {
   return (
     `<form class="r-form" method="post" action="/subscribe">` +
     `<input type="email" name="email" required placeholder="you@example.com" aria-label="Your email address">` +
     `<button class="r-btn" type="submit">Subscribe</button></form>` +
     `<p class="r-fine">We’ll email you a link to confirm. Unsubscribe anytime.</p>`
+  );
+}
+
+/** A headline that names the publication when it has a name ("Subscribe to Birds") and
+ *  reads whole without one ("Subscribe"), so no page shows a name the publisher didn't
+ *  choose (SPEC §9). */
+export function toPublication(action: string, name: string): string {
+  return name ? `${action} to ${name}` : action;
+}
+
+/** The subscribe form as it follows the home page's posts (SPEC §5): a hairline rule, a heading
+ *  naming the publication, a line saying what subscribing brings, the form, and its fine
+ *  print: the subscribe page's own shape, a size down. The line is the subscribe page's when
+ *  the publication has no tagline; here it never is the tagline, which the masthead above
+ *  already shows. Content comes first, since the posts are the reason to subscribe, and the
+ *  form waits where the reader finishes. */
+function subscribeBlock(name: string): string {
+  return (
+    `<section class="r-join"><h2 class="r-h2">${escapeHtml(toPublication("Subscribe", name))}</h2>` +
+    `<p class="r-lead">${SUBSCRIBE_LEDE}</p>` +
+    `${subscribeFormHtml()}</section>`
   );
 }
 
@@ -469,7 +524,6 @@ function postRow(i: ArchiveIndexPost): string {
  *  a few recent ones, and links into the full archive — never into the admin. */
 export function landingPage(opts: {
   identity: ReaderIdentity;
-  subscribeUrl: string;
   homeUrl: string;
   archiveUrl: string;
   /** The most recent post, featured; absent when nothing has been sent. */
@@ -483,14 +537,14 @@ export function landingPage(opts: {
   devDashboardUrl?: string;
 }): Response {
   let main: string;
+  // The form after the posts, only while the subscribe page takes signups (SPEC §7).
+  const formAfter = Boolean(opts.featured) && opts.signupsOpen;
   // With nothing listed yet, the page is the subscribe form, so the first visitor (or the
   // email provider's reviewer) sees what the newsletter is and how joining it works
-  // without a click; the masthead's call to action would then point at the form beside it.
-  const formHere = !opts.featured && opts.signupsOpen;
-  if (formHere) {
-    const name = opts.identity.name;
+  // without a click.
+  if (!opts.featured && opts.signupsOpen) {
     main =
-      `<h1 class="r-h1">${escapeHtml(name ? `Subscribe to ${name}` : "Subscribe")}</h1>` +
+      `<h1 class="r-h1">${escapeHtml(toPublication("Subscribe", opts.identity.name))}</h1>` +
       `<p class="r-lead">No posts yet. Subscribe to get the first one in your inbox.</p>` +
       subscribeFormHtml();
   } else if (!opts.featured) {
@@ -506,21 +560,24 @@ export function landingPage(opts: {
     const list = opts.recent.length
       ? `<ul class="r-list">${opts.recent.map(postRow).join("")}</ul>`
       : "";
-    main = feature + list + archiveLink(opts.archiveUrl, "Browse the full archive");
+    main =
+      feature +
+      list +
+      archiveLink(opts.archiveUrl, "Browse the full archive") +
+      (formAfter ? subscribeBlock(opts.identity.name) : "");
   }
   return readerPage({
     identity: opts.identity,
-    // The masthead's call to action only while the subscribe page takes signups (SPEC §7).
-    subscribeUrl: formHere || !opts.signupsOpen ? undefined : opts.subscribeUrl,
     homeUrl: opts.homeUrl,
     // The front door is titled by the publication; with no name, by what it is.
     title: opts.identity.name || "Home",
     mainHtml: main,
     devDashboardUrl: opts.devDashboardUrl,
     describe: siteDescription(opts.identity, opts.homeUrl),
-    // With nothing listed yet, whether it shows the form follows signups, which can open or
-    // pause at any moment (SPEC §7), so it is never served stale. Once a post is listed it
-    // doesn't depend on them, and stays briefly cacheable.
+    // With nothing listed yet the page stands in for the subscribe page, whose answer follows
+    // signups, which can open or pause at any moment (SPEC §7), so it is never served stale.
+    // Once a post is listed it is a page of posts and stays briefly cacheable: a form that
+    // outlives signups by those minutes is answered by the subscribe route, which never does.
     fresh: !opts.featured,
   });
 }
@@ -529,7 +586,9 @@ export function landingPage(opts: {
  *  home page's "Browse the full archive" link; served at the archive base path. */
 export function archiveIndexPage(opts: {
   identity: ReaderIdentity;
-  /** The masthead's call to action; left out while signups aren't open (SPEC §7). */
+  /** The subscribe page's address in full, since the archive may be served from another
+   *  origin than the app's: where the pill on the heading row leads. Left out while signups
+   *  aren't open (SPEC §7), and the page then invites no one. */
   subscribeUrl?: string;
   homeUrl: string;
   /** The archive index's own public address, for its link preview. */
@@ -541,12 +600,16 @@ export function archiveIndexPage(opts: {
   const list = opts.posts.length
     ? `<ul class="r-list">${opts.posts.map(postRow).join("")}</ul>`
     : `<p class="r-empty">No posts yet.</p>`;
+  // The page is a list to browse, so subscribing is a link across from its heading rather
+  // than a form after it: the page's one button, a click from the subscribe page.
+  const pill = opts.subscribeUrl
+    ? `<a class="r-sub" href="${escapeHtmlAttr(opts.subscribeUrl)}">Subscribe here &rarr;</a>`
+    : "";
   return readerPage({
     identity: opts.identity,
-    subscribeUrl: opts.subscribeUrl,
     homeUrl: opts.homeUrl,
     title: pageTitle("Archive", opts.identity.name),
-    mainHtml: `<p class="r-ey">Archive</p>${list}`,
+    mainHtml: `<div class="r-head"><p class="r-ey">Archive</p>${pill}</div>${list}`,
     devDashboardUrl: opts.devDashboardUrl,
     describe: siteDescription(opts.identity, opts.archiveUrl),
   });
