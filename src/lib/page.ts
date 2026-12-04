@@ -87,7 +87,8 @@ const READER_TOKENS_LIGHT = `--r-bg:${READER_BG_LIGHT}; --r-ink:#1b1a17; --r-car
 const READER_TOKENS_DARK = `--r-bg:${READER_BG_DARK}; --r-ink:#ece9e3; --r-card:#1b1a17; --r-line:#2c2a25; --r-mut:#a5a199;`;
 
 /* The subscribe form, and the block that carries it after a page's content (`subscribeBlock`):
-   a hairline rule, a serif heading, the form, and its fine print. */
+   a hairline rule, a serif heading, a line saying what subscribing brings, the form, and
+   its fine print. */
 const SUBSCRIBE_STYLE = `
 .r-form { display:flex; gap:10px; flex-wrap:wrap; max-width:460px; margin:0; }
 .r-form input { box-sizing:border-box; flex:1 1 220px; min-width:0; font:inherit; font-size:16px; padding:11px 13px;
@@ -98,8 +99,9 @@ const SUBSCRIBE_STYLE = `
 .r-btn:hover { filter:brightness(1.06); }
 .r-btn:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
 .r-fine { font-size:12.5px; color:var(--r-mut); margin:16px 0 0; }
-.r-join { margin:40px 0 0; padding:32px 0 0; border-top:1px solid var(--r-line); }
-.r-h2 { font-family:var(--r-serif); font-size:22px; line-height:1.2; font-weight:600; letter-spacing:-.01em; margin:0 0 16px; }
+.r-join { margin:48px 0 0; padding:40px 0 0; border-top:1px solid var(--r-line); }
+/* The featured post's size, so the block closes the page at the weight the page opened with. */
+.r-h2 { font-family:var(--r-serif); font-size:26px; line-height:1.15; font-weight:600; letter-spacing:-.01em; margin:0 0 10px; }
 @media (prefers-color-scheme: dark) { .r-btn:focus-visible { outline-color:#60a5fa; } }
 `;
 
@@ -469,6 +471,9 @@ export function archiveLink(url: string, label: string): string {
   return `<a class="r-arch" href="${escapeHtmlAttr(url)}">${escapeHtml(label)} &rarr;</a>`;
 }
 
+/** What subscribing brings, said under a subscribe heading with no tagline to say more. */
+export const SUBSCRIBE_LEDE = "Get the next post delivered to your inbox.";
+
 /** The email field + submit + fine print, shared by the subscribe pages, the empty home
  *  page, and the block after a page's content (`subscribeBlock`). Posts same-origin to
  *  `/subscribe` unless given the subscribe address in full, as a page that may be served
@@ -491,11 +496,15 @@ export function toPublication(action: string, name: string): string {
 }
 
 /** The subscribe form as it follows a page's content (SPEC §5): a hairline rule, a heading
- *  naming the publication, the form, and its fine print. Content comes first, since the
- *  posts are the reason to subscribe, and the form waits where the reader finishes. */
+ *  naming the publication, a line saying what subscribing brings, the form, and its fine
+ *  print: the subscribe page's own shape, a size down. The line is the subscribe page's when
+ *  the publication has no tagline; here it never is the tagline, which the masthead above
+ *  already shows. Content comes first, since the posts are the reason to subscribe, and the
+ *  form waits where the reader finishes. */
 export function subscribeBlock(name: string, action: string): string {
   return (
     `<section class="r-join"><h2 class="r-h2">${escapeHtml(toPublication("Subscribe", name))}</h2>` +
+    `<p class="r-lead">${SUBSCRIBE_LEDE}</p>` +
     `${subscribeFormHtml(action)}</section>`
   );
 }

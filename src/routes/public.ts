@@ -25,6 +25,7 @@ import {
   type ReaderBanner,
   type ReaderIdentity,
   readerPage,
+  SUBSCRIBE_LEDE,
   siteDescription,
   subscribeFormHtml,
   toPublication,
@@ -119,9 +120,7 @@ function subscribePage(
 
 /** The subscribe form, in the identity given (Settings' preview passes its own read). */
 export function subscribeFormPage(c: RequestContext, identity: ReaderIdentity): Response {
-  const lede = identity.tagline
-    ? escapeHtml(identity.tagline)
-    : "Get the next post delivered to your inbox.";
+  const lede = identity.tagline ? escapeHtml(identity.tagline) : SUBSCRIBE_LEDE;
   const main =
     `<h1 class="r-h1">${escapeHtml(toPublication("Subscribe", identity.name))}</h1>` +
     `<p class="r-lead">${lede}</p>` +

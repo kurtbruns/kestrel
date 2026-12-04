@@ -263,6 +263,7 @@ describe("home page (the public front door, §5)", () => {
     // Content first: the posts and the archive link, then the form, under its own heading.
     expect(body).toContain(
       '<section class="r-join"><h2 class="r-h2">Subscribe to Field Notes</h2>' +
+        '<p class="r-lead">Get the next post delivered to your inbox.</p>' +
         '<form class="r-form" method="post" action="http://localhost:8787/subscribe">',
     );
     expect(body.indexOf("Browse the full archive")).toBeLessThan(body.indexOf('class="r-join"'));
