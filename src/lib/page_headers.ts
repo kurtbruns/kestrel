@@ -30,13 +30,6 @@ function headers(formAction: string): Readonly<Record<string, string>> {
  *  subscribe, confirm, and unsubscribe pages): its own forms post back to the app. */
 export const PAGE_SECURITY_HEADERS = headers("'self'");
 
-/** The same, for a page that carries the subscribe form with its address in full: the
- *  archive index may be served from another origin than the app's, where `'self'` alone
- *  would refuse the form, so the policy names that one address beside it. */
-export function pageSecurityHeaders(subscribeUrl?: string): Readonly<Record<string, string>> {
-  return subscribeUrl ? headers(`'self' ${subscribeUrl}`) : PAGE_SECURITY_HEADERS;
-}
-
 /**
  * Headers for a page carrying a post's HTML (a post page, the preview): no form may
  * submit at all. The page is on the admin API's origin, where a publisher's browser

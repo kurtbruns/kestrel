@@ -65,7 +65,6 @@ export async function landing(c: RequestContext): Promise<Response> {
   const [featured, ...recent] = mapped;
   return landingPage({
     identity,
-    subscribeUrl: `${c.config.appOrigin}/subscribe`,
     homeUrl: `${c.config.appOrigin}/`,
     archiveUrl: archiveHomeUrl(c.config),
     featured,

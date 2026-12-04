@@ -6,7 +6,7 @@ import { inlineStack, SANS_STACK, SERIF_STACK } from "../../shared/fonts";
 import { websiteHost } from "../../shared/website";
 import { describeHead, type PageDescription } from "./describe";
 import { escapeHtml, escapeHtmlAttr } from "./html";
-import { pageSecurityHeaders } from "./page_headers";
+import { PAGE_SECURITY_HEADERS } from "./page_headers";
 
 /* The reader surface (§5): the public home page at `/`, the full archive index at
    the archive base path, the subscribe pages, and the message pages. All wear the
@@ -86,7 +86,7 @@ const READER_TOKENS_LIGHT = `--r-bg:${READER_BG_LIGHT}; --r-ink:#1b1a17; --r-car
   --r-serif:${SERIF_STACK}; --r-sans:${SANS_STACK}; --brand-ink:currentColor;`;
 const READER_TOKENS_DARK = `--r-bg:${READER_BG_DARK}; --r-ink:#ece9e3; --r-card:#1b1a17; --r-line:#2c2a25; --r-mut:#a5a199;`;
 
-/* The subscribe form, and the block that carries it after a page's content (`subscribeBlock`):
+/* The subscribe form, and the block that carries it after the home page's posts (`subscribeBlock`):
    a hairline rule, a serif heading, a line saying what subscribing brings, the form, and
    its fine print. */
 const SUBSCRIBE_STYLE = `
@@ -136,6 +136,15 @@ img { max-width:100%; }
 .r-site { margin-left:auto; flex:0 1 auto; min-width:0; max-width:50%; font-size:13.5px; color:var(--r-mut);
           text-decoration:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .r-site:hover { color:var(--r-ink); text-decoration:underline; }
+/* The archive index's heading row: the eyebrow, and across from it the subscribe pill, the
+   page's one button. An outlined pill, so it can't be taken for the website link above it,
+   which is plain text on the same side. The row stays one row at any width. */
+.r-head { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:0 0 12px; }
+.r-head .r-ey { margin:0; }
+.r-sub { flex:none; display:inline-flex; align-items:center; gap:6px; font-size:13.5px; font-weight:600; color:inherit;
+         text-decoration:none; border:1px solid color-mix(in srgb, currentColor 45%, transparent);
+         padding:8px 14px; border-radius:999px; white-space:nowrap; }
+.r-sub:hover { background:color-mix(in srgb, currentColor 14%, transparent); }
 
 .r-body { max-width:var(--r-measure); margin:0 auto; padding:32px 24px 56px; }
 .r-ey { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--brand-ink);
@@ -289,10 +298,6 @@ export function readerPage(opts: {
   homeUrl: string | null;
   title: string;
   mainHtml: string;
-  /** The address a subscribe block in `mainHtml` posts to, in full. The page's policy then
-   *  lets a form submit there as well as to the page's own origin, which the archive index
-   *  needs when it is served from another origin than the app's. */
-  subscribeAction?: string;
   /** Dev-only: the `/dashboard` URL for the local-developer shortcut. Passed solely
    *  on a dev-shaped instance (§11); omitted — and so hidden — in any deployed env. */
   devDashboardUrl?: string;
@@ -352,7 +357,7 @@ ${devDashboardBadge(opts.devDashboardUrl)}
   return new Response(doc, {
     status: opts.status ?? 200,
     headers: {
-      ...pageSecurityHeaders(opts.subscribeAction),
+      ...PAGE_SECURITY_HEADERS,
       "content-type": "text/html; charset=utf-8",
       ...(opts.private
         ? { "cache-control": "no-store", "x-robots-tag": "noindex" }
@@ -475,13 +480,12 @@ export function archiveLink(url: string, label: string): string {
 export const SUBSCRIBE_LEDE = "Get the next post delivered to your inbox.";
 
 /** The email field + submit + fine print, shared by the subscribe pages, the empty home
- *  page, and the block after a page's content (`subscribeBlock`). Posts same-origin to
- *  `/subscribe` unless given the subscribe address in full, as a page that may be served
- *  from another origin gives it; the double opt-in starts from there (I1), and the fine
- *  print says so to whoever reads the page, AWS's reviewer included. */
-export function subscribeFormHtml(action = "/subscribe"): string {
+ *  page, and the block after the home page's posts (`subscribeBlock`). Posts same-origin to
+ *  `/subscribe`; the double opt-in starts from there (I1), and the fine print says so to
+ *  whoever reads the page, AWS's reviewer included. */
+export function subscribeFormHtml(): string {
   return (
-    `<form class="r-form" method="post" action="${escapeHtmlAttr(action)}">` +
+    `<form class="r-form" method="post" action="/subscribe">` +
     `<input type="email" name="email" required placeholder="you@example.com" aria-label="Your email address">` +
     `<button class="r-btn" type="submit">Subscribe</button></form>` +
     `<p class="r-fine">We’ll email you a link to confirm. Unsubscribe anytime.</p>`
@@ -495,17 +499,17 @@ export function toPublication(action: string, name: string): string {
   return name ? `${action} to ${name}` : action;
 }
 
-/** The subscribe form as it follows a page's content (SPEC §5): a hairline rule, a heading
+/** The subscribe form as it follows the home page's posts (SPEC §5): a hairline rule, a heading
  *  naming the publication, a line saying what subscribing brings, the form, and its fine
  *  print: the subscribe page's own shape, a size down. The line is the subscribe page's when
  *  the publication has no tagline; here it never is the tagline, which the masthead above
  *  already shows. Content comes first, since the posts are the reason to subscribe, and the
  *  form waits where the reader finishes. */
-export function subscribeBlock(name: string, action: string): string {
+function subscribeBlock(name: string): string {
   return (
     `<section class="r-join"><h2 class="r-h2">${escapeHtml(toPublication("Subscribe", name))}</h2>` +
     `<p class="r-lead">${SUBSCRIBE_LEDE}</p>` +
-    `${subscribeFormHtml(action)}</section>`
+    `${subscribeFormHtml()}</section>`
   );
 }
 
@@ -520,8 +524,6 @@ function postRow(i: ArchiveIndexPost): string {
  *  a few recent ones, and links into the full archive — never into the admin. */
 export function landingPage(opts: {
   identity: ReaderIdentity;
-  /** The subscribe address in full, which the form after the posts submits to. */
-  subscribeUrl: string;
   homeUrl: string;
   archiveUrl: string;
   /** The most recent post, featured; absent when nothing has been sent. */
@@ -562,11 +564,10 @@ export function landingPage(opts: {
       feature +
       list +
       archiveLink(opts.archiveUrl, "Browse the full archive") +
-      (formAfter ? subscribeBlock(opts.identity.name, opts.subscribeUrl) : "");
+      (formAfter ? subscribeBlock(opts.identity.name) : "");
   }
   return readerPage({
     identity: opts.identity,
-    subscribeAction: formAfter ? opts.subscribeUrl : undefined,
     homeUrl: opts.homeUrl,
     // The front door is titled by the publication; with no name, by what it is.
     title: opts.identity.name || "Home",
@@ -585,8 +586,9 @@ export function landingPage(opts: {
  *  home page's "Browse the full archive" link; served at the archive base path. */
 export function archiveIndexPage(opts: {
   identity: ReaderIdentity;
-  /** The subscribe address in full, which the form after the list submits to; left out
-   *  while signups aren't open (SPEC §7), and the page then shows no form. */
+  /** The subscribe page's address in full, since the archive may be served from another
+   *  origin than the app's: where the pill on the heading row leads. Left out while signups
+   *  aren't open (SPEC §7), and the page then invites no one. */
   subscribeUrl?: string;
   homeUrl: string;
   /** The archive index's own public address, for its link preview. */
@@ -598,13 +600,16 @@ export function archiveIndexPage(opts: {
   const list = opts.posts.length
     ? `<ul class="r-list">${opts.posts.map(postRow).join("")}</ul>`
     : `<p class="r-empty">No posts yet.</p>`;
-  const form = opts.subscribeUrl ? subscribeBlock(opts.identity.name, opts.subscribeUrl) : "";
+  // The page is a list to browse, so subscribing is a link across from its heading rather
+  // than a form after it: the page's one button, a click from the subscribe page.
+  const pill = opts.subscribeUrl
+    ? `<a class="r-sub" href="${escapeHtmlAttr(opts.subscribeUrl)}">Subscribe here &rarr;</a>`
+    : "";
   return readerPage({
     identity: opts.identity,
-    subscribeAction: opts.subscribeUrl,
     homeUrl: opts.homeUrl,
     title: pageTitle("Archive", opts.identity.name),
-    mainHtml: `<p class="r-ey">Archive</p>${list}${form}`,
+    mainHtml: `<div class="r-head"><p class="r-ey">Archive</p>${pill}</div>${list}`,
     devDashboardUrl: opts.devDashboardUrl,
     describe: siteDescription(opts.identity, opts.archiveUrl),
   });

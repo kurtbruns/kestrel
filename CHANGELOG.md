@@ -16,7 +16,7 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 ### Changed
 
-- Subscribing moves from the masthead into the page: the **Subscribe here →** link is gone, and the home page and the archive index end with the subscribe form, after the posts. It shows only while signups are open, as the link did (SPEC §5).
+- Subscribing moves from the masthead into the page. The home page ends with the subscribe form, after the posts, and on the archive index **Subscribe here →** sits across from the **Archive** heading. Both show only while signups are open, as the masthead's link did (SPEC §5).
 
 ## [1.28.0] - 2026-12-02
 

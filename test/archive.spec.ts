@@ -264,7 +264,7 @@ describe("home page (the public front door, §5)", () => {
     expect(body).toContain(
       '<section class="r-join"><h2 class="r-h2">Subscribe to Field Notes</h2>' +
         '<p class="r-lead">Get the next post delivered to your inbox.</p>' +
-        '<form class="r-form" method="post" action="http://localhost:8787/subscribe">',
+        '<form class="r-form" method="post" action="/subscribe">',
     );
     expect(body.indexOf("Browse the full archive")).toBeLessThan(body.indexOf('class="r-join"'));
     expect(body).toContain("We’ll email you a link to confirm. Unsubscribe anytime.");
@@ -311,19 +311,22 @@ describe("home page (the public front door, §5)", () => {
   });
 });
 
-describe("the subscribe form after a page's content (SPEC §5)", () => {
-  const FORM = '<form class="r-form" method="post" action="http://localhost:8787/subscribe">';
+describe("subscribing from the archive index and a post page (SPEC §5)", () => {
+  const PILL = '<a class="r-sub" href="http://localhost:8787/subscribe">Subscribe here &rarr;</a>';
 
-  it("follows the archive index's list, and the empty archive too", async () => {
+  it("offers the archive index's one button across from its heading, and no form, with posts and without", async () => {
+    const row = `<div class="r-head"><p class="r-ey">Archive</p>${PILL}</div>`;
     const empty = await (await SELF.fetch(`${base}/archive`)).text();
-    expect(empty.indexOf("No posts yet.")).toBeLessThan(empty.indexOf(FORM));
+    expect(empty).toContain(`${row}<p class="r-empty">No posts yet.</p>`);
     await publish("A Post", 1_000);
     const body = await (await SELF.fetch(`${base}/archive`)).text();
-    expect(body).toContain('<h2 class="r-h2">Subscribe</h2>');
-    expect(body.indexOf("A Post")).toBeLessThan(body.indexOf(FORM));
+    expect(body).toContain(`${row}<ul class="r-list">`);
+    expect(body).not.toContain("<form");
+    // The masthead holds no subscribe link: its corner is the website's, or empty.
+    expect(/<header class="r-mast">[\s\S]*?<\/header>/.exec(body)?.[0]).not.toContain("Subscribe");
   });
 
-  it("leaves a post page as it was: no form after the post, and none may submit (SPEC §5)", async () => {
+  it("leaves a post page as it was: no form after the post, and none may submit", async () => {
     const post = await sendPost("Join Me", "# Hello\n\nthe last line of the post");
     const res = await SELF.fetch(`${base}/archive/${post.slug}`);
     const body = await res.text();
@@ -332,15 +335,10 @@ describe("the subscribe form after a page's content (SPEC §5)", () => {
     expect(res.headers.get("content-security-policy")).toContain("form-action 'none'");
   });
 
-  it("posts to the app's own subscribe address from an archive served on another origin", async () => {
+  it("leads to the app's own subscribe page from an archive served on another origin", async () => {
     await publish("A Post", 1_000);
-    const apex = { ARCHIVE_ORIGIN: "https://birds.example" };
-    const index = await fetchWith(apex, "/archive");
-    expect(await index.text()).toContain(FORM);
-    // `'self'` there is the archive's origin, so the policy names the app's address too.
-    expect(index.headers.get("content-security-policy")).toContain(
-      "form-action 'self' http://localhost:8787/subscribe;",
-    );
+    const index = await fetchWith({ ARCHIVE_ORIGIN: "https://birds.example" }, "/archive");
+    expect(await index.text()).toContain(PILL);
   });
 
   it("takes a signup like the subscribe page's own form", async () => {
@@ -357,19 +355,16 @@ describe("the subscribe form after a page's content (SPEC §5)", () => {
 });
 
 describe("while signups aren't open (SPEC §7)", () => {
-  it("shows no subscribe form on the home page or the archive", async () => {
+  it("invites no one to subscribe from the home page or the archive", async () => {
     await publish("A Post", 1_000);
-    const paths = ["/", "/archive"];
-    for (const path of paths) {
-      expect(await (await SELF.fetch(`${base}${path}`)).text(), path).toContain("<form");
-    }
-    // Email not proven yet: signups close, and the form goes with them.
+    expect(await (await SELF.fetch(`${base}/`)).text()).toContain('<section class="r-join">');
+    expect(await (await SELF.fetch(`${base}/archive`)).text()).toContain('class="r-sub"');
+    // Email not proven yet: signups close, and the form and the pill go with them.
     await env.DB.prepare("DELETE FROM sending").run();
-    for (const path of paths) {
-      const res = await SELF.fetch(`${base}${path}`);
-      const body = await res.text();
+    for (const path of ["/", "/archive"]) {
+      const body = await (await SELF.fetch(`${base}${path}`)).text();
       expect(body, path).not.toContain("<form");
-      expect(body, path).not.toContain('class="r-join"');
+      expect(body, path).not.toContain('class="r-sub"');
       expect(body, path).toContain("A Post");
     }
   });
@@ -558,7 +553,6 @@ describe("reader surface — no admin link once deployed (§11)", () => {
   it("home page omits the dashboard link when devDashboardUrl is unset", async () => {
     const withLink = await landingPage({
       identity,
-      subscribeUrl: "https://app.example/subscribe",
       homeUrl: "https://app.example/",
       archiveUrl: "https://app.example/archive",
       recent: [],
@@ -567,7 +561,6 @@ describe("reader surface — no admin link once deployed (§11)", () => {
     }).text();
     const deployed = await landingPage({
       identity,
-      subscribeUrl: "https://app.example/subscribe",
       homeUrl: "https://app.example/",
       archiveUrl: "https://app.example/archive",
       recent: [],
@@ -813,10 +806,12 @@ describe("reader routes gate the pill on config.devMode (§11)", () => {
         expect(on, name).toContain(shown);
       }
       expect(offRes.status, name).toBe(status);
-      // The reader shell, with the publication's identity and no subscribe block after it.
+      // The reader shell, with the publication's identity, and nothing inviting a signup
+      // beside the page's own task.
       expect(off, name).toContain('class="r-mast"');
       expect(off, name).toContain(` · ${publication}</title>`);
       expect(off, name).not.toContain('class="r-join"');
+      expect(off, name).not.toContain('class="r-sub"');
       if (handler === subscribeForm || handler === subscribe) {
         // The subscribe pages show no one's address, so they stay indexable like the rest of
         // the public surface, but are checked on every load, since whether they take
@@ -1162,8 +1157,6 @@ describe("a publication with no name (SPEC §9)", () => {
           "\n" +
           "</div></header>",
       );
-      // The form after the posts names no publication either.
-      expect(page, path).toContain('<h2 class="r-h2">Subscribe</h2>');
       expect(page, path).not.toContain("Field Notes");
     }
   });
