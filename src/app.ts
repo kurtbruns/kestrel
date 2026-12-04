@@ -665,6 +665,12 @@ export function createRouter({
         { name: "publication.name", type: "string", description: "The publication's name." },
         { name: "publication.tagline", type: "string", description: "One line under the name." },
         {
+          name: "publication.website",
+          type: "string",
+          description:
+            'Its website, which reader pages link: an `http` or `https` address, "" for none.',
+        },
+        {
           name: "publication.address",
           type: "string",
           description: "The mailing address the template prints in each email's footer.",

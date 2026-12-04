@@ -41,6 +41,7 @@ import { type EmailBranding, resolveBranding } from "../render/template_engine";
 import type { RequestContext } from "../router";
 import { param } from "../router";
 import { senderFrom, sendSender } from "../services/sender";
+import { readSignups } from "../services/sending";
 import { sendTest } from "../services/test_send";
 import { postPageDescription, webVersion } from "./archive";
 import { testUnsubscribeUrl } from "./public";
@@ -183,12 +184,18 @@ export async function previewPage(c: RequestContext): Promise<Response> {
  */
 export async function webPage(c: RequestContext): Promise<Response> {
   const { input, email, dateMs } = await loadPostEmail(c);
-  const identity = await readerIdentity(c, c.config);
+  const [identity, signups] = await Promise.all([
+    readerIdentity(c, c.config),
+    readSignups(c.env.DB, c.config),
+  ]);
   return postPage(
     webVersion(email.html, {
       config: c.config,
       identity,
       dateMs,
+      // The form a reader would get after the post today; here it submits nowhere, as
+      // nothing on a page carrying a post's HTML does on the admin origin.
+      signupsOpen: signups === "open",
       // The head the post page will carry, so the publisher proofs its link preview too.
       describe: postPageDescription(
         c.config,

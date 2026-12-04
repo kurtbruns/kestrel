@@ -254,13 +254,21 @@ describe("home page (the public front door, §5)", () => {
     expect(body.indexOf("The Newer One")).toBeLessThan(body.indexOf("The Older One"));
   });
 
-  it("offers a subscribe call to action and a link into the full archive", async () => {
+  it("links into the full archive, then ends with the subscribe form (SPEC §5)", async () => {
+    await updateSettings(env.DB, { publication: { name: "Field Notes" } });
     await publish("A Post", 1_000);
     const body = await (await SELF.fetch(`${base}/`)).text();
-    expect(body).toContain("Subscribe here");
-    expect(body).toContain('href="http://localhost:8787/subscribe"');
     expect(body).toContain("Browse the full archive");
     expect(body).toContain('href="http://localhost:8787/archive"');
+    // Content first: the posts and the archive link, then the form, under its own heading.
+    expect(body).toContain(
+      '<section class="r-join"><h2 class="r-h2">Subscribe to Field Notes</h2>' +
+        '<form class="r-form" method="post" action="http://localhost:8787/subscribe">',
+    );
+    expect(body.indexOf("Browse the full archive")).toBeLessThan(body.indexOf('class="r-join"'));
+    expect(body).toContain("We’ll email you a link to confirm. Unsubscribe anytime.");
+    // Subscribing is the body's, never a link in the masthead.
+    expect(body).not.toContain("Subscribe here");
   });
 
   it("shows the dev-only dashboard shortcut on a dev-shaped instance (SPEC §5/§11)", async () => {
@@ -284,36 +292,160 @@ describe("home page (the public front door, §5)", () => {
     expect(body).toContain("No posts yet");
     expect(body).toContain('<form class="r-form" method="post" action="/subscribe">');
     expect(body).toContain("We’ll email you a link to confirm. Unsubscribe anytime.");
-    // The form is the call to action, so the masthead doesn't repeat it.
-    expect(body).not.toContain("Subscribe here");
+    // The page is the form, so no second one follows it.
+    expect(body).not.toContain('class="r-join"');
+    expect(body.match(/<form/g)).toHaveLength(1);
     expect(body).not.toContain("Just A Draft");
     // Whether it shows the form follows signups, which can change at any moment (SPEC §7).
     expect(res.headers.get("cache-control")).toBe("no-cache");
   });
 
-  it("drops the form once a post is listed, and is briefly cacheable again (SPEC §5)", async () => {
+  it("leads with the posts once one is listed, and is briefly cacheable again (SPEC §5)", async () => {
     await publish("A Post", 1_000);
     const res = await SELF.fetch(`${base}/`);
     const body = await res.text();
-    expect(body).not.toContain("<form");
-    expect(body).toContain("Subscribe here");
+    expect(body).not.toContain("No posts yet");
+    expect(body.indexOf("Latest post")).toBeLessThan(body.indexOf("<form"));
     expect(res.headers.get("cache-control")).toBe("public, max-age=300");
   });
 });
 
-describe("while signups aren't open (SPEC §7)", () => {
-  it("invites no one to subscribe from the masthead of the home page or the archive", async () => {
+describe("the subscribe form after a page's content (SPEC §5)", () => {
+  const FORM = '<form class="r-form" method="post" action="http://localhost:8787/subscribe">';
+
+  it("follows the archive index's list, and the empty archive too", async () => {
+    const empty = await (await SELF.fetch(`${base}/archive`)).text();
+    expect(empty.indexOf("No posts yet.")).toBeLessThan(empty.indexOf(FORM));
     await publish("A Post", 1_000);
-    for (const path of ["/", "/archive"]) {
-      expect(await (await SELF.fetch(`${base}${path}`)).text(), path).toContain("Subscribe here");
+    const body = await (await SELF.fetch(`${base}/archive`)).text();
+    expect(body).toContain('<h2 class="r-h2">Subscribe</h2>');
+    expect(body.indexOf("A Post")).toBeLessThan(body.indexOf(FORM));
+  });
+
+  it("follows the post on a post page, as browser-only chrome the frozen copy never carries (I3)", async () => {
+    await updateSettings(env.DB, { publication: { name: "Field Notes" } });
+    const post = await sendPost("Join Me", "# Hello\n\nthe last line of the post");
+    const send = (await latestSentSendForPost(env.DB, post.id))!;
+    expect(send.rendered_html).not.toContain("<form");
+    expect(fakeOutbox().every((m) => !m.html.includes("<form"))).toBe(true);
+
+    const res = await SELF.fetch(`${base}/archive/${post.slug}`);
+    const body = await res.text();
+    expect(body).toContain(
+      `<div class="k-join"><section class="r-join"><h2 class="r-h2">Subscribe to Field Notes</h2>${FORM}`,
+    );
+    expect(body.indexOf("the last line of the post")).toBeLessThan(body.indexOf(FORM));
+    // Inside the document, as its last thing.
+    expect(body).toMatch(/<\/section><\/div><\/body><\/html>\s*$/);
+    // The one form the page may submit: the subscribe address, and nothing else.
+    expect(res.headers.get("content-security-policy")).toContain(
+      "form-action http://localhost:8787/subscribe;",
+    );
+  });
+
+  it("posts to the app's own subscribe address from an archive served on another origin", async () => {
+    const post = await publish("A Post", 1_000);
+    const apex = { ARCHIVE_ORIGIN: "https://birds.example" };
+    const index = await fetchWith(apex, "/archive");
+    expect(await index.text()).toContain(FORM);
+    // `'self'` there is the archive's origin, so the policy names the app's address too.
+    expect(index.headers.get("content-security-policy")).toContain(
+      "form-action 'self' http://localhost:8787/subscribe;",
+    );
+    const page = await fetchWith(apex, `/archive/${post.slug}`);
+    expect(await page.text()).toContain(FORM);
+    expect(page.headers.get("content-security-policy")).toContain(
+      "form-action http://localhost:8787/subscribe;",
+    );
+  });
+
+  it("takes a signup like the subscribe page's own form", async () => {
+    await publish("A Post", 1_000);
+    const res = await SELF.fetch(`${base}/subscribe`, {
+      method: "POST",
+      // As a browser posts the form from a reader page, which sends no referrer.
+      headers: { "content-type": "application/x-www-form-urlencoded", origin: "null" },
+      body: "email=new%40example.com",
+    });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("Check your inbox to finish subscribing");
+  });
+});
+
+describe("while signups aren't open (SPEC §7)", () => {
+  it("shows no subscribe form on the home page, the archive, or a post page", async () => {
+    const post = await publish("A Post", 1_000);
+    const paths = ["/", "/archive", `/archive/${post.slug}`];
+    for (const path of paths) {
+      expect(await (await SELF.fetch(`${base}${path}`)).text(), path).toContain("<form");
     }
-    // Email not proven yet: signups close, and the call to action goes with them.
+    // Email not proven yet: signups close, and the form goes with them.
     await env.DB.prepare("DELETE FROM sending").run();
-    for (const path of ["/", "/archive"]) {
-      const body = await (await SELF.fetch(`${base}${path}`)).text();
-      expect(body, path).not.toContain("Subscribe here");
+    for (const path of paths) {
+      const res = await SELF.fetch(`${base}${path}`);
+      const body = await res.text();
+      expect(body, path).not.toContain("<form");
+      expect(body, path).not.toContain('class="r-join"');
       expect(body, path).toContain("A Post");
     }
+    // A post page with no form of its own submits none at all.
+    const page = await SELF.fetch(`${base}/archive/${post.slug}`);
+    expect(page.headers.get("content-security-policy")).toContain("form-action 'none'");
+  });
+});
+
+describe("the publication's website (SPEC §5, §9)", () => {
+  const SITE =
+    '<a class="r-site" href="https://getkestrel.dev/">getkestrel.dev&nbsp;<span aria-hidden="true">&nearr;</span></a>';
+
+  it("is linked from the masthead of every reader page, by its host, and the brand still goes home", async () => {
+    await updateSettings(env.DB, {
+      publication: { name: "Field Notes", website: "https://getkestrel.dev" },
+    });
+    await publish("A Post", 1_000);
+    for (const path of [
+      "/",
+      "/archive",
+      "/subscribe",
+      "/archive/no-such-post",
+      "/confirm?token=x",
+    ]) {
+      const res = await SELF.fetch(`${base}${path}`, { headers: { accept: "text/html" } });
+      const masthead = /<header class="r-mast">[\s\S]*?<\/header>/.exec(await res.text())?.[0];
+      expect(masthead, path).toContain(SITE);
+      expect(masthead, path).toContain('<a class="r-brand" href="http://localhost:8787/">');
+    }
+  });
+
+  it("follows the date in a post page's masthead, which still leads back to the archive", async () => {
+    await updateSettings(env.DB, { publication: { website: "https://getkestrel.dev/blog" } });
+    const post = await publish("A Post", 1_000);
+    const body = await (await SELF.fetch(`${base}/archive/${post.slug}`)).text();
+    const masthead = /<div class="k-mast"[\s\S]*?<\/div>/.exec(body)?.[0] ?? "";
+    expect(masthead).toContain('<a href="http://localhost:8787/archive"');
+    expect(masthead).toMatch(
+      /January 1, 1970<\/span><a class="k-site" href="https:\/\/getkestrel\.dev\/blog">getkestrel\.dev&nbsp;/,
+    );
+  });
+
+  it("shows nowhere while none is set", async () => {
+    const post = await publish("A Post", 1_000);
+    for (const path of ["/", "/archive", "/subscribe", `/archive/${post.slug}`]) {
+      const body = await (await SELF.fetch(`${base}${path}`)).text();
+      expect(body, path).not.toContain('class="r-site"');
+      expect(body, path).not.toContain('class="k-site"');
+    }
+  });
+
+  it("links nothing from a stored value that isn't a web address", async () => {
+    // Past the API's check, as a row written by hand would be.
+    await updateSettings(env.DB, { publication: { name: "Field Notes" } });
+    await env.DB.prepare(
+      "UPDATE settings SET data = json_set(data, '$.publication.website', 'javascript:alert(1)') WHERE id = 1",
+    ).run();
+    const body = await (await SELF.fetch(`${base}/`)).text();
+    expect(body).not.toContain("javascript:");
+    expect(body).not.toContain('class="r-site"');
   });
 });
 
@@ -702,10 +834,10 @@ describe("reader routes gate the pill on config.devMode (§11)", () => {
         expect(on, name).toContain(shown);
       }
       expect(offRes.status, name).toBe(status);
-      // The reader shell, with the publication's identity and no subscribe CTA.
+      // The reader shell, with the publication's identity and no subscribe block after it.
       expect(off, name).toContain('class="r-mast"');
       expect(off, name).toContain(` · ${publication}</title>`);
-      expect(off, name).not.toContain('class="r-sub"');
+      expect(off, name).not.toContain('class="r-join"');
       if (handler === subscribeForm || handler === subscribe) {
         // The subscribe pages show no one's address, so they stay indexable like the rest of
         // the public surface, but are checked on every load, since whether they take
@@ -1048,9 +1180,11 @@ describe("a publication with no name (SPEC §9)", () => {
       expect(mastheadOf(page), path).toBe(
         '<header class="r-mast"><div class="r-mast-in">\n' +
           '<a class="r-brand" href="http://localhost:8787/">Archive</a>\n' +
-          '<span class="r-cta"><a class="r-sub" href="http://localhost:8787/subscribe">Subscribe here &rarr;</a></span>\n' +
+          "\n" +
           "</div></header>",
       );
+      // The form after the posts names no publication either.
+      expect(page, path).toContain('<h2 class="r-h2">Subscribe</h2>');
       expect(page, path).not.toContain("Field Notes");
     }
   });

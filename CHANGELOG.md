@@ -10,6 +10,14 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 <!-- Add entries under Added / Changed / Fixed / Breaking. One operator-facing line each; see .claude/rules/changelog.md. Upgrade steps (a migration, a new setting) go once, in the Upgrading paragraph, never on an entry. -->
 
+### Added
+
+- A publication can name its own website: **Settings → Publication identity → Website** (`publication.website` in the API). Every reader page then links it from the top corner of its masthead, by its host, so a newsletter on a subdomain has a way back to the main site. Only an `http` or `https` address is kept, and it is no part of any email (SPEC §5, §9).
+
+### Changed
+
+- Subscribing moves from the masthead into the page: the **Subscribe here →** link is gone, and the home page, the archive index, and each post's page end with the subscribe form, after the posts. It shows only while signups are open, as the link did. A post page's policy now lets a form submit to the public subscribe address and nowhere else, where it let none submit (SPEC §5).
+
 ## [1.28.0] - 2026-12-02
 
 **Upgrading from 1.27.0.** No database migrations, so `npm run sync-migrations` brings in nothing and there's nothing to apply, and no new setting. Follow [Upgrade to a new release](https://github.com/kurtbruns/kestrel/blob/v1.28.0/docs/guides/upgrade.md): start with nothing uncommitted, install with `npm install @kurtbruns/kestrel@1.28.0`, run `npm run check-context` and `npm run typecheck`, commit, note a restore point, and deploy with `npx wrangler deploy --env production`. `check-context` reports one changed file of the operator's Claude context, `CLAUDE.md`, which you merge by hand if you've edited yours. Its change doesn't bear on safety. A log filter or alert of your own that reads `message` on the `config.invalid` line reads `error` instead; the Set up alerts queries need no change. An instance that is already set up has nothing to redo in AWS or Cloudflare.

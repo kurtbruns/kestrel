@@ -27,6 +27,7 @@ import {
   readerPage,
   siteDescription,
   subscribeFormHtml,
+  toPublication,
 } from "../lib/page";
 import type { RequestContext } from "../router";
 import { readSignups } from "../services/sending";
@@ -95,15 +96,7 @@ function withConfirmCookie(res: Response, cookie: string): Response {
   return res;
 }
 
-/** A headline that names the publication when it has a name ("Subscribe to Birds") and
- *  reads whole without one ("Subscribe"), so no page shows a name the publisher didn't
- *  choose (SPEC §9). */
-function toPublication(action: string, name: string): string {
-  return name ? `${action} to ${name}` : action;
-}
-
-/** Wrap a subscribe-flow body in the branded reader shell (no masthead CTA — the
- *  reader is already here). Never served stale, since whether it takes signups can change
+/** Wrap a subscribe-flow body in the branded reader shell. Never served stale, since whether it takes signups can change
  *  at any moment (SPEC §7). */
 function subscribePage(
   c: RequestContext,

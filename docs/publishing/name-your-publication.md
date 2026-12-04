@@ -1,10 +1,12 @@
 # Name your publication
 
-Give your publication a name, a look, and a time zone before your first post. Set the name, tagline, and logo under **Settings → Publication identity**, then choose **Save changes**. All three are optional, and you can change them at any time.
+Give your publication a name, a look, and a time zone before your first post. Set the name, tagline, logo, and website under **Settings → Publication identity**, then choose **Save changes**. All four are optional, and you can change them at any time.
 
 **Set a name before your first post.** Readers see it as the sender of every email, beside your From address, so without one your emails arrive from the address alone. Readers recognize a newsletter by that name, and some filter on it, so rename rarely.
 
 **Write the tagline as one line that says what the newsletter covers and how often it goes out,** such as "Monthly notes on the birds of the Hudson Valley." Until your first post, it's the only line on your home page that says what readers are signing up for. AWS reads it too if it reviews your site when you [request production access](../get-started/production-access.md).
+
+**If your publication has a website of its own, add it under Website.** Your public pages then link to it from the top corner, by its address, such as `example.com`, so a reader who arrives from an email or a shared post can reach your main site. Your publication's name still links to the newsletter's own home page. Leave it blank and no link appears. It isn't part of your emails, so changing it never touches a scheduled post.
 
 The name, tagline, and logo appear in your emails wherever your [email template](email-template.md) prints them, on your public pages, and in the confirmation email. Search results and link previews of your public pages show them too. A change while posts are scheduled updates their emails, and Kestrel asks you to confirm first.
 

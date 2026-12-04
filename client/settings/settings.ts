@@ -14,6 +14,7 @@ import {
   type SettingsSavedResponse,
   type SettingsView,
 } from "../../shared/settings";
+import { withScheme } from "../../shared/website";
 import { ApiError, api } from "../api";
 import { renderSidebarBrand } from "../brand";
 import { mount, setTitle, type ViewHandle } from "../lifecycle";
@@ -55,6 +56,7 @@ function baselineOf(state: SettingsBaseline): SettingsBaseline {
   return {
     name: state.name,
     tagline: state.tagline,
+    website: state.website,
     address: state.address,
     confirmation: { ...state.confirmation },
     timeZone: state.timeZone,
@@ -100,6 +102,7 @@ export async function renderSettings(
   const state: SettingsFormState = {
     name: p.name || "",
     tagline: p.tagline || "",
+    website: p.website || "",
     address: p.address || "",
     logoUrl: p.logo_url || "",
     recipients: [...(s.test_recipients || [])],
@@ -120,6 +123,7 @@ export async function renderSettings(
   const isDirty = () =>
     state.name !== baseline.name ||
     state.tagline !== baseline.tagline ||
+    state.website !== baseline.website ||
     state.address !== baseline.address ||
     !sameCopy(state.confirmation, baseline.confirmation) ||
     timeZoneChanged(state.timeZone, baseline.timeZone);
@@ -214,7 +218,13 @@ export async function renderSettings(
       // touches only the confirmation wording never does. The address lists save on
       // their own, so this write leaves them out and can't put back an older list.
       const payload: SettingsPatchBody = {
-        publication: { name: state.name, tagline: state.tagline, address: state.address },
+        publication: {
+          name: state.name,
+          tagline: state.tagline,
+          // A bare host, as a person types one, is saved as its https address.
+          website: withScheme(state.website),
+          address: state.address,
+        },
         confirmation_email: state.confirmation,
         // Only a zone chosen on purpose and different from the saved one: the section never
         // fills one in, so an untouched zone is never sent.
@@ -238,6 +248,7 @@ export async function renderSettings(
       const ns = r.settings;
       state.name = ns.publication.name;
       state.tagline = ns.publication.tagline;
+      state.website = ns.publication.website;
       state.address = ns.publication.address;
       state.confirmation = { ...ns.confirmation_email };
       state.timeZone = ns.time_zone;
@@ -323,6 +334,7 @@ export async function renderSettings(
 const FIELD_INPUTS: Record<string, string> = {
   "publication.name": "#setName",
   "publication.tagline": "#setTagline",
+  "publication.website": "#setWebsite",
   "publication.address": "#setAddress",
   "confirmation_email.subject": "#ceSubject",
   "confirmation_email.body": "#ceMessage",

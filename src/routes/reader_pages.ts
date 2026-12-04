@@ -4,7 +4,7 @@
  * identity and sample values in place of a reader's, and nothing else: the frame Settings
  * holds it in says it is a preview, so the page is exactly a reader's. Each shows the
  * publication once set up, and the Reading pages that offer signing up (the landing page
- * and the archive, with posts and without) show signups open, whatever this instance's are
+ * and the archive, with posts and without, and the post page) show signups open, whatever this instance's are
  * now: the pages readers get while they aren't open are previews of their own (Not open
  * yet, Paused), so a publisher mid-setup still sees what readers will get. Authed, and never a
  * public page (§11): a preview shows, it never acts.
@@ -38,7 +38,7 @@ import {
   unsubscribedPage,
   unsubscribeInvalidPage,
 } from "./public";
-import { archiveHomeUrl, readerIdentity } from "./reader";
+import { archiveHomeUrl, readerIdentity, subscribeUrl as subscribeUrlOf } from "./reader";
 import { SAMPLE_POST_SUBJECT, sampleRenderInput } from "./render_actions";
 
 /** The address a preview shows where a reader's own would be. */
@@ -63,7 +63,7 @@ function samplePosts(c: RequestContext, identity: ReaderIdentity, now: number) {
 /** One page, as its route would answer, with sample values. */
 async function previewOf(c: RequestContext, journey: string, state: string): Promise<Response> {
   const home = `${c.config.appOrigin}/`;
-  const subscribeUrl = `${c.config.appOrigin}/subscribe`;
+  const subscribeUrl = subscribeUrlOf(c.config);
   const sample = { email: SAMPLE_EMAIL };
   switch (`${journey}/${state}`) {
     case "subscribe/form":
@@ -145,6 +145,7 @@ async function previewOf(c: RequestContext, journey: string, state: string): Pro
         config: c.config,
         identity,
         dateMs: Date.now(),
+        signupsOpen: true,
         // The head a listed post's page carries, at the sample post's archive address.
         describe: postPageDescription(
           c.config,

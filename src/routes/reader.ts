@@ -20,6 +20,7 @@ export async function readerIdentity(c: RequestContext, config: Config): Promise
   return {
     name: p.name,
     tagline: p.tagline,
+    website: p.website || undefined,
     logoUrl: publicationLogoUrl(config.mediaPublicBase, p.logo),
     timeZone,
   };
@@ -29,6 +30,12 @@ export async function readerIdentity(c: RequestContext, config: Config): Promise
  *  of every "Browse the archive" link. Built from the same config the route registers at. */
 export function archiveHomeUrl(config: Config): string {
   return `${config.archiveOrigin}${config.archiveBasePath}`;
+}
+
+/** The subscribe page's address in full: where a subscribe form on any reader page posts.
+ *  Always the app's origin, whichever origin serves the page that carries the form. */
+export function subscribeUrl(config: Config): string {
+  return `${config.appOrigin}/subscribe`;
 }
 
 /** The dev-only "Open dashboard" target for the reader surface, or `undefined` when

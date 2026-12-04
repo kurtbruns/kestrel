@@ -2,6 +2,8 @@
 
 Your publication's subscribe page is at `/subscribe` on your publication's address, such as `https://newsletter.example.com/subscribe`. Copy it from the dashboard's checklist or **Settings → Ways to subscribe**, and share it wherever your readers are. A reader joins only once they confirm by email. The dashboard's **Share your subscribe link** step is never checked off, since Kestrel can't see where you share it.
 
+**Readers can also subscribe where they read.** Your home page, your archive, and each post's page end with the same form, after the posts, so someone who finishes a shared post can join without leaving it. The form shows only while signups are open.
+
 **Signups open only once email is working.** Until an email provider is connected and has sent an email, such as a test from **Template → Send test email**, the page says the newsletter isn't taking subscribers yet. If your provider starts refusing your email, the page says signups are paused, and the dashboard says what to fix. Either way every visitor gets the same page and nothing is saved. You can share the link anyway, and it opens once email works ([Connect Amazon SES](../get-started/ses.md)).
 
 **On Amazon SES, share it once AWS grants production access.** Until then, SES mails only addresses verified in it, so a reader who signs up never gets their confirmation email. The dashboard's checklist and an empty **Subscribers** list say so, and link [Request production access](../get-started/production-access.md). Importing your list is safe meanwhile, since an import sends no email.

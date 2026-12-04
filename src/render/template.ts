@@ -7,6 +7,7 @@
  *  frame's: the column's padding and background. */
 import { inlineStack, SANS_STACK, SERIF_STACK } from "../../shared/fonts";
 import { escapeHtml, escapeHtmlAttr } from "../lib/html";
+import { websiteLink } from "../lib/page";
 
 // The per-recipient delivery sentinels (UNSUB_SENTINEL / SENTTO_SENTINEL) live with the
 // token engine that freezes and fills them — see render/template_engine.ts.
@@ -142,7 +143,8 @@ ${ARCHIVE_MASTHEAD_ANCHOR}${i.bodyHtml}
 }
 
 /** Browser-only masthead for the hosted archive page: the publication name
- *  (linked back to the post index) and the publish date, sitting above the
+ *  (linked back to the post index), the publish date, and, when the publication
+ *  has a website, a link to it in the far corner, sitting above the
  *  frozen content. Never appears in an email — the archive route injects it in
  *  place of `ARCHIVE_MASTHEAD_ANCHOR`. Because it's browser-only (not email
  *  content), its colors are a plain stylesheet rule keyed off `.k-mast`, themed
@@ -153,17 +155,26 @@ export function archiveMasthead(opts: {
   name: string;
   dateLabel: string;
   indexUrl: string;
+  /** The publication's website (SPEC §9), linked after the date; absent with none set. */
+  website?: string;
 }): string {
   // The link back to the index is the publication's name, or, with none, what it leads
   // to, so the arrow never points at nothing.
   const name = escapeHtml(opts.name || "Archive");
   const date = escapeHtml(opts.dateLabel);
   const url = escapeHtmlAttr(opts.indexUrl);
+  const dateHtml = `<span style="white-space:nowrap;">${date}</span>`;
+  // With a website the date and the link share the far side, the link in the corner, and
+  // wrap together under the name where the three don't fit on one line, as on a phone.
+  const site = websiteLink(opts.website, "k-site");
+  const aside = site
+    ? `<span style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;">${dateHtml}${site}</span>`
+    : dateHtml;
   return (
-    `<div class="k-mast" style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;` +
+    `<div class="k-mast" style="display:flex;${site ? "flex-wrap:wrap;" : ""}justify-content:space-between;align-items:baseline;gap:${site ? "4px " : ""}16px;` +
     `font-family:${FONT};font-size:13px;line-height:1.5;padding-bottom:14px;margin-bottom:28px;">` +
     `<a href="${url}" style="text-decoration:none;font-weight:600;font-size:15px;font-family:${HEADING_FONT};"><span style="font-family:${FONT};font-weight:500;">&larr;</span>&nbsp;${name}</a>` +
-    `<span style="white-space:nowrap;">${date}</span>` +
+    aside +
     `</div>`
   );
 }

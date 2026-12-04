@@ -60,6 +60,18 @@ describe("reader and preview pages", () => {
     expect(csp).toContain("form-action 'none'");
   });
 
+  it("let a post page submit its own subscribe form and nothing else, once signups are open (SPEC §5)", async () => {
+    const post = await sentPost("Hardened", "# Hi");
+    await sendingWorks();
+    const res = await SELF.fetch(`${base}/archive/${post.slug}`);
+    expectHardenedPage(res);
+    // One address, path and all: the public subscribe route, which reads no session. A
+    // form in the post's body still can't reach the admin API beside it.
+    const csp = res.headers.get("content-security-policy") ?? "";
+    expect(csp.split("; ")).toContain("form-action http://localhost:8787/subscribe");
+    expect(csp.match(/https?:/g)).toHaveLength(1);
+  });
+
   it("serve a script link in a post as written, under the policy that keeps it from running (SPEC §5)", async () => {
     // The render leaves a `javascript:` link as the author wrote it (it is no security
     // boundary), so this policy is what keeps one dead on the app's own origin: on a listed
