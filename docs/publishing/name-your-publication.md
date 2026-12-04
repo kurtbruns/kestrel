@@ -6,7 +6,7 @@ Give your publication a name, a look, and a time zone before your first post. Se
 
 **Write the tagline as one line that says what the newsletter covers and how often it goes out,** such as "Monthly notes on the birds of the Hudson Valley." Until your first post, it's the only line on your home page that says what readers are signing up for. AWS reads it too if it reviews your site when you [request production access](../get-started/production-access.md).
 
-**If your publication has a website of its own, add it under Website.** Your public pages then link to it from the top corner, by its address, such as `example.com`, so a reader who arrives from an email or a shared post can reach your main site. Your publication's name still links to the newsletter's own home page. Leave it blank and no link appears. It isn't part of your emails, so changing it never touches a scheduled post.
+**If your publication has a website of its own, add it under Website.** Your public pages then link to it from the top corner, by its address, such as `example.com`, so a reader can reach your main site. A post's own page doesn't carry the link. Your publication's name still links to the newsletter's own home page. Leave it blank and no link appears. It isn't part of your emails, so changing it never touches a scheduled post.
 
 The name, tagline, and logo appear in your emails wherever your [email template](email-template.md) prints them, on your public pages, and in the confirmation email. Search results and link previews of your public pages show them too. A change while posts are scheduled updates their emails, and Kestrel asks you to confirm first.
 

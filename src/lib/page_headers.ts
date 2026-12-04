@@ -41,17 +41,6 @@ export function pageSecurityHeaders(subscribeUrl?: string): Readonly<Record<stri
  * Headers for a page carrying a post's HTML (a post page, the preview): no form may
  * submit at all. The page is on the admin API's origin, where a publisher's browser
  * carries their session, so a form in a post's body posting to an admin route would act
- * as them. The publisher's preview and web version have no form of their own to lose.
+ * as them. The page has no form of its own to lose.
  */
 export const POST_PAGE_SECURITY_HEADERS = headers("'none'");
-
-/**
- * Headers for a public post page (SPEC §5). With `subscribeUrl`, the page carries the
- * subscribe form after the post, and the policy lets a form submit to that one address and
- * nowhere else: the public subscribe route, which reads no session and does only what any
- * visitor's request does. A form in a post's body still can't reach an admin route. Without
- * it, no form submits at all.
- */
-export function postPageSecurityHeaders(subscribeUrl?: string): Readonly<Record<string, string>> {
-  return subscribeUrl ? headers(subscribeUrl) : POST_PAGE_SECURITY_HEADERS;
-}

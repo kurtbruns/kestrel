@@ -81,17 +81,13 @@ const READER_BANNER_STYLE = `${APP_ACCENT_TOKENS}
 .r-banner-text { overflow-wrap:anywhere; }
 `;
 
-/* The reader tokens, set on the page's root by the reader shell and on the subscribe block
-   alone on a post page (`ARCHIVE_POST_HEAD`), which is the frozen email and has no shell. The
-   eyebrow/link accent inherits the ink color. */
+/* The reader tokens. The eyebrow/link accent inherits the ink color. */
 const READER_TOKENS_LIGHT = `--r-bg:${READER_BG_LIGHT}; --r-ink:#1b1a17; --r-card:#ffffff; --r-line:#e7e5df; --r-mut:#6b6a63;
   --r-serif:${SERIF_STACK}; --r-sans:${SANS_STACK}; --brand-ink:currentColor;`;
 const READER_TOKENS_DARK = `--r-bg:${READER_BG_DARK}; --r-ink:#ece9e3; --r-card:#1b1a17; --r-line:#2c2a25; --r-mut:#a5a199;`;
 
 /* The subscribe form, and the block that carries it after a page's content (`subscribeBlock`):
-   a hairline rule, a serif heading, the form, and its fine print. One stylesheet for the
-   reader shell and the post page, so the form is the same wherever a reader meets it. It
-   sets its own box sizing and focus ring, since a post page has none of the shell's rules. */
+   a hairline rule, a serif heading, the form, and its fine print. */
 const SUBSCRIBE_STYLE = `
 .r-form { display:flex; gap:10px; flex-wrap:wrap; max-width:460px; margin:0; }
 .r-form input { box-sizing:border-box; flex:1 1 220px; min-width:0; font:inherit; font-size:16px; padding:11px 13px;
@@ -196,44 +192,12 @@ a:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
  *  inline color, so it's a plain rule — light value, then a dark `@media` override,
  *  no `!important` needed. The publication name takes the email's body ink, so it reads
  *  as the page's title rather than a caption; the date stays muted, at `#52525b` in light
- *  (~7:1 on the reader ground; `#71717a` was ~3.9:1) and `#a1a1aa` in dark (~7:1), and so
- *  does the website link (`.k-site`), which is a way out, not the page's title. */
+ *  (~7:1 on the reader ground; `#71717a` was ~3.9:1) and `#a1a1aa` in dark (~7:1). */
 export const ARCHIVE_POST_HEAD =
   `<style>body.k-bg,body .k-bg,body .k-card{background:${READER_BG_LIGHT}!important}` +
   `.k-mast{color:#52525b;border-bottom:1px solid #e4e4e7}.k-mast a{color:#18181b}` +
-  `.k-mast a.k-site{color:inherit;text-decoration:none}.k-mast a.k-site:hover{text-decoration:underline}` +
   `@media(prefers-color-scheme:dark){body.k-bg,body .k-bg,body .k-card{background:${READER_BG_DARK}!important}` +
   `.k-mast{color:#a1a1aa;border-bottom-color:#2e2e33}.k-mast a{color:#ededed}}</style>`;
-
-/* The subscribe block on a post page: the reader pages' own block (`SUBSCRIBE_STYLE`), in a
-   column that lines up with the email's. The page is the frozen email, with none of the
-   reader shell's rules, so the block carries the reader tokens and its own type. The side
-   padding is the email shell's (44px, and 24px where it narrows; render/template.ts), and
-   the block is pulled up into the shell's own bottom padding so the rule sits a paragraph's
-   distance under the post rather than a screen away. */
-const ARCHIVE_SUBSCRIBE_STYLE = `
-.k-join { box-sizing:border-box; max-width:688px; margin:-40px auto 0; padding:0 44px 56px;
-          ${READER_TOKENS_LIGHT}
-          font-family:var(--r-sans); font-size:16px; line-height:1.6; color:var(--r-ink); }
-.k-join .r-join { margin-top:0; }
-@media (max-width:560px) { .k-join { padding:0 24px 44px; } }
-@media (prefers-color-scheme: dark) { .k-join { ${READER_TOKENS_DARK} } }
-${SUBSCRIBE_STYLE}`;
-
-/** The subscribe form as a post page carries it after the post (SPEC §5): its stylesheet for
- *  the head anchor and the block for the end of the body. Browser-only chrome, filled into
- *  the served page and never the frozen render or a sent email (I3). `action` is the
- *  subscribe address in full, since a post page may be served from another origin than the
- *  app's. */
-export function archiveSubscribeChrome(
-  name: string,
-  action: string,
-): { head: string; body: string } {
-  return {
-    head: `<style>${ARCHIVE_SUBSCRIBE_STYLE}</style>`,
-    body: `<div class="k-join">${subscribeBlock(name, action)}</div>`,
-  };
-}
 
 /** One post as the reader surface lists it: its title, its archive URL, and a display date. */
 export interface ArchiveIndexPost {
@@ -303,12 +267,12 @@ function readerBannerStyle(banner?: ReaderBanner): string {
   return banner ? `<style>${READER_BANNER_STYLE}</style>` : "";
 }
 
-/** The website link a masthead carries in its far corner (SPEC §5): the address's host as
+/** The website link the masthead carries in its far corner (SPEC §5): the address's host as
  *  its text, so it names where it goes. "" with no website, or one that isn't an address. */
-export function websiteLink(website: string | undefined, className: string): string {
+function websiteLink(website: string | undefined): string {
   const host = website ? websiteHost(website) : "";
   return host
-    ? `<a class="${className}" href="${escapeHtmlAttr(website ?? "")}">${escapeHtml(host)}&nbsp;<span aria-hidden="true">&nearr;</span></a>`
+    ? `<a class="r-site" href="${escapeHtmlAttr(website ?? "")}">${escapeHtml(host)}&nbsp;<span aria-hidden="true">&nearr;</span></a>`
     : "";
 }
 
@@ -360,7 +324,7 @@ export function readerPage(opts: {
         ? `<span class="r-brand">${logo}${text}</span>`
         : ""
       : `<a class="r-brand" href="${escapeHtmlAttr(opts.homeUrl)}"${label}>${logo || text ? `${logo}${text}` : "Archive"}</a>`;
-  const site = websiteLink(website, "r-site");
+  const site = websiteLink(website);
   const masthead =
     brand || site
       ? `<header class="r-mast"><div class="r-mast-in">\n${brand}\n${site}\n</div></header>\n`

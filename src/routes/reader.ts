@@ -32,12 +32,6 @@ export function archiveHomeUrl(config: Config): string {
   return `${config.archiveOrigin}${config.archiveBasePath}`;
 }
 
-/** The subscribe page's address in full: where a subscribe form on any reader page posts.
- *  Always the app's origin, whichever origin serves the page that carries the form. */
-export function subscribeUrl(config: Config): string {
-  return `${config.appOrigin}/subscribe`;
-}
-
 /** The dev-only "Open dashboard" target for the reader surface, or `undefined` when
  *  not a dev-shaped instance. Only local dev (no Access edge) surfaces this link, so
  *  a deployed public page never points at the Access-gated editor (SPEC §5, §11). */
