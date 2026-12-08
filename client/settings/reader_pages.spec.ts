@@ -61,23 +61,24 @@ describe("reader pages section (SPEC §5)", () => {
     const sw = () => $<HTMLButtonElement>("#homePosts");
     const lines = () => $$(".set-sw-desc").map((p) => p.textContent);
     const toasts = () => $$("#toasts .toast").map((t) => t.textContent);
-    const SCOPE =
-      "Only the home page changes. Each public post keeps its address, and the archive still lists them.";
+    const DESC =
+      "Turn off to make the home page the subscribe form alone. Each public post keeps its address, and the archive still lists them.";
 
-    it("is on until turned off, described as it stands", async () => {
+    it("is on until turned off, under one description that holds either way", async () => {
       await open();
       expect(sw().getAttribute("role")).toBe("switch");
       expect(sw().getAttribute("aria-checked")).toBe("true");
       expect($(`#${sw().getAttribute("aria-labelledby")}`).textContent).toBe(
         "Show latest posts on the home page",
       );
-      expect(lines()).toEqual(["The home page lists your latest posts.", SCOPE]);
+      expect(lines()).toEqual([DESC]);
+      expect(sw().getAttribute("aria-describedby")).toBe($(".set-sw-desc").id);
     });
 
     it("opens off when that is what is saved", async () => {
       await open([], { showPosts: false });
       expect(sw().getAttribute("aria-checked")).toBe("false");
-      expect(lines()).toEqual(["The home page is the subscribe form alone.", SCOPE]);
+      expect(lines()).toEqual([DESC]);
     });
 
     it("saves at once, says so, and reads the framed page again", async () => {
@@ -89,7 +90,7 @@ describe("reader pages section (SPEC §5)", () => {
       await settle();
       expect(saves).toEqual([false]);
       expect(sw().getAttribute("aria-checked")).toBe("false");
-      expect(lines()).toEqual(["The home page is the subscribe form alone.", SCOPE]);
+      expect(lines()).toEqual([DESC]);
       expect(toasts()).toEqual(["Your home page is the subscribe form alone"]);
       // The home page on show follows the switch, and its line says what it now is.
       expect(reads().slice(before)).toEqual(["/api/reader-pages/reading/landing"]);
@@ -103,12 +104,83 @@ describe("reader pages section (SPEC §5)", () => {
       expect($("#rpNote").textContent).toContain("The posts are samples.");
     });
 
+    const selectOptions = () => [...$<HTMLSelectElement>("#rpSelect").options].map((o) => o.value);
+    const emptyHomeRow = () =>
+      $<HTMLButtonElement>('.set-rp-item[data-state="landing-empty"]').parentElement as HTMLElement;
+
+    it("shows the home page when turned either way, whichever page was framed, at the width chosen", async () => {
+      await open();
+      row("confirm", "Expired").click();
+      $<HTMLButtonElement>('button[data-width="phone"]').click();
+      await settle();
+      const before = reads().length;
+      sw().click();
+      await settle();
+      expect(current()).toEqual(["reading/landing"]);
+      expect($<HTMLSelectElement>("#rpSelect").value).toBe("reading/landing");
+      expect($("#rpState").textContent).toBe("Home page");
+      expect(reads().slice(before)).toEqual(["/api/reader-pages/reading/landing"]);
+      expect($("#rpStage").classList.contains("phone")).toBe(true);
+      row("unsubscribe", "Ask").click();
+      await settle();
+      sw().click();
+      await settle();
+      expect(current()).toEqual(["reading/landing"]);
+      expect($("#rpNote").textContent).toContain("The posts are samples.");
+    });
+
+    it("opens on the subscribe form whatever is saved, since only a turn of the switch moves the page", async () => {
+      await open([], { showPosts: false });
+      expect(current()).toEqual(["subscribe/form"]);
+    });
+
+    it("lists “Home, no posts yet” only while the home page lists posts, and no other row follows the switch", async () => {
+      await open();
+      const rows = $$(".set-rp-item").length;
+      const options = selectOptions();
+      expect(emptyHomeRow().hidden).toBe(false);
+      expect(options).toContain("reading/landing-empty");
+      sw().click();
+      await settle();
+      expect(emptyHomeRow().hidden).toBe(true);
+      expect($$(".set-rp-item").filter((b) => !b.parentElement?.hidden).length).toBe(rows - 1);
+      expect(selectOptions()).toEqual(options.filter((o) => o !== "reading/landing-empty"));
+      // The home page's row says what it is now, as its tooltip too.
+      expect(row("reading", "Home page").title).toContain("the subscribe form alone");
+      sw().click();
+      await settle();
+      expect(emptyHomeRow().hidden).toBe(false);
+      // Back where it was, not at the end of its group.
+      expect(selectOptions()).toEqual(options);
+    });
+
+    it("leaves “Home, no posts yet” off the list from the start when the posts are saved off", async () => {
+      await open([], { showPosts: false });
+      expect(emptyHomeRow().hidden).toBe(true);
+      expect(selectOptions()).not.toContain("reading/landing-empty");
+      expect(selectOptions()).toContain("reading/archive-empty");
+    });
+
+    it("keeps the page framed and every row when the save is refused", async () => {
+      await open([], { save: () => Promise.reject(new Error("The server is busy.")) });
+      row("confirm", "Expired").click();
+      await settle();
+      const before = reads().length;
+      const options = selectOptions();
+      sw().click();
+      await settle();
+      expect(current()).toEqual(["confirm/expired"]);
+      expect(reads().length).toBe(before);
+      expect(emptyHomeRow().hidden).toBe(false);
+      expect(selectOptions()).toEqual(options);
+    });
+
     it("stays where it was when the save is refused, and says why", async () => {
       await open([], { save: () => Promise.reject(new Error("The server is busy.")) });
       sw().click();
       await settle();
       expect(sw().getAttribute("aria-checked")).toBe("true");
-      expect(lines()[0]).toBe("The home page lists your latest posts.");
+      expect(lines()).toEqual([DESC]);
       expect(toasts()).toEqual(["Not saved: The server is busy."]);
     });
 

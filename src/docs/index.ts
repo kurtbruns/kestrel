@@ -46,6 +46,7 @@ import shareYourSubscribeLink from "../../docs/publishing/share-your-subscribe-l
 import troubleshooting from "../../docs/publishing/troubleshooting.md";
 import writeAPost from "../../docs/publishing/write-a-post.md";
 import yourList from "../../docs/publishing/your-list.md";
+import yourWebsitesMailingList from "../../docs/publishing/your-websites-mailing-list.md";
 import selfHostingIndex from "../../docs/README.md";
 import configuration from "../../docs/reference/configuration.md";
 import sendingDomain from "../../docs/reference/sending-domain-dns.md";
@@ -71,6 +72,7 @@ const PAGES: Record<string, string> = {
   "publishing/email-template.md": emailTemplate,
   "publishing/share-your-subscribe-link.md": shareYourSubscribeLink,
   "publishing/get-notified.md": getNotified,
+  "publishing/your-websites-mailing-list.md": yourWebsitesMailingList,
   "get-started/deploy.md": deploy,
   "get-started/access.md": access,
   "get-started/ses.md": ses,

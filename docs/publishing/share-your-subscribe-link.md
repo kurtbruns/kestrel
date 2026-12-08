@@ -24,7 +24,7 @@ Change its subject, message, button label, and reassurance line under **Settings
 
 **Settings → Ways to subscribe → Embed a form** gives you HTML to paste into any page you control. **Styled** looks like your subscribe page, and **Plain** takes your site's own styles. A reader who submits it confirms by email, as on the subscribe page.
 
-**If your posts are read on your own website, make your home page the subscribe form.** Your publication's home page lists your latest posts once you've sent one. To have it show the subscribe form alone, turn off **Show latest posts on the home page** under **Settings → Reader pages**. It takes effect at once. Only the home page changes: each public post keeps its address, and your archive still lists them. Turn it back on and the posts return.
+**If your posts are read on your own website, make your home page the subscribe form.** Your publication's home page lists your latest posts once you've sent one. To have it show the subscribe form alone, turn off **Show latest posts on the home page** under **Settings → Reader pages**. It takes effect at once. Only the home page changes: each public post keeps its address, and your archive still lists them. Turn it back on and the posts return. [Use Kestrel as your website's mailing list](your-websites-mailing-list.md) walks through that whole setup.
 
 **Settings → Reader pages** shows every page a reader can land on, at desktop and phone widths, without walking through the steps. You can also limit how often anyone submits the form, which slows down abuse ([Rate-limit the subscribe form](../guides/rate-limit.md)).
 

@@ -74,11 +74,10 @@ const STATE_NOTES: StateNotes = {
 /** The home page's line while it is the subscribe form alone, with posts sent or not. */
 const HOME_FORM_ONLY = `What anyone sees when they visit your newsletter’s home page: the subscribe form alone, since it doesn’t show your latest posts. ${SHOWN_OPEN}`;
 
-/** The home page's switch, described as it stands, and the line under both. */
-const HOME_POSTS_ON = "The home page lists your latest posts.";
-const HOME_POSTS_OFF = "The home page is the subscribe form alone.";
-const HOME_POSTS_SCOPE =
-  "Only the home page changes. Each public post keeps its address, and the archive still lists them.";
+/** The switch's one description, the same on or off: what turning it off does, and what
+ *  it leaves alone. The switch itself and the framed home page say how it stands. */
+const HOME_POSTS_DESC =
+  "Turn off to make the home page the subscribe form alone. Each public post keeps its address, and the archive still lists them.";
 
 /** The two pages a publisher's own page can take the place of (SPEC §7), each with the
  *  setting that says where readers go instead. */
@@ -100,10 +99,11 @@ export function landingInstead(
   return at ? at.href.replace(/^https?:\/\//, "").replace(/\/$/, "") : null;
 }
 
-/** The line for one page of the list. The two home page rows say what the switch made of
- *  them, so the note never describes posts the framed page doesn't show. */
+/** The line for one page of the list. The home page's row says what the switch made of
+ *  it, so the note never describes posts the framed page doesn't show. Its no-posts-yet
+ *  row needs no such line: it is off the list while the switch is off. */
 function stateNote(j: ReaderJourney, s: ReaderPageState, showPosts = true): string {
-  if (!showPosts && j.id === "reading" && (s.id === "landing" || s.id === "landing-empty")) {
+  if (!showPosts && j.id === "reading" && s.id === "landing") {
     return HOME_FORM_ONLY;
   }
   const notes: Partial<Record<string, string>> = STATE_NOTES[j.id];
@@ -117,6 +117,18 @@ const JOURNEY_ICONS: Record<ReaderJourneyId, IconName> = {
   unsubscribe: "circle-minus",
   reading: "book",
 };
+
+/** The home page, which the switch is about: its journey and its row. */
+function homePage(): { journey: ReaderJourney; state: ReaderPageState } {
+  for (const journey of READER_JOURNEYS) {
+    const states: readonly ReaderPageState[] = journey.states;
+    const state = states.find((s) => journey.id === "reading" && s.id === "landing");
+    if (state) {
+      return { journey, state };
+    }
+  }
+  throw new Error("the reader pages list no home page");
+}
 
 /** The width a preview is framed at: the page as a reader's window shows it, or a phone. */
 type PreviewWidth = "desktop" | "phone";
@@ -181,8 +193,7 @@ export function readerPagesSection(head: Html, showPosts: boolean): Html {
       <div class="set-card set-sw-card">
         <div class="set-sw-text">
           <p class="set-sw-label" id="homePostsLabel">Show latest posts on the home page</p>
-          <p class="set-sw-desc" id="homePostsDesc">${showPosts ? HOME_POSTS_ON : HOME_POSTS_OFF}</p>
-          <p class="set-sw-desc">${HOME_POSTS_SCOPE}</p>
+          <p class="set-sw-desc" id="homePostsDesc">${HOME_POSTS_DESC}</p>
         </div>
         <button type="button" class="set-sw" id="homePosts" role="switch" aria-checked="${String(showPosts)}" aria-labelledby="homePostsLabel" aria-describedby="homePostsDesc"><span class="set-sw-knob"></span></button>
       </div>
@@ -279,6 +290,28 @@ export function mountReaderPages(
         const option = $<HTMLOptionElement>(`option[value="${j.id}/${s.id}"]`, select);
         option.textContent = `${option.dataset.label}${replaced ? " (your website)" : ""}`;
       }
+    }
+  };
+
+  // While the home page is the form alone, "Home, no posts yet" would frame the same page
+  // as "Home page", so it leaves the outline and the select, and returns with the posts.
+  // The option is taken out rather than hidden, since not every browser hides an option.
+  const itemSelector = (j: string, s: string) =>
+    `.set-rp-item[data-journey="${j}"][data-state="${s}"]`;
+  const homeRow = $<HTMLButtonElement>(itemSelector("reading", "landing"), nav);
+  const emptyHomeItem = $<HTMLButtonElement>(itemSelector("reading", "landing-empty"), nav)
+    .parentElement as HTMLElement;
+  const emptyHomeOption = $<HTMLOptionElement>('option[value="reading/landing-empty"]', select);
+  const emptyHomeGroup = emptyHomeOption.parentElement as HTMLElement;
+  const emptyHomeNext = emptyHomeOption.nextElementSibling;
+  const { journey: READING, state: HOME } = homePage();
+  const paintHome = () => {
+    homeRow.title = noteFor(READING, HOME);
+    emptyHomeItem.hidden = !showPosts;
+    if (showPosts) {
+      emptyHomeGroup.insertBefore(emptyHomeOption, emptyHomeNext);
+    } else {
+      emptyHomeOption.remove();
     }
   };
 
@@ -408,7 +441,6 @@ export function mountReaderPages(
       sw.removeAttribute("aria-busy");
     }
     sw.setAttribute("aria-checked", String(showPosts));
-    $("#homePostsDesc", root).textContent = showPosts ? HOME_POSTS_ON : HOME_POSTS_OFF;
     toast(
       showPosts
         ? "Your home page shows your latest posts"
@@ -417,11 +449,17 @@ export function mountReaderPages(
     if (signal.aborted) {
       return;
     }
+    // The switch is about the home page, so a deliberate turn of it shows that page,
+    // whichever page was framed, at the width already chosen. Never at mount.
+    journey = READING;
+    state = HOME;
+    paintHome();
     paintChoice();
     void load();
   });
 
   paintLanding();
+  paintHome();
   paintChoice();
   void load();
   return {
