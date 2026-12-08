@@ -927,11 +927,12 @@ describe("a tool call runs its routes as the person, via Claude (SPEC §11, Who 
 
 describe("what a tool answers stays small and whole", () => {
   // Raised from 25 KB for the publication's clock (get_time, and `time_zone` beside each fire
-  // time a tool takes).
-  it("keeps the whole tool list under 28 KB, so growing it is a decision", async () => {
+  // time a tool takes), and from 28 KB for the publication's website, which update_settings
+  // takes beside the name and tagline: the list stood within a hundred bytes of the limit.
+  it("keeps the whole tool list under 29 KB, so growing it is a decision", async () => {
     const res = await rpc("tools/list", {}, await adminAuth(PERSON));
     const size = new TextEncoder().encode(await res.text()).length;
-    expect(size).toBeLessThan(28 * 1024);
+    expect(size).toBeLessThan(29 * 1024);
   });
 
   it("cuts a long Markdown answer at a line, or at the limit when no line ends before it", () => {

@@ -69,7 +69,13 @@ const response = (
     ...over,
     settings: {
       test_recipients: ["me@b.c"],
-      publication: { name: "Birds Weekly", tagline: "Owls & more", address: "", logo_url: "" },
+      publication: {
+        name: "Birds Weekly",
+        tagline: "Owls & more",
+        website: "",
+        address: "",
+        logo_url: "",
+      },
       confirmation_email_default: DEFAULT_COPY,
       ...over.settings,
     },
@@ -313,7 +319,13 @@ describe("settings view", () => {
   });
 
   it("shows a saved address as the open field, quiet while the template prints it", async () => {
-    const pub = { name: "Birds Weekly", tagline: "", address: "PO Box 1142", logo_url: "" };
+    const pub = {
+      name: "Birds Weekly",
+      tagline: "",
+      website: "",
+      address: "PO Box 1142",
+      logo_url: "",
+    };
     await open([
       {
         path: "/api/settings",
@@ -365,7 +377,13 @@ describe("settings view", () => {
         // whitespace collapsed and the tagline cleared.
         reply: () => ({
           settings: settings({
-            publication: { name: "Birds Monthly", tagline: "", address: "", logo_url: "" },
+            publication: {
+              name: "Birds Monthly",
+              tagline: "",
+              website: "",
+              address: "",
+              logo_url: "",
+            },
             confirmation_email: { ...DEFAULT_COPY, subject: "Please confirm" },
           }),
           warnings: [],
@@ -382,7 +400,7 @@ describe("settings view", () => {
     const put = fake.calls.find((c) => c.method === "PUT");
     // The address lists save on their own, so this write leaves them out.
     expect(put?.json()).toEqual({
-      publication: { name: "Birds   Monthly", tagline: "Owls & more", address: "" },
+      publication: { name: "Birds   Monthly", tagline: "Owls & more", website: "", address: "" },
       confirmation_email: {
         subject: "Please confirm",
         body: "",
@@ -667,6 +685,7 @@ describe("settings view", () => {
             publication: {
               name: "Owls Monthly",
               tagline: "Owls & more",
+              website: "",
               address: "",
               logo_url: "",
             },
@@ -899,6 +918,39 @@ describe("settings view", () => {
     expect(bar().classList.contains("is-error")).toBe(true);
     expect($(".savebar-msg").textContent).toMatch(/sends in 3 minutes/);
     expect($<HTMLInputElement>("#setName").value).toBe("Renamed");
+  });
+
+  it("saves a website typed as a bare host as its https address, and shows what the server kept (SPEC §9)", async () => {
+    await open([
+      { path: "/api/settings", reply: () => response() },
+      {
+        method: "PUT",
+        path: "/api/settings",
+        reply: () => ({
+          settings: settings({
+            publication: {
+              name: "Birds Weekly",
+              tagline: "Owls & more",
+              website: "https://birds.example/",
+              address: "",
+              logo_url: "",
+            },
+          }),
+          warnings: [],
+          remade: [],
+          time_zone_readings: [],
+        }),
+      },
+    ]);
+    expect($<HTMLInputElement>("#setWebsite").value).toBe("");
+    typeInto($<HTMLInputElement>("#setWebsite"), "birds.example");
+    expect(bar().classList.contains("show")).toBe(true);
+    $("#savebarSave").click();
+    await vi.advanceTimersByTimeAsync(0);
+    const put = fake.calls.find((c) => c.method === "PUT");
+    expect(put?.json()).toMatchObject({ publication: { website: "https://birds.example" } });
+    expect($<HTMLInputElement>("#setWebsite").value).toBe("https://birds.example/");
+    expect(bar().classList.contains("show")).toBe(false);
   });
 
   it("marks the input a refused save names, and the bar points there", async () => {
@@ -1194,6 +1246,7 @@ describe("settings view", () => {
       publication: {
         name: "Birds Weekly",
         tagline: "",
+        website: "",
         address: "",
         logo_url: "https://app.birds.example/media/branding/logo?v=1",
       },
@@ -1440,6 +1493,7 @@ describe("settings view", () => {
               publication: {
                 name: "Birds Weekly",
                 tagline: "",
+                website: "",
                 address: "",
                 logo_url: "https://app.birds.example/media/branding/logo?v=1",
               },
@@ -1495,6 +1549,7 @@ describe("settings view", () => {
               publication: {
                 name: "Birds Weekly",
                 tagline: "",
+                website: "",
                 address: "",
                 logo_url: "https://app.birds.example/media/branding/logo?v=1",
               },
@@ -1557,7 +1612,7 @@ describe("settings view", () => {
         }
       },
     );
-    const pub = { name: "Birds Weekly", tagline: "", address: "" };
+    const pub = { name: "Birds Weekly", tagline: "", website: "", address: "" };
     const withLogo = (logo_url: string) =>
       response({ settings: { publication: { ...pub, logo_url } } });
     await open([

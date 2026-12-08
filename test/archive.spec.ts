@@ -234,6 +234,10 @@ async function publish(subject: string, startedAt: number): Promise<posts.PostRo
   return post;
 }
 
+/** The masthead's Subscribe button, as every page that shows it writes it. */
+const BUTTON =
+  '<span class="r-cta"><a class="r-sub" href="http://localhost:8787/subscribe">Subscribe</a></span>';
+
 describe("home page (the public front door, §5)", () => {
   it("features the latest post over the recent ones, linking to canonical archive URLs", async () => {
     const older = await publish("The Older One", 1_000);
@@ -257,7 +261,7 @@ describe("home page (the public front door, §5)", () => {
   it("offers a subscribe call to action and a link into the full archive", async () => {
     await publish("A Post", 1_000);
     const body = await (await SELF.fetch(`${base}/`)).text();
-    expect(body).toContain("Subscribe here");
+    expect(body).toContain(BUTTON);
     expect(body).toContain('href="http://localhost:8787/subscribe"');
     expect(body).toContain("Browse the full archive");
     expect(body).toContain('href="http://localhost:8787/archive"');
@@ -285,7 +289,7 @@ describe("home page (the public front door, §5)", () => {
     expect(body).toContain('<form class="r-form" method="post" action="/subscribe">');
     expect(body).toContain("We’ll email you a link to confirm. Unsubscribe anytime.");
     // The form is the call to action, so the masthead doesn't repeat it.
-    expect(body).not.toContain("Subscribe here");
+    expect(body).not.toContain(BUTTON);
     expect(body).not.toContain("Just A Draft");
     // Whether it shows the form follows signups, which can change at any moment (SPEC §7).
     expect(res.headers.get("cache-control")).toBe("no-cache");
@@ -296,7 +300,7 @@ describe("home page (the public front door, §5)", () => {
     const res = await SELF.fetch(`${base}/`);
     const body = await res.text();
     expect(body).not.toContain("<form");
-    expect(body).toContain("Subscribe here");
+    expect(body).toContain(BUTTON);
     expect(res.headers.get("cache-control")).toBe("public, max-age=300");
   });
 });
@@ -305,15 +309,99 @@ describe("while signups aren't open (SPEC §7)", () => {
   it("invites no one to subscribe from the masthead of the home page or the archive", async () => {
     await publish("A Post", 1_000);
     for (const path of ["/", "/archive"]) {
-      expect(await (await SELF.fetch(`${base}${path}`)).text(), path).toContain("Subscribe here");
+      expect(await (await SELF.fetch(`${base}${path}`)).text(), path).toContain(BUTTON);
     }
     // Email not proven yet: signups close, and the call to action goes with them.
     await env.DB.prepare("DELETE FROM sending").run();
     for (const path of ["/", "/archive"]) {
       const body = await (await SELF.fetch(`${base}${path}`)).text();
-      expect(body, path).not.toContain("Subscribe here");
+      expect(body, path).not.toContain(BUTTON);
       expect(body, path).toContain("A Post");
     }
+  });
+});
+
+describe("the publication's website (SPEC §5, §9)", () => {
+  const SITE =
+    '<a class="r-site" href="https://getkestrel.dev/">getkestrel.dev&nbsp;<span aria-hidden="true">&nearr;</span></a>';
+  const mastheadAt = async (path: string) => {
+    const res = await SELF.fetch(`${base}${path}`, { headers: { accept: "text/html" } });
+    return /<header class="r-mast">[\s\S]*?<\/header>/.exec(await res.text())?.[0] ?? "";
+  };
+
+  it("is linked from the masthead of every page in the reader shell, by its host, and the brand still goes home", async () => {
+    await updateSettings(env.DB, {
+      publication: { name: "Field Notes", website: "https://getkestrel.dev" },
+    });
+    await publish("A Post", 1_000);
+    for (const path of [
+      "/",
+      "/archive",
+      "/subscribe",
+      "/archive/no-such-post",
+      "/confirm?token=x",
+      "/unsubscribe?token=x",
+    ]) {
+      const masthead = await mastheadAt(path);
+      expect(masthead, path).toContain(SITE);
+      expect(masthead, path).toContain('<a class="r-brand" href="http://localhost:8787/">');
+    }
+  });
+
+  it("follows the Subscribe button where a page has both, and stands alone on a page a reader reaches by acting", async () => {
+    await updateSettings(env.DB, { publication: { website: "https://getkestrel.dev" } });
+    await publish("A Post", 1_000);
+    // The home page with posts and the archive index have no form of their own: the button,
+    // then the website in the far corner.
+    for (const path of ["/", "/archive"]) {
+      expect(await mastheadAt(path), path).toContain(`${BUTTON}\n</div>\n${SITE}\n`);
+    }
+    // Subscribing, confirming, and unsubscribing: the website, and never the button.
+    for (const path of ["/subscribe", "/confirm?token=x", "/unsubscribe?token=x"]) {
+      const masthead = await mastheadAt(path);
+      expect(masthead, path).toContain(SITE);
+      expect(masthead, path).not.toContain('class="r-sub"');
+    }
+  });
+
+  it("still shows while signups aren't open, when the button doesn't (SPEC §7)", async () => {
+    await updateSettings(env.DB, { publication: { website: "https://getkestrel.dev" } });
+    await publish("A Post", 1_000);
+    await env.DB.prepare("DELETE FROM sending").run();
+    for (const path of ["/", "/archive"]) {
+      const masthead = await mastheadAt(path);
+      expect(masthead, path).toContain(SITE);
+      expect(masthead, path).not.toContain('class="r-sub"');
+    }
+  });
+
+  it("leaves a post page's masthead as it is: the way back to the archive, and the date", async () => {
+    await updateSettings(env.DB, { publication: { website: "https://getkestrel.dev" } });
+    const post = await publish("A Post", 1_000);
+    const body = await (await SELF.fetch(`${base}/archive/${post.slug}`)).text();
+    const masthead = /<div class="k-mast"[\s\S]*?<\/div>/.exec(body)?.[0] ?? "";
+    expect(masthead).toContain('<a href="http://localhost:8787/archive"');
+    expect(masthead).toContain("January 1, 1970");
+    expect(body).not.toContain("getkestrel.dev");
+  });
+
+  it("shows nowhere while none is set", async () => {
+    const post = await publish("A Post", 1_000);
+    for (const path of ["/", "/archive", "/subscribe", `/archive/${post.slug}`]) {
+      const body = await (await SELF.fetch(`${base}${path}`)).text();
+      expect(body, path).not.toContain('class="r-site"');
+    }
+  });
+
+  it("links nothing from a stored value that isn't a web address", async () => {
+    // Past the API's check, as a row written by hand would be.
+    await updateSettings(env.DB, { publication: { name: "Field Notes" } });
+    await env.DB.prepare(
+      "UPDATE settings SET data = json_set(data, '$.publication.website', 'javascript:alert(1)') WHERE id = 1",
+    ).run();
+    const body = await (await SELF.fetch(`${base}/`)).text();
+    expect(body).not.toContain("javascript:");
+    expect(body).not.toContain('class="r-site"');
   });
 });
 
@@ -1009,9 +1097,9 @@ describe("a publication with no name (SPEC §9)", () => {
       // With no name, logo, or tagline, the masthead still links home, labeled for where
       // it leads rather than with a made-up name.
       expect(mastheadOf(page), name).toBe(
-        '<header class="r-mast"><div class="r-mast-in">\n' +
+        '<header class="r-mast"><div class="r-mast-in">\n<div class="r-mast-row">\n' +
           '<a class="r-brand" href="http://localhost:8787/">Archive</a>\n\n' +
-          "</div></header>",
+          "</div>\n\n</div></header>",
       );
     }
   });
@@ -1030,9 +1118,9 @@ describe("a publication with no name (SPEC §9)", () => {
       expect(titleOf(page), path).toBe(title);
       expect(headlineOf(page), path).toBe(headline);
       expect(mastheadOf(page), path).toBe(
-        '<header class="r-mast"><div class="r-mast-in">\n' +
+        '<header class="r-mast"><div class="r-mast-in">\n<div class="r-mast-row">\n' +
           '<a class="r-brand" href="http://localhost:8787/"><span><span class="r-name">Birds Weekly</span></span></a>\n\n' +
-          "</div></header>",
+          "</div>\n\n</div></header>",
       );
     }
   });
@@ -1046,10 +1134,10 @@ describe("a publication with no name (SPEC §9)", () => {
       const page = await (await fetchWith(UNNAMED, path)).text();
       expect(titleOf(page), path).toBe(title);
       expect(mastheadOf(page), path).toBe(
-        '<header class="r-mast"><div class="r-mast-in">\n' +
+        '<header class="r-mast"><div class="r-mast-in">\n<div class="r-mast-row">\n' +
           '<a class="r-brand" href="http://localhost:8787/">Archive</a>\n' +
-          '<span class="r-cta"><a class="r-sub" href="http://localhost:8787/subscribe">Subscribe here &rarr;</a></span>\n' +
-          "</div></header>",
+          '<span class="r-cta"><a class="r-sub" href="http://localhost:8787/subscribe">Subscribe</a></span>\n' +
+          "</div>\n\n</div></header>",
       );
       expect(page, path).not.toContain("Field Notes");
     }

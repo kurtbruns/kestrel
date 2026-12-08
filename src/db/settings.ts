@@ -25,6 +25,7 @@ import {
   type SettingsPatchBody,
 } from "../../shared/settings";
 import { resolveTimeZone, timeZoneNameRefusal } from "../../shared/time_zone";
+import { MAX_WEBSITE, parseWebsite } from "../../shared/website";
 import { HttpError } from "../lib/errors";
 import { log } from "../lib/log";
 
@@ -48,6 +49,9 @@ export interface PublicationLogo {
 export interface PublicationSettings {
   name: string;
   tagline: string;
+  /** The publication's own website, an `http` or `https` address the reader pages link
+   *  ("" = none). Never part of an email, so changing it re-makes nothing. */
+  website: string;
   /** Postal mailing address, optional; printed where the template puts `{{ .Publication.Address }}` ("" = none). */
   address: string;
   logo: PublicationLogo | null;
@@ -151,7 +155,7 @@ function storedConfirmation(c: ConfirmationEmailCopy): StoredConfirmationEmail {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   testRecipients: [],
-  publication: { name: "", tagline: "", address: "", logo: null },
+  publication: { name: "", tagline: "", website: "", address: "", logo: null },
   emailTemplate: "",
   confirmationEmail: storedConfirmation(DEFAULT_CONFIRMATION_EMAIL),
   notifications: { to: [] },
@@ -192,6 +196,8 @@ function coercePublication(raw: unknown): PublicationSettings {
   return {
     name: str(o.name).slice(0, MAX_NAME),
     tagline: str(o.tagline).slice(0, MAX_TAGLINE),
+    // Read back through the rule that saved it, so a row holding anything else links nothing.
+    website: parseWebsite(str(o.website)) ?? "",
     address: str(o.address).slice(0, MAX_ADDRESS),
     logo,
   };
@@ -498,6 +504,9 @@ export function applyPatch(current: AppSettings, patch: SettingsPatch): AppSetti
         "publication.tagline",
       );
     }
+    if (p.website !== undefined) {
+      next.publication.website = normalizeWebsite(p.website);
+    }
     if (p.address !== undefined) {
       next.publication.address = normalizeText(
         p.address,
@@ -638,6 +647,25 @@ function normalizeText(v: unknown, what: string, max: number, field: string): st
     throw new SettingsFieldError(field, `${what} must be text.`);
   }
   return v.trim().slice(0, max);
+}
+
+/** The website as stored: "" clears it, and anything but an `http` or `https` address is
+ *  refused, since it becomes a link on every public page (SPEC §9). */
+function normalizeWebsite(v: unknown): string {
+  if (typeof v !== "string") {
+    throw new SettingsFieldError("publication.website", "The website must be text.");
+  }
+  if (!v.trim()) {
+    return "";
+  }
+  const href = parseWebsite(v);
+  if (href === null) {
+    throw new SettingsFieldError(
+      "publication.website",
+      `The website must be a web address of ${MAX_WEBSITE} characters or fewer that starts with https:// or http://, such as https://example.com.`,
+    );
+  }
+  return href;
 }
 
 /** Trim, lowercase, validate, dedupe (order-preserving), and cap the list. */

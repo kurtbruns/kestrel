@@ -69,6 +69,8 @@ export interface ConfirmationEmailCopy {
 export interface PublicationView {
   name: string;
   tagline: string;
+  /** The publication's own website, which the reader pages link ("" when unset). */
+  website: string;
   address: string;
   logo_url: string;
 }
@@ -329,7 +331,7 @@ export interface SettingsResponse {
  */
 export interface SettingsPatchBody {
   test_recipients?: string[];
-  publication?: Partial<Pick<PublicationView, "name" | "tagline" | "address">>;
+  publication?: Partial<Pick<PublicationView, "name" | "tagline" | "website" | "address">>;
   email_template?: string;
   confirmation_email?: Partial<ConfirmationEmailCopy>;
   notifications?: Partial<NotificationPrefs>;

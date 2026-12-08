@@ -1,7 +1,8 @@
-// Settings' Publication identity section (SPEC §9): the name, tagline, and mailing address,
-// which commit through the save bar, and the logo, which saves the moment it changes.
+// Settings' Publication identity section (SPEC §9): the name, tagline, website, and mailing
+// address, which commit through the save bar, and the logo, which saves the moment it changes.
 
 import type { InUseView, LogoResponse } from "../../shared/settings";
+import { MAX_WEBSITE } from "../../shared/website";
 import { api } from "../api";
 import { $ } from "../ui/dom";
 import { type Html, html } from "../ui/html";
@@ -84,6 +85,11 @@ export function identitySection(page: SettingsPage): Html {
               <input id="setTagline" value="${state.tagline}" placeholder="A one-line description" maxlength="200" autocomplete="off">
               <p class="field-hint">A short line under the name on your public pages.</p>
             </div>
+            <div class="set-field">
+              <label for="setWebsite">Website</label>
+              <input id="setWebsite" inputmode="url" value="${state.website}" placeholder="https://example.com" maxlength="${String(MAX_WEBSITE)}" autocomplete="off" spellcheck="false">
+              <p class="field-hint">Optional. Your public pages link to it from their top corner, by its address. It isn’t part of your emails.</p>
+            </div>
             <div class="set-field set-addr-add" id="addrAdd"${addressOpen ? HIDDEN : null}>
               <button type="button" class="ghost" id="addrAddBtn" aria-describedby="addrAddHint">${icon("plus")}Add a mailing address</button>
               <p class="field-hint" id="addrAddHint">For promotional email, US law (CAN-SPAM) requires a postal address in the footer. A P.O. box works. ${addressDocsLink()}</p>
@@ -112,17 +118,20 @@ export function mountIdentity(
   const { state } = page;
   const nameEl = $<HTMLInputElement>("#setName", root);
   const taglineEl = $<HTMLInputElement>("#setTagline", root);
+  const websiteEl = $<HTMLInputElement>("#setWebsite", root);
   const addressEl = $<HTMLInputElement>("#setAddress", root);
 
   // --- live fields: the state follows every keystroke, and the page repaints what shows it.
   const onInput = () => {
     state.name = nameEl.value.trim();
     state.tagline = taglineEl.value.trim();
+    state.website = websiteEl.value.trim();
     state.address = addressEl.value.trim();
     page.changed();
   };
   nameEl.addEventListener("input", onInput);
   taglineEl.addEventListener("input", onInput);
+  websiteEl.addEventListener("input", onInput);
   addressEl.addEventListener("input", onInput);
 
   // --- the optional address: the Add row or the open field, and the field's warning,
@@ -324,6 +333,7 @@ export function mountIdentity(
     reset() {
       nameEl.value = state.name;
       taglineEl.value = state.tagline;
+      websiteEl.value = state.website;
       addressEl.value = state.address;
       addressOpen = Boolean(state.address);
       applyAddressUi();

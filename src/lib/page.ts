@@ -3,6 +3,7 @@
  *  reader lands on from an email (confirm, unsubscribe, not found), via `messagePage`.
  *  Automatic light/dark via prefers-color-scheme. */
 import { inlineStack, SANS_STACK, SERIF_STACK } from "../../shared/fonts";
+import { websiteHost } from "../../shared/website";
 import { describeHead, type PageDescription } from "./describe";
 import { escapeHtml, escapeHtmlAttr } from "./html";
 import { PAGE_SECURITY_HEADERS } from "./page_headers";
@@ -99,11 +100,14 @@ body { margin:0; font-family:var(--r-sans); background:var(--r-bg); color:var(--
 a { color:inherit; }
 img { max-width:100%; }
 
-/* Masthead: identity + a subscribe call to action, on the card surface with a
-   hairline bottom rule — light with dark text in light mode, and it inverts with
-   the reader tokens in dark mode. */
+/* Masthead: the identity, and in its far corner a Subscribe button, the publication's
+   website, or both (the button first), on the card surface with a hairline bottom rule —
+   light with dark text in light mode, and it inverts with the reader tokens in dark mode.
+   The identity and the button are one row that never breaks; the website sits after it and
+   takes a line of its own under it only when the two don't fit side by side. */
 .r-mast { background:var(--r-card); color:var(--r-ink); border-bottom:1px solid var(--r-line); }
-.r-mast-in { max-width:var(--r-measure); margin:0 auto; padding:24px; display:flex; align-items:center; gap:16px; }
+.r-mast-in { max-width:var(--r-measure); margin:0 auto; padding:24px; display:flex; flex-wrap:wrap; align-items:center; gap:12px 16px; }
+.r-mast-row { flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:16px; }
 .r-brand { display:flex; align-items:center; gap:14px; text-decoration:none; color:inherit; min-width:0; }
 .r-logo { width:64px; height:64px; border-radius:14px; background:color-mix(in srgb, currentColor 12%, transparent);
           flex:none; display:grid; place-items:center; overflow:hidden; }
@@ -115,6 +119,11 @@ img { max-width:100%; }
          text-decoration:none; border:1px solid color-mix(in srgb, currentColor 45%, transparent);
          padding:8px 14px; border-radius:999px; white-space:nowrap; }
 .r-sub:hover { background:color-mix(in srgb, currentColor 14%, transparent); }
+/* The website link: quiet text, never a pill, so it doesn't read as the page's call to
+   action. A host too long for a line of its own is cut short. */
+.r-site { flex:0 1 auto; min-width:0; max-width:100%; font-size:13.5px; color:var(--r-mut); text-decoration:none;
+          white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.r-site:hover { color:var(--r-ink); text-decoration:underline; }
 
 .r-body { max-width:var(--r-measure); margin:0 auto; padding:32px 24px 56px; }
 .r-ey { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--brand-ink);
@@ -161,8 +170,6 @@ a:focus-visible, .r-sub:focus-visible, .r-btn:focus-visible { outline:2px solid 
   a:focus-visible, .r-sub:focus-visible, .r-btn:focus-visible { outline-color:#60a5fa; }
 }
 @media (max-width:560px) {
-  .r-mast-in { flex-wrap:wrap; gap:12px; }
-  .r-cta { margin-left:0; }
   li.r-item { flex-wrap:wrap; gap:6px 18px; }
   li.r-item .r-d { width:100%; }
 }
@@ -206,6 +213,9 @@ export interface ReaderIdentity {
   name: string;
   tagline?: string;
   logoUrl?: string;
+  /** The publication's own website (SPEC §9), an `http` or `https` address the masthead
+   *  links; absent with none set. */
+  website?: string;
   /** The publication's time zone, whose day dates a post (SPEC §9); absent or null reads UTC. */
   timeZone?: string | null;
 }
@@ -252,19 +262,31 @@ function readerBannerStyle(banner?: ReaderBanner): string {
   return banner ? `<style>${READER_BANNER_STYLE}</style>` : "";
 }
 
-/** The shared reader shell: a brand masthead (identity, plus a "Subscribe here →"
- *  call to action when `subscribeUrl` is given) and a footer, wrapping page-specific
- *  `mainHtml`. Public and indexable unless `private`; every link points only at public
- *  pages (§11). */
+/** The website link the masthead carries in its far corner (SPEC §5): the address's host as
+ *  its text, so it names where it goes. "" with no website, or one that isn't an address. */
+function websiteLink(website: string | undefined): string {
+  const host = website ? websiteHost(website) : "";
+  return host
+    ? `<a class="r-site" href="${escapeHtmlAttr(website ?? "")}">${escapeHtml(host)}&nbsp;<span aria-hidden="true">&nearr;</span></a>`
+    : "";
+}
+
+/** The shared reader shell: a brand masthead and a footer, wrapping page-specific
+ *  `mainHtml`. The masthead's corner follows one rule (SPEC §5): a Subscribe button when
+ *  `subscribeUrl` is given, which is when the page has no form of its own to subscribe
+ *  with, and the publication's website when it has one; with both, the button comes first.
+ *  Public and indexable unless `private`; every link points only at public pages (§11), or
+ *  at the website the publisher named. */
 export function readerPage(opts: {
   identity: ReaderIdentity;
   /** Where the brand links. Null for a page with no way home, whose masthead is left out
-   *  when the brand and the call to action are both empty. */
+   *  when the brand, the button, and the website link are all empty. */
   homeUrl: string | null;
   title: string;
   mainHtml: string;
-  /** When set, the masthead shows the subscribe CTA linking here. Omitted on the
-   *  subscribe pages themselves, where the CTA would point at the current page. */
+  /** When set, the masthead shows the Subscribe button linking here. Omitted on a page that
+   *  carries the form itself, and on one a reader reaches by acting (subscribing,
+   *  confirming, unsubscribing), where it would pull them off what they came to do. */
   subscribeUrl?: string;
   /** Dev-only: the `/dashboard` URL for the local-developer shortcut. Passed solely
    *  on a dev-shaped instance (§11); omitted — and so hidden — in any deployed env. */
@@ -283,7 +305,7 @@ export function readerPage(opts: {
    *  Left out of a page reached from an email (`messagePage`), whose address may hold a token. */
   describe?: PageDescription;
 }): Response {
-  const { name, tagline, logoUrl } = opts.identity;
+  const { name, tagline, logoUrl, website } = opts.identity;
   const logo = logoUrl
     ? `<span class="r-logo"><img src="${escapeHtmlAttr(logoUrl)}" alt=""></span>`
     : "";
@@ -300,11 +322,13 @@ export function readerPage(opts: {
         : ""
       : `<a class="r-brand" href="${escapeHtmlAttr(opts.homeUrl)}"${label}>${logo || text ? `${logo}${text}` : "Archive"}</a>`;
   const cta = opts.subscribeUrl
-    ? `<span class="r-cta"><a class="r-sub" href="${escapeHtmlAttr(opts.subscribeUrl)}">Subscribe here &rarr;</a></span>`
+    ? `<span class="r-cta"><a class="r-sub" href="${escapeHtmlAttr(opts.subscribeUrl)}">Subscribe</a></span>`
     : "";
+  const site = websiteLink(website);
+  const row = brand || cta ? `<div class="r-mast-row">\n${brand}\n${cta}\n</div>` : "";
   const masthead =
-    brand || cta
-      ? `<header class="r-mast"><div class="r-mast-in">\n${brand}\n${cta}\n</div></header>\n`
+    row || site
+      ? `<header class="r-mast"><div class="r-mast-in">\n${row}\n${site}\n</div></header>\n`
       : "";
   const banner = opts.banner
     ? `<div class="r-banner" role="note"><div class="r-banner-in"><span class="r-banner-tag">${escapeHtml(opts.banner.tag)}</span><span class="r-banner-text">${escapeHtml(opts.banner.text)}</span></div></div>`

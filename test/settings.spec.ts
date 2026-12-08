@@ -15,6 +15,7 @@ import { SES_DEPLOY } from "./support/deploy";
 import {
   clearLogos,
   dueSend,
+  frozenSend,
   logoKeys,
   resetDatabase,
   sendingWorks,
@@ -41,6 +42,7 @@ async function getSettings() {
         publication: {
           name: string;
           tagline: string;
+          website: string;
           address: string;
           logo_url: string;
         };
@@ -234,6 +236,43 @@ describe("publication identity", () => {
     const { body } = await getSettings();
     expect(body.settings.publication.name).toBe("Field Notes");
     expect(body.settings.publication.tagline).toBe("Birding, weekly");
+  });
+
+  it("keeps a website as an http or https address, and clears it when saved blank (SPEC §9)", async () => {
+    const put = await putSettings({ publication: { website: "  https://getkestrel.dev  " } });
+    expect(put.status).toBe(200);
+    expect((await getSettings()).body.settings.publication.website).toBe("https://getkestrel.dev/");
+    // A save that names other fields leaves it be.
+    await putSettings({ publication: { tagline: "Birding, weekly" } });
+    expect((await getSettings()).body.settings.publication.website).toBe("https://getkestrel.dev/");
+    expect((await putSettings({ publication: { website: "" } })).status).toBe(200);
+    expect((await getSettings()).body.settings.publication.website).toBe("");
+  });
+
+  it("refuses a website that isn't an http or https address, naming the field (SPEC §9)", async () => {
+    await putSettings({ publication: { website: "https://getkestrel.dev" } });
+    for (const bad of [
+      "getkestrel.dev",
+      "javascript:alert(1)",
+      "mailto:me@example.com",
+      "https://user:secret@example.com",
+      7,
+    ]) {
+      const res = await putSettings({ publication: { website: bad } });
+      const body = (await res.json()) as { field: string };
+      expect([res.status, body.field], String(bad)).toEqual([400, "publication.website"]);
+    }
+    expect((await getSettings()).body.settings.publication.website).toBe("https://getkestrel.dev/");
+  });
+
+  it("saves a website without asking about scheduled sends, since no email carries it (SPEC §9)", async () => {
+    await frozenSend(Date.now() + 3_600_000);
+    const res = await putSettings({ publication: { website: "https://getkestrel.dev" } });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { remade: unknown[] }).remade).toEqual([]);
+    // The tagline, which the built-in template prints, does ask.
+    const tagline = await putSettings({ publication: { tagline: "Birding, weekly" } });
+    expect(((await tagline.json()) as { error: string }).error).toBe("remake_required");
   });
 
   it("themes the public archive index with the name + tagline (a blank name leaves it unnamed)", async () => {

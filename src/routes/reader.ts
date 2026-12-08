@@ -20,6 +20,7 @@ export async function readerIdentity(c: RequestContext, config: Config): Promise
   return {
     name: p.name,
     tagline: p.tagline,
+    website: p.website || undefined,
     logoUrl: publicationLogoUrl(config.mediaPublicBase, p.logo),
     timeZone,
   };
