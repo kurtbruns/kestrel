@@ -27,3 +27,14 @@ Change its subject, message, button label, and reassurance line under **Settings
 **If your posts are read on your own website, make your home page the subscribe form.** Your publication's home page lists your latest posts once you've sent one. To have it show the subscribe form alone, turn off **Show latest posts on the home page** under **Settings → Reader pages**. It takes effect at once. Only the home page changes: each public post keeps its address, and your archive still lists them. Turn it back on and the posts return.
 
 **Settings → Reader pages** shows every page a reader can land on, at desktop and phone widths, without walking through the steps. You can also limit how often anyone submits the form, which slows down abuse ([Rate-limit the subscribe form](../guides/rate-limit.md)).
+
+## Send readers to pages on your website
+
+After a reader subscribes, Kestrel shows a page telling them to check their inbox, and after they confirm, a page saying they're subscribed. To show pages on your website instead, open **Settings → Ways to subscribe → Where readers land**, paste a page's address under **After a reader subscribes**, **After a reader confirms**, or both, and choose **Save**. Leave a field empty to keep Kestrel's page.
+
+- Enter the whole address, starting with `https://`.
+- The page has to be on your website, not at your newsletter's own address. An address there is refused, since Kestrel's pages are already what readers get.
+- Kestrel adds nothing about the reader to the address, so your page can't greet them by email. Write the first page for everyone who gets it: "Check your inbox for a link to confirm."
+- Only a signup that went through and a confirmation that worked are sent on. A mistyped address or an expired link still gets Kestrel's page.
+
+Try it once yourself after saving: subscribe with an address of yours and follow the link.

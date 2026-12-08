@@ -291,6 +291,7 @@ export function settingsResponse(
         reassurance: "If this wasn't you, ignore this email.",
       },
       notifications: { to: [] },
+      subscribe: { after_subscribe_url: null, after_confirm_url: null },
       // A publication that can send: its time zone is set (SPEC §9), and the clock the specs'
       // browser keeps too (client/test/setup.ts), so times read as they do at home.
       time_zone: HOME_ZONE,

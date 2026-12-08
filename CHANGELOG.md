@@ -13,6 +13,7 @@ To move a running instance from one version to another, follow [Upgrade to a new
 ### Added
 
 - A publication can name its own website: **Settings → Publication identity → Website** (`publication.website` in the API). The reader pages then link it from the far corner of their masthead, by its host, a post's own page excepted, so a newsletter on a subdomain has a way back to the main site. Only an `http` or `https` address is kept, and it is no part of any email (SPEC §5, §9).
+- You can send readers to pages on your website after they subscribe and after they confirm, in place of Kestrel's "check your inbox" and "you're subscribed" pages: **Settings → Ways to subscribe → Where readers land**, or ask Claude to set them. Nothing about the reader is added to the address, and an empty field keeps Kestrel's page (SPEC §7).
 
 - **Settings → Reader pages** has a switch, **Show latest posts on the home page** (`home.show_posts` in the API, which Claude can set too), on until you turn it off. Off, the home page is the subscribe form alone, for a publication whose posts are read on its own website, and says what the subscribe page says while signups aren't open or are paused. Only the home page changes: every post keeps its address and the archive still lists them (SPEC §5, §9).
 

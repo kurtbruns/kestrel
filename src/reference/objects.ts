@@ -886,7 +886,7 @@ const SETTINGS_FIELDS: ReferenceField[] = [
     name: "settings",
     type: "object",
     description:
-      "The runtime preferences: `test_recipients`, `publication` (`name`, `tagline`, `website`, `address`, `logo_url`), `email_template`, `confirmation_email` and its `confirmation_email_default`, `notifications.to`, the list of addresses notifications go to (empty for none), and `home.show_posts`, whether the home page lists the latest posts or is the subscribe form alone. Never a secret.",
+      "The runtime preferences: `test_recipients`, `publication` (`name`, `tagline`, `website`, `address`, `logo_url`), `email_template`, `confirmation_email` and its `confirmation_email_default`, `notifications.to`, the list of addresses notifications go to (empty for none), and `home.show_posts`, whether the home page lists the latest posts or is the subscribe form alone; and `subscribe` (`after_subscribe_url`, `after_confirm_url`), the publisher's own pages a reader's browser is sent to once their signup is accepted and once they are confirmed, each null while Kestrel's own page is kept. Never a secret.",
   },
   {
     name: "settings.time_zone",

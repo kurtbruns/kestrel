@@ -38,7 +38,14 @@ import {
   isAskingBrowser,
   requestSubscription,
 } from "../services/subscriptions";
-import { archiveHomeUrl, devDashboardUrl, readerIdentity, readerMessage } from "./reader";
+import {
+  archiveHomeUrl,
+  devDashboardUrl,
+  landingForward,
+  readerIdentity,
+  readerMessage,
+  readerSetup,
+} from "./reader";
 
 function wantsHtml(c: RequestContext): boolean {
   const ct = c.req.headers.get("content-type") ?? "";
@@ -266,8 +273,14 @@ export async function subscribe(c: RequestContext): Promise<Response> {
     const body: PublicSubscribeResponse = { status: "check_inbox" };
     return withConfirmCookie(json(body), cookie);
   }
+  // The publisher's own page in place of "Check your inbox", when they set one (SPEC §7): the
+  // same forwarding page for every address, to the address as saved, carrying the cookie as
+  // the page would. Only this branch forwards: a request that asked for JSON got JSON above.
+  const { identity, landing } = await readerSetup(c);
   return withConfirmCookie(
-    subscribeCheckInboxPage(c, await readerIdentity(c, c.config), email),
+    landing.afterSubscribe
+      ? landingForward(landing.afterSubscribe)
+      : subscribeCheckInboxPage(c, identity, email),
     cookie,
   );
 }
@@ -282,23 +295,41 @@ export async function confirmLanding(c: RequestContext): Promise<Response> {
   const token = c.url.searchParams.get("token") ?? "";
   const state = await confirmLinkState(c.env.DB, token);
   if (state.kind !== "ready") {
-    return confirmStatePage(c, state, token);
+    return confirmAnswer(c, state, token);
   }
   const browserValue = readConfirmBrowserCookie(c.req);
   if (browserValue && (await isAskingBrowser(state.subscriber, browserValue))) {
     const ip = c.req.headers.get("cf-connecting-ip");
     const after = await confirmSubscription(c.env.DB, token, ip, "link");
-    return withConfirmCookie(await confirmStatePage(c, after, token), CLEAR_CONFIRM_BROWSER_COOKIE);
+    return withConfirmCookie(await confirmAnswer(c, after, token), CLEAR_CONFIRM_BROWSER_COOKIE);
   }
   log.info("subscribe.confirm_page", { reason: browserValue ? "mismatch" : "no_cookie" });
-  return confirmStatePage(c, state, token);
+  return confirmAnswer(c, state, token);
 }
 
 /** The Confirm button's POST: the owner's deliberate press records consent. */
 export async function confirm(c: RequestContext): Promise<Response> {
   const token = await readToken(c);
   const ip = c.req.headers.get("cf-connecting-ip");
-  return confirmStatePage(c, await confirmSubscription(c.env.DB, token, ip, "button"), token);
+  return confirmAnswer(c, await confirmSubscription(c.env.DB, token, ip, "button"), token);
+}
+
+/**
+ * What a reader gets for a confirm link's state (SPEC §7). Confirmed, and with the publisher's
+ * own page set, they are sent there in place of "You're subscribed", whichever way they
+ * confirmed and whether just now or on an earlier visit. Every other state keeps its page,
+ * since each says something the publisher's page can't know.
+ */
+async function confirmAnswer(
+  c: RequestContext,
+  state: ConfirmLinkState,
+  token: string,
+): Promise<Response> {
+  const setup = await readerSetup(c);
+  if (state.kind === "confirmed" && setup.landing.afterConfirm) {
+    return landingForward(setup.landing.afterConfirm);
+  }
+  return confirmStatePage(c, state, token, setup.identity);
 }
 
 /** A confirm page's state: a link's state, or a preview's sample of one. */
@@ -311,12 +342,13 @@ export async function confirmStatePage(
   c: RequestContext,
   state: ConfirmPageState,
   token: string,
+  known?: ReaderIdentity,
 ): Promise<Response> {
+  const identity = known ?? (await readerIdentity(c, c.config));
   switch (state.kind) {
     case "ready": {
       // The masthead names whose list the reader is joining, so a link that opens from an
       // email can't read as anyone's; the heading says only what is left to do.
-      const identity = await readerIdentity(c, c.config);
       return readerMessage(
         c,
         {
@@ -334,31 +366,43 @@ export async function confirmStatePage(
       );
     }
     case "confirmed":
-      return readerMessage(c, {
-        title: "Subscribed",
-        headline: "You’re subscribed",
-        ledeHtml: `Thanks for confirming <strong>${escapeHtml(state.subscriber.email)}</strong>. The next post will land in your inbox.`,
-        afterHtml: archiveLink(archiveHomeUrl(c.config), "Browse the archive"),
-      });
+      return readerMessage(
+        c,
+        {
+          title: "Subscribed",
+          headline: "You’re subscribed",
+          ledeHtml: `Thanks for confirming <strong>${escapeHtml(state.subscriber.email)}</strong>. The next post will land in your inbox.`,
+          afterHtml: archiveLink(archiveHomeUrl(c.config), "Browse the archive"),
+        },
+        identity,
+      );
     case "expired":
       // A fresh link goes through the ordinary subscribe path, cooldown and all.
-      return readerMessage(c, {
-        title: "Link expired",
-        headline: "This link has expired",
-        ledeHtml: `Confirmation links only work for a limited time. We can send a new one to <strong>${escapeHtml(state.subscriber.email)}</strong>.`,
-        afterHtml:
-          `<form class="r-form" method="post" action="/subscribe">` +
-          `<input type="hidden" name="email" value="${escapeHtmlAttr(state.subscriber.email)}">` +
-          `<button class="r-btn" type="submit">Send a new link</button></form>`,
-        status: 410,
-      });
+      return readerMessage(
+        c,
+        {
+          title: "Link expired",
+          headline: "This link has expired",
+          ledeHtml: `Confirmation links only work for a limited time. We can send a new one to <strong>${escapeHtml(state.subscriber.email)}</strong>.`,
+          afterHtml:
+            `<form class="r-form" method="post" action="/subscribe">` +
+            `<input type="hidden" name="email" value="${escapeHtmlAttr(state.subscriber.email)}">` +
+            `<button class="r-btn" type="submit">Send a new link</button></form>`,
+          status: 410,
+        },
+        identity,
+      );
     case "invalid":
-      return readerMessage(c, {
-        title: "Invalid link",
-        headline: "This link is invalid",
-        ledeHtml: `<a href="/subscribe">Subscribe again</a> to get a new one.`,
-        status: 400,
-      });
+      return readerMessage(
+        c,
+        {
+          title: "Invalid link",
+          headline: "This link is invalid",
+          ledeHtml: `<a href="/subscribe">Subscribe again</a> to get a new one.`,
+          status: 400,
+        },
+        identity,
+      );
   }
 }
 

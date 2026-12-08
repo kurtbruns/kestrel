@@ -51,6 +51,7 @@ import {
   DEFAULT_CONFIRMATION_EMAIL,
   getSettings,
   newLogoKey,
+  onOwnOrigin,
   publicationLogoUrl,
   resolveConfirmationEmail,
   SettingsFieldError,
@@ -65,6 +66,7 @@ import {
   optObject,
   optString,
   optStringList,
+  optStringOrNull,
   readForm,
   readJsonObject,
 } from "../lib/body";
@@ -160,6 +162,10 @@ function settingsView(settings: AppSettings, cfg: Config): SettingsView {
     confirmation_email_default: DEFAULT_CONFIRMATION_EMAIL,
     notifications: settings.notifications,
     home: { show_posts: settings.home.showPosts },
+    subscribe: {
+      after_subscribe_url: settings.subscribe.afterSubscribeUrl,
+      after_confirm_url: settings.subscribe.afterConfirmUrl,
+    },
     time_zone: settings.timeZone,
     time_zone_label: settings.timeZone === null ? null : timeZoneLabel(settings.timeZone),
   };
@@ -316,7 +322,7 @@ export async function update(c: RequestContext): Promise<Response> {
   // stays outside the catch: a database failure is a 500, never reported as a bad request.
   const current = await getSettings(c.env.DB);
   try {
-    applyPatch(current, patch);
+    refuseOwnOrigin(applyPatch(current, patch), patch, c.config);
   } catch (e) {
     if (e instanceof SettingsFieldError) {
       throw fieldError(e.field, e.message);
@@ -342,6 +348,29 @@ export async function update(c: RequestContext): Promise<Response> {
     time_zone_readings: await timeZoneReadings(c, current.timeZone, settings.timeZone),
   };
   return json(saved);
+}
+
+/**
+ * Refuse a landing address this save sets on the app's own origin (SPEC §7). The two
+ * addresses send readers to the publisher's own site, and Kestrel's pages are already what an
+ * empty field keeps. On this origin an address could be a confirm link, which would send a
+ * confirmed reader round and round; the subscribe page, which hands them back the step they
+ * just finished; or the editor, where no public page may send a reader (SPEC §11). One rule
+ * covers all three without a list of paths that would have to follow the router.
+ */
+function refuseOwnOrigin(next: AppSettings, patch: SettingsPatch, cfg: Config): void {
+  const fields = [
+    ["after_subscribe_url", next.subscribe.afterSubscribeUrl],
+    ["after_confirm_url", next.subscribe.afterConfirmUrl],
+  ] as const;
+  for (const [key, value] of fields) {
+    if (patch.subscribe?.[key] != null && onOwnOrigin(value, cfg)) {
+      throw new SettingsFieldError(
+        `subscribe.${key}`,
+        "This is your newsletter’s own address, where readers already get Kestrel’s page. Enter a page on your website, or leave this empty.",
+      );
+    }
+  }
 }
 
 /**
@@ -492,6 +521,17 @@ function readPatch(o: JsonObject): SettingsPatch {
   if (hBody !== undefined) {
     const showPosts = optBoolean(hBody, "show_posts", "home");
     patch.home = showPosts === undefined ? {} : { show_posts: showPosts };
+  }
+  const sBody = optObject(o, "subscribe");
+  if (sBody !== undefined) {
+    const sub: NonNullable<SettingsPatch["subscribe"]> = {};
+    for (const k of ["after_subscribe_url", "after_confirm_url"] as const) {
+      const v = optStringOrNull(sBody, k, "subscribe");
+      if (v !== undefined) {
+        sub[k] = v;
+      }
+    }
+    patch.subscribe = sub;
   }
   const nBody = optObject(o, "notifications");
   if (nBody !== undefined) {

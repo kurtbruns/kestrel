@@ -1,14 +1,19 @@
 // Settings' Ways to subscribe section: the public subscribe page's address and a form to
 // paste into the publisher's own site. Both post to the public /subscribe and start the
-// double opt-in, never an auto-confirm (I1).
+// double opt-in, never an auto-confirm (I1). At the card's foot, where readers land: the
+// publisher's own pages in place of Kestrel's after subscribing and after confirming.
 
 import { inlineStack, SANS_STACK, SERIF_STACK } from "../../shared/fonts";
+import type { SettingsSavedResponse, SubscribeSettings } from "../../shared/settings";
+import { parseWebAddress, webAddress } from "../../shared/web_address";
+import { ApiError, api } from "../api";
 import { connectProviderLink } from "../deployment";
 import { copyButton, copyFace, wireCopy } from "../ui/copy";
 import { $, $$ } from "../ui/dom";
 import { escapeHtml, type Html, html, setHtml } from "../ui/html";
 import { type IconName, icon } from "../ui/icons";
-import { chip, type SectionHandle, type SettingsPage, secHead } from "./page";
+import { busy, fieldError, toast } from "../ui/widgets";
+import { chip, message, type SectionHandle, type SettingsPage, secHead } from "./page";
 
 type EmbedMode = "plain" | "styled";
 
@@ -121,8 +126,158 @@ export function subscribeSection(page: SettingsPage): Html {
             <button type="button" class="wtog-btn" data-embed="plain" aria-pressed="false">Plain</button>
           </span>`,
       )}
+      ${landingRow()}
       </div>
     </section>`;
+}
+
+/** The two steps a reader can be sent on from, each with the Kestrel page it replaces. */
+const LANDINGS = [
+  {
+    key: "after_subscribe_url",
+    input: "landSubscribe",
+    label: "After a reader subscribes",
+    example: "https://example.com/check-your-inbox",
+    page: "Check your inbox",
+  },
+  {
+    key: "after_confirm_url",
+    input: "landConfirm",
+    label: "After a reader confirms",
+    example: "https://example.com/welcome",
+    page: "You’re subscribed",
+  },
+] as const satisfies readonly { key: keyof SubscribeSettings; [k: string]: string }[];
+
+/** Where readers land (SPEC §7): a row at the card's foot that opens on the two addresses.
+ *  Closed, its right end says what opening it offers, or where readers go once set. */
+function landingRow(): Html {
+  return html`<div class="set-land">
+        <button type="button" class="set-land-head" id="landToggle" aria-expanded="false" aria-controls="landPanel"><span class="set-land-chev" aria-hidden="true"></span><span>Where readers land</span><span class="set-land-now" id="landNow"></span></button>
+        <div class="set-land-panel" id="landPanel" hidden>
+          <p class="set-way-line">Send readers to pages on your website after they sign up. This applies to every signup, from the page or an embedded form.</p>
+          ${LANDINGS.map(
+            (l) =>
+              html`<div class="set-field"><label for="${l.input}">${l.label}</label><input id="${l.input}" type="url" inputmode="url" placeholder="${l.example}" maxlength="300" autocomplete="off" spellcheck="false" aria-describedby="${l.input}Hint"><p class="field-hint" id="${l.input}Hint"></p></div>`,
+          )}
+          <p class="set-way-line" id="landFoot"></p>
+          <div class="field-error" id="landError" role="alert" hidden><span class="field-error-ico" aria-hidden="true">!</span><span></span></div>
+          <div><button type="button" class="primary" id="landSave" disabled>Save</button></div>
+        </div>
+      </div>`;
+}
+
+/** The sites the saved addresses are on, as the closed row names them: "example.com", or
+ *  both when the two steps go to different sites; "" with neither set. */
+export function landingSites(saved: SubscribeSettings): string {
+  const hosts = LANDINGS.flatMap((l) => {
+    const host = webAddress(saved[l.key])?.host;
+    return host ? [host] : [];
+  });
+  return [...new Set(hosts)].join(" and ");
+}
+
+/** The landing row: its disclosure, the two fields against what is saved, and a Save of its
+ *  own, since the addresses change where readers go the moment they are saved. */
+function mountLanding(root: HTMLElement, page: SettingsPage): () => boolean {
+  const toggle = $<HTMLButtonElement>("#landToggle", root);
+  const panel = $("#landPanel", root);
+  const save = $<HTMLButtonElement>("#landSave", root);
+  const errorEl = $("#landError", root);
+  const inputs = LANDINGS.map((l) => ({ ...l, el: $<HTMLInputElement>(`#${l.input}`, root) }));
+  let saved: SubscribeSettings = { ...page.data.settings.subscribe };
+  const typed = (): SubscribeSettings => {
+    const now: SubscribeSettings = { after_subscribe_url: null, after_confirm_url: null };
+    for (const l of inputs) {
+      now[l.key] = l.el.value.trim() || null;
+    }
+    return now;
+  };
+  const changed = () => {
+    const now = typed();
+    return LANDINGS.some((l) => now[l.key] !== saved[l.key]);
+  };
+  const setOpen = (open: boolean) => {
+    toggle.setAttribute("aria-expanded", String(open));
+    panel.hidden = !open;
+  };
+  const paint = () => {
+    const sites = landingSites(saved);
+    $("#landNow", root).textContent = sites
+      ? `${sites} after signing up`
+      : "Make sign-up part of your website";
+    const now = typed();
+    for (const l of inputs) {
+      $(`#${l.input}Hint`, root).textContent = now[l.key]
+        ? `In place of Kestrel’s “${l.page}” page.`
+        : `Empty, so readers see Kestrel’s “${l.page}” page.`;
+    }
+    const any = LANDINGS.some((l) => now[l.key]);
+    $("#landFoot", root).textContent =
+      `${any ? "Leave one empty to keep Kestrel’s page for that step." : "Fill in either one, or both."} Kestrel redirects a reader only when the step succeeds, and adds nothing about them to the address.`;
+    save.disabled = !changed();
+  };
+  const fill = () => {
+    for (const l of inputs) {
+      l.el.value = saved[l.key] ?? "";
+    }
+  };
+  const fail = (text: string) => {
+    $("span:last-child", errorEl).textContent = text;
+    errorEl.hidden = false;
+  };
+
+  toggle.onclick = () => setOpen(toggle.getAttribute("aria-expanded") !== "true");
+  for (const l of inputs) {
+    l.el.addEventListener("input", () => {
+      errorEl.hidden = true;
+      paint();
+    });
+  }
+  save.onclick = () => {
+    errorEl.hidden = true;
+    const now = typed();
+    // The server's own rule, said under the field before anything is sent.
+    for (const l of inputs) {
+      const value = now[l.key];
+      const parsed = value === null ? null : parseWebAddress(value);
+      if (parsed && "problem" in parsed) {
+        fieldError(l.el, parsed.problem);
+        l.el.focus();
+        return;
+      }
+    }
+    void busy(save, "Saving…", async () => {
+      try {
+        const r = await api<SettingsSavedResponse>("/api/settings", {
+          method: "PUT",
+          json: { subscribe: now },
+        });
+        saved = { ...r.settings.subscribe };
+        // The addresses as stored, so the fields match what a reload would show.
+        fill();
+        page.applySaved(r.settings);
+        toast(landingSites(saved) ? "Saved. Readers now land on your website." : "Saved");
+      } catch (err) {
+        const at =
+          err instanceof ApiError
+            ? inputs.find((l) => err.field === `subscribe.${l.key}`)
+            : undefined;
+        if (at) {
+          fieldError(at.el, message(err));
+          at.el.focus();
+        } else {
+          fail(message(err));
+        }
+      }
+    }).then(paint);
+  };
+
+  fill();
+  // Open once an address is saved, so what readers are sent to is never a click away.
+  setOpen(landingSites(saved) !== "");
+  paint();
+  return changed;
 }
 
 /** The embed's one act, copying the snippet, as a Secondary button rather than the quiet
@@ -163,10 +318,13 @@ export function mountSubscribe(root: HTMLElement, page: SettingsPage): SectionHa
   }
   wireCopy($(".set-sec-subscribe", root));
   rebuild();
+  const landingUnsaved = mountLanding(root, page);
   // The page repaints every section on any change, but the section shows only the name:
   // rebuilt for anything else, its Copy would lose a check it had just shown.
   let shownName = name();
   return {
+    // The landing row saves with a button of its own, so a leave still asks about it.
+    unsaved: landingUnsaved,
     repaint() {
       if (name() !== shownName) {
         shownName = name();

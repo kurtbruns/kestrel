@@ -4,7 +4,7 @@
  *  Automatic light/dark via prefers-color-scheme. */
 import { inlineStack, SANS_STACK, SERIF_STACK } from "../../shared/fonts";
 import type { SignupsState } from "../../shared/provider";
-import { websiteHost } from "../../shared/website";
+import { websiteHost } from "../../shared/web_address";
 import { describeHead, type PageDescription } from "./describe";
 import { escapeHtml, escapeHtmlAttr } from "./html";
 import { PAGE_SECURITY_HEADERS } from "./page_headers";
@@ -609,3 +609,50 @@ export function archiveIndexPage(opts: {
 // the admin SPA from JSON the authed `/api/docs` and `/api/reference` routes return
 // (see src/docs/, src/reference/, and client/main.ts) — long-form prose is
 // styled by the SPA's own `.doc` block, so there is no server-rendered docs page.
+
+/**
+ * The page that forwards a reader to the publisher's own page after they subscribe or confirm
+ * (SPEC §7). A page and not a redirect because a browser holds a redirect that follows a form
+ * post to the posting page's `form-action`, at every hop, so a redirect would need each reader
+ * page to name the publisher's site and would still stop at a site that forwards once more. A
+ * page that forwards is an ordinary navigation, which no reader page's policy has to allow.
+ *
+ * It is the reader surface's background and nothing else, so no masthead flashes on the way
+ * through. The one line it holds, a link to the same address, fades in after a moment: unseen
+ * when the browser forwards, there for a browser that doesn't. It names the site and nothing
+ * about the reader, and tells the browser to send no referrer, since the address being left
+ * may hold a confirmation token.
+ */
+export function forwardingPage(address: string, host: string): Response {
+  const href = escapeHtmlAttr(address);
+  const doc = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="refresh" content="0;url=${href}">
+<title>Continuing to ${escapeHtml(host)}</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin:0; padding:48px 24px; font:16px/1.6 ${SANS_STACK}; text-align:center;
+       background:${READER_BG_LIGHT}; color:#6b6a63; }
+a { color:inherit; }
+p { margin:0; opacity:0; animation:show 0s linear 1.5s forwards; }
+@keyframes show { to { opacity:1; } }
+@media (prefers-color-scheme: dark) { body { background:${READER_BG_DARK}; color:#a5a199; } }
+</style>
+</head>
+<body>
+<p><a href="${href}" rel="noreferrer">Continue to ${escapeHtml(host)}</a></p>
+</body>
+</html>`;
+  return new Response(doc, {
+    headers: {
+      ...PAGE_SECURITY_HEADERS,
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "x-robots-tag": "noindex",
+    },
+  });
+}

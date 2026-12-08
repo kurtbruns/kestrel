@@ -15,7 +15,8 @@ import {
   type ReaderPageState,
   readerPagePath,
 } from "../../shared/reader_pages";
-import type { DeploymentView } from "../../shared/settings";
+import type { DeploymentView, SubscribeSettings } from "../../shared/settings";
+import { webAddress } from "../../shared/web_address";
 import { apiText, describeError } from "../api";
 import { onAbort } from "../lifecycle";
 import { $, $$ } from "../ui/dom";
@@ -79,6 +80,26 @@ const HOME_POSTS_OFF = "The home page is the subscribe form alone.";
 const HOME_POSTS_SCOPE =
   "Only the home page changes. Each public post keeps its address, and the archive still lists them.";
 
+/** The two pages a publisher's own page can take the place of (SPEC §7), each with the
+ *  setting that says where readers go instead. */
+const LANDING_OF: Record<string, keyof SubscribeSettings> = {
+  "subscribe/check-inbox": "after_subscribe_url",
+  "confirm/confirmed": "after_confirm_url",
+};
+
+/** Where readers are sent in place of a page, as a person reads an address: without its
+ *  scheme or a bare trailing slash. Null for a page readers get, which is every page until
+ *  an address is saved for it. */
+export function landingInstead(
+  j: ReaderJourney,
+  s: ReaderPageState,
+  landing: SubscribeSettings | null,
+): string | null {
+  const key = LANDING_OF[`${j.id}/${s.id}`];
+  const at = key && landing ? webAddress(landing[key]) : null;
+  return at ? at.href.replace(/^https?:\/\//, "").replace(/\/$/, "") : null;
+}
+
 /** The line for one page of the list. The two home page rows say what the switch made of
  *  them, so the note never describes posts the framed page doesn't show. */
 function stateNote(j: ReaderJourney, s: ReaderPageState, showPosts = true): string {
@@ -107,7 +128,12 @@ const PEER_DOT = html`<span class="set-rp-dot"></span>`;
 /** One row of the outline: a step's number, a peer's dot, or an off-path page's branch,
  *  with how a reader comes to the page as its tooltip. */
 function outlineRow(j: ReaderJourney, s: ReaderPageState, mark: Html | string): Html {
-  return html`<li><button type="button" class="set-rp-item${s.offPath ? " off" : ""}" data-journey="${j.id}" data-state="${s.id}" aria-current="false" title="${stateNote(j, s)}"><span class="set-rp-mark" aria-hidden="true">${mark}</span>${s.label}</button></li>`;
+  // A page a publisher's own page can replace carries where readers go instead, shown once
+  // an address is saved for it.
+  const there = LANDING_OF[`${j.id}/${s.id}`]
+    ? html`<span class="set-rp-there" hidden></span>`
+    : null;
+  return html`<li><button type="button" class="set-rp-item${s.offPath ? " off" : ""}" data-journey="${j.id}" data-state="${s.id}" aria-current="false" title="${stateNote(j, s)}"><span class="set-rp-mark" aria-hidden="true">${mark}</span><span class="set-rp-label">${s.label}</span>${there}</button></li>`;
 }
 
 /** The outline: each journey a heading over its main-path pages, then the ones off it.
@@ -140,7 +166,7 @@ function picker(): Html {
     let step = 0;
     return html`<optgroup label="${j.label}">${states.map((s) => {
       const n = j.flow === "steps" && !s.offPath ? `${++step}. ` : "";
-      return html`<option value="${j.id}/${s.id}">${n}${s.label}</option>`;
+      return html`<option value="${j.id}/${s.id}" data-label="${n}${s.label}">${n}${s.label}</option>`;
     })}</optgroup>`;
   })}</select>`;
 }
@@ -199,13 +225,15 @@ export interface HomePostsChoice {
 }
 
 /** The section's controls, once its markup is in the document. `refresh` re-reads the
- *  page shown, for after any save, since one may have changed the identity it wears. */
+ *  page shown, for after any save, since one may have changed the identity it wears, and
+ *  `setLanding` gives it where readers are sent in place of Kestrel's pages (SPEC §7), at
+ *  mount and after a save of those addresses, marking the pages they replace. */
 export function mountReaderPages(
   root: HTMLElement,
   deployment: DeploymentView,
   signal: AbortSignal,
   home: HomePostsChoice,
-): { refresh(): void } {
+): { refresh(): void; setLanding(next: SubscribeSettings): void } {
   const nav = $(".set-rp-nav", root);
   const select = $<HTMLSelectElement>("#rpSelect", root);
   const widthEl = $("#rpWidth", root);
@@ -217,10 +245,42 @@ export function mountReaderPages(
   let state: ReaderPageState = journey.states[0];
   let width: PreviewWidth = "desktop";
   let showPosts = home.showPosts;
+  // Where readers are sent in place of two of these pages; none until `setLanding` says.
+  let landing: SubscribeSettings | null = null;
   // Only the latest read paints: a slow one answered after a later click is dropped.
   let seq = 0;
   let watch: ResizeObserver | null = null;
   onAbort(signal, () => watch?.disconnect());
+
+  /** A page's line, and where readers go instead while one of the publisher's own pages
+   *  takes its place. */
+  const noteFor = (j: ReaderJourney, s: ReaderPageState) => {
+    const instead = landingInstead(j, s, landing);
+    return instead
+      ? `${stateNote(j, s, showPosts)} Readers don’t see this page now: they’re sent to ${instead}, set under Ways to subscribe.`
+      : stateNote(j, s, showPosts);
+  };
+
+  const paintLanding = () => {
+    for (const j of READER_JOURNEYS) {
+      for (const s of j.states as readonly ReaderPageState[]) {
+        if (!LANDING_OF[`${j.id}/${s.id}`]) {
+          continue;
+        }
+        const replaced = landingInstead(j, s, landing) !== null;
+        const row = $<HTMLButtonElement>(
+          `.set-rp-item[data-journey="${j.id}"][data-state="${s.id}"]`,
+          nav,
+        );
+        const there = $(".set-rp-there", row);
+        there.hidden = !replaced;
+        there.textContent = replaced ? "your website" : "";
+        row.title = noteFor(j, s);
+        const option = $<HTMLOptionElement>(`option[value="${j.id}/${s.id}"]`, select);
+        option.textContent = `${option.dataset.label}${replaced ? " (your website)" : ""}`;
+      }
+    }
+  };
 
   const paintChoice = () => {
     for (const b of $$<HTMLButtonElement>(".set-rp-item", nav)) {
@@ -233,7 +293,7 @@ export function mountReaderPages(
     select.value = `${journey.id}/${state.id}`;
     $("#rpJourney", root).textContent = journey.label;
     $("#rpState", root).textContent = state.label;
-    $("#rpNote", root).textContent = stateNote(journey, state, showPosts);
+    $("#rpNote", root).textContent = noteFor(journey, state);
     $("#rpAt", root).textContent = readerPageAddress(state.at, deployment);
   };
 
@@ -361,7 +421,15 @@ export function mountReaderPages(
     void load();
   });
 
+  paintLanding();
   paintChoice();
   void load();
-  return { refresh: () => void load() };
+  return {
+    refresh: () => void load(),
+    setLanding(next) {
+      landing = next;
+      paintLanding();
+      paintChoice();
+    },
+  };
 }

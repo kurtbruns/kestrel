@@ -25,7 +25,12 @@ import {
   type SettingsPatchBody,
 } from "../../shared/settings";
 import { resolveTimeZone, timeZoneNameRefusal } from "../../shared/time_zone";
-import { MAX_WEBSITE, parseWebsite } from "../../shared/website";
+import {
+  MAX_WEB_ADDRESS,
+  parseWebAddress,
+  parseWebsite,
+  webAddress,
+} from "../../shared/web_address";
 import { HttpError } from "../lib/errors";
 import { log } from "../lib/log";
 
@@ -84,6 +89,16 @@ export interface HomeSettings {
   showPosts: boolean;
 }
 
+/**
+ * Where a reader is sent in place of Kestrel's own page (SPEC §7): after their signup is
+ * accepted and after they confirm, each a web address as `parseWebAddress` spells it, or null
+ * to keep Kestrel's page for that step.
+ */
+export interface StoredSubscribe {
+  afterSubscribeUrl: string | null;
+  afterConfirmUrl: string | null;
+}
+
 /** Editable, non-secret preferences. Extend here (not the schema) to add one. */
 export interface AppSettings {
   /** Default recipients pre-filled into the Send-test flow. */
@@ -107,6 +122,8 @@ export interface AppSettings {
   notifications: NotificationPrefs;
   /** What the home page shows (SPEC §5). */
   home: HomeSettings;
+  /** The publisher's own pages a reader lands on after subscribing and after confirming. */
+  subscribe: StoredSubscribe;
   /**
    * The publication's time zone (SPEC §9): an IANA name as the runtime resolves it, or null
    * until someone sets it. Required before anything is scheduled or sent, and never set
@@ -168,6 +185,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   confirmationEmail: storedConfirmation(DEFAULT_CONFIRMATION_EMAIL),
   notifications: { to: [] },
   home: { showPosts: true },
+  subscribe: { afterSubscribeUrl: null, afterConfirmUrl: null },
   timeZone: null,
 };
 
@@ -253,6 +271,7 @@ function coerce(raw: unknown): AppSettings {
         : storedConfirmation(DEFAULT_CONFIRMATION_EMAIL),
     notifications: coerceNotifications(o.notifications),
     home: coerceHome(o.home),
+    subscribe: coerceSubscribe(o.subscribe),
     // A name the runtime no longer knows reads as unset, which refuses sending loudly rather
     // than dating and scheduling by a zone that can't be read.
     timeZone: typeof o.timeZone === "string" ? resolveTimeZone(o.timeZone) : null,
@@ -264,6 +283,14 @@ function coerce(raw: unknown): AppSettings {
 function coerceHome(raw: unknown): HomeSettings {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   return { showPosts: o.showPosts !== false };
+}
+
+/** Coerce a stored subscribe blob. A value the rule no longer takes reads as none, so a
+ *  reader is never sent to an address that isn't one. */
+function coerceSubscribe(raw: unknown): StoredSubscribe {
+  const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const url = (v: unknown) => webAddress(typeof v === "string" ? v : null)?.href ?? null;
+  return { afterSubscribeUrl: url(o.afterSubscribeUrl), afterConfirmUrl: url(o.afterConfirmUrl) };
 }
 
 /** Coerce a stored notifications blob to its list of addresses. A single address, as a row
@@ -499,6 +526,7 @@ export function applyPatch(current: AppSettings, patch: SettingsPatch): AppSetti
     confirmationEmail: { ...current.confirmationEmail },
     notifications: { to: [...current.notifications.to] },
     home: { ...current.home },
+    subscribe: { ...current.subscribe },
   };
 
   if (patch.test_recipients !== undefined) {
@@ -595,10 +623,41 @@ export function applyPatch(current: AppSettings, patch: SettingsPatch): AppSetti
     }
     next.home.showPosts = patch.home.show_posts;
   }
+  if (patch.subscribe !== undefined) {
+    const s = patch.subscribe;
+    if (s.after_subscribe_url !== undefined) {
+      next.subscribe.afterSubscribeUrl = normalizeLanding(
+        s.after_subscribe_url,
+        "subscribe.after_subscribe_url",
+      );
+    }
+    if (s.after_confirm_url !== undefined) {
+      next.subscribe.afterConfirmUrl = normalizeLanding(
+        s.after_confirm_url,
+        "subscribe.after_confirm_url",
+      );
+    }
+  }
   if (patch.time_zone !== undefined) {
     next.timeZone = normalizeTimeZone(patch.time_zone);
   }
   return next;
+}
+
+/** An address a reader is sent to, stored as the shared rule spells it (SPEC §7); null, or
+ *  nothing but spaces, clears it. Anything else is refused naming the field. */
+function normalizeLanding(input: unknown, field: string): string | null {
+  if (input === null || (typeof input === "string" && input.trim() === "")) {
+    return null;
+  }
+  if (typeof input !== "string") {
+    throw new SettingsFieldError(field, `${field} must be a web address or null.`);
+  }
+  const parsed = parseWebAddress(input);
+  if ("problem" in parsed) {
+    throw new SettingsFieldError(field, parsed.problem);
+  }
+  return parsed.href;
 }
 
 /** A zone name the runtime knows, stored as it resolves there, so an alias and its zone are
@@ -686,7 +745,7 @@ function normalizeWebsite(v: unknown): string {
   if (href === null) {
     throw new SettingsFieldError(
       "publication.website",
-      `The website must be a web address of ${MAX_WEBSITE} characters or fewer that starts with https:// or http://, such as https://example.com.`,
+      `The website must be a web address of ${MAX_WEB_ADDRESS} characters or fewer that starts with https:// or http://, such as https://example.com.`,
     );
   }
   return href;
@@ -732,4 +791,11 @@ function normalizeRecipients(input: unknown): string[] {
     );
   }
   return out;
+}
+
+/** Whether an address is on the app's own origin, where neither landing address may point
+ *  (SPEC §7). Asked when one is saved, and again before a reader is sent, since the origin is
+ *  deploy config and can change under a saved address. */
+export function onOwnOrigin(address: string | null, config: { appOrigin: string }): boolean {
+  return address !== null && webAddress(address)?.origin === webAddress(config.appOrigin)?.origin;
 }

@@ -2,7 +2,7 @@
 // address, which commit through the save bar, and the logo, which saves the moment it changes.
 
 import type { InUseView, LogoResponse } from "../../shared/settings";
-import { MAX_WEBSITE } from "../../shared/website";
+import { MAX_WEB_ADDRESS } from "../../shared/web_address";
 import { api } from "../api";
 import { $ } from "../ui/dom";
 import { type Html, html } from "../ui/html";
@@ -87,7 +87,7 @@ export function identitySection(page: SettingsPage): Html {
             </div>
             <div class="set-field">
               <label for="setWebsite">Website</label>
-              <input id="setWebsite" inputmode="url" value="${state.website}" placeholder="https://example.com" maxlength="${String(MAX_WEBSITE)}" autocomplete="off" spellcheck="false">
+              <input id="setWebsite" inputmode="url" value="${state.website}" placeholder="https://example.com" maxlength="${String(MAX_WEB_ADDRESS)}" autocomplete="off" spellcheck="false">
               <p class="field-hint">Optional. Your public pages link to it from their top corner, by its address. It isn’t part of your emails.</p>
             </div>
             <div class="set-field set-addr-add" id="addrAdd"${addressOpen ? HIDDEN : null}>

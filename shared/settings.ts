@@ -99,6 +99,19 @@ export interface NotificationPrefs {
   to: string[];
 }
 
+/**
+ * Where a reader is sent in place of Kestrel's own page (SPEC §7): after their signup is
+ * accepted, and after they confirm. Each is a web address on the publisher's own site, or
+ * null to keep Kestrel's page for that step. They apply to every signup, from the subscribe
+ * page and an embedded form alike, and nothing about the reader is added to either.
+ */
+export interface SubscribeSettings {
+  /** In place of "Check your inbox"; null keeps Kestrel's page. */
+  after_subscribe_url: string | null;
+  /** In place of "You're subscribed"; null keeps Kestrel's page. */
+  after_confirm_url: string | null;
+}
+
 /** The editable preferences, resolved: a concrete template and confirmation copy, never a blank. */
 /** What the home page shows (SPEC §5). */
 export interface HomeView {
@@ -115,6 +128,7 @@ export interface SettingsView {
   confirmation_email_default: ConfirmationEmailCopy;
   notifications: NotificationPrefs;
   home: HomeView;
+  subscribe: SubscribeSettings;
   /**
    * The publication's time zone (SPEC §9), an IANA name such as `America/New_York`: the clock
    * its readers keep. Null until someone sets it, and while it is null nothing can be
@@ -344,6 +358,8 @@ export interface SettingsPatchBody {
   confirmation_email?: Partial<ConfirmationEmailCopy>;
   notifications?: Partial<NotificationPrefs>;
   home?: Partial<HomeView>;
+  /** Each address a web address, or null (or "") to keep Kestrel's page for that step. */
+  subscribe?: Partial<SubscribeSettings>;
   /** An IANA zone name the runtime knows. It can be changed but not cleared. */
   time_zone?: string;
   remake?: string[];
