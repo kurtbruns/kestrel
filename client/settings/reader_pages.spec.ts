@@ -103,6 +103,77 @@ describe("reader pages section (SPEC §5)", () => {
       expect($("#rpNote").textContent).toContain("The posts are samples.");
     });
 
+    const selectOptions = () => [...$<HTMLSelectElement>("#rpSelect").options].map((o) => o.value);
+    const emptyHomeRow = () =>
+      $<HTMLButtonElement>('.set-rp-item[data-state="landing-empty"]').parentElement as HTMLElement;
+
+    it("shows the home page when turned either way, whichever page was framed, at the width chosen", async () => {
+      await open();
+      row("confirm", "Expired").click();
+      $<HTMLButtonElement>('button[data-width="phone"]').click();
+      await settle();
+      const before = reads().length;
+      sw().click();
+      await settle();
+      expect(current()).toEqual(["reading/landing"]);
+      expect($<HTMLSelectElement>("#rpSelect").value).toBe("reading/landing");
+      expect($("#rpState").textContent).toBe("Home page");
+      expect(reads().slice(before)).toEqual(["/api/reader-pages/reading/landing"]);
+      expect($("#rpStage").classList.contains("phone")).toBe(true);
+      row("unsubscribe", "Ask").click();
+      await settle();
+      sw().click();
+      await settle();
+      expect(current()).toEqual(["reading/landing"]);
+      expect($("#rpNote").textContent).toContain("The posts are samples.");
+    });
+
+    it("opens on the subscribe form whatever is saved, since only a turn of the switch moves the page", async () => {
+      await open([], { showPosts: false });
+      expect(current()).toEqual(["subscribe/form"]);
+    });
+
+    it("lists “Home, no posts yet” only while the home page lists posts, and no other row follows the switch", async () => {
+      await open();
+      const rows = $$(".set-rp-item").length;
+      const options = selectOptions();
+      expect(emptyHomeRow().hidden).toBe(false);
+      expect(options).toContain("reading/landing-empty");
+      sw().click();
+      await settle();
+      expect(emptyHomeRow().hidden).toBe(true);
+      expect($$(".set-rp-item").filter((b) => !b.parentElement?.hidden).length).toBe(rows - 1);
+      expect(selectOptions()).toEqual(options.filter((o) => o !== "reading/landing-empty"));
+      // The home page's row says what it is now, as its tooltip too.
+      expect(row("reading", "Home page").title).toContain("the subscribe form alone");
+      sw().click();
+      await settle();
+      expect(emptyHomeRow().hidden).toBe(false);
+      // Back where it was, not at the end of its group.
+      expect(selectOptions()).toEqual(options);
+    });
+
+    it("leaves “Home, no posts yet” off the list from the start when the posts are saved off", async () => {
+      await open([], { showPosts: false });
+      expect(emptyHomeRow().hidden).toBe(true);
+      expect(selectOptions()).not.toContain("reading/landing-empty");
+      expect(selectOptions()).toContain("reading/archive-empty");
+    });
+
+    it("keeps the page framed and every row when the save is refused", async () => {
+      await open([], { save: () => Promise.reject(new Error("The server is busy.")) });
+      row("confirm", "Expired").click();
+      await settle();
+      const before = reads().length;
+      const options = selectOptions();
+      sw().click();
+      await settle();
+      expect(current()).toEqual(["confirm/expired"]);
+      expect(reads().length).toBe(before);
+      expect(emptyHomeRow().hidden).toBe(false);
+      expect(selectOptions()).toEqual(options);
+    });
+
     it("stays where it was when the save is refused, and says why", async () => {
       await open([], { save: () => Promise.reject(new Error("The server is busy.")) });
       sw().click();
