@@ -25,6 +25,7 @@ import {
   type ReaderBanner,
   type ReaderIdentity,
   readerPage,
+  signupsClosedHtml,
   siteDescription,
   subscribeFormHtml,
 } from "../lib/page";
@@ -155,10 +156,7 @@ export function subscribeNotOpenPage(
   identity: ReaderIdentity,
   status = 200,
 ): Response {
-  const main =
-    `<h1 class="r-h1">Signups aren’t open yet</h1>` +
-    `<p class="r-lead">This newsletter isn’t taking subscribers yet. Please check back soon.</p>`;
-  return subscribePage(c, identity, main, status);
+  return subscribePage(c, identity, signupsClosedHtml("not_open"), status);
 }
 
 /**
@@ -170,10 +168,7 @@ export function subscribePausedPage(
   identity: ReaderIdentity,
   status = 200,
 ): Response {
-  const main =
-    `<h1 class="r-h1">Signups are paused</h1>` +
-    `<p class="r-lead">This newsletter can’t send confirmation emails right now. Please try again later.</p>`;
-  return subscribePage(c, identity, main, status);
+  return subscribePage(c, identity, signupsClosedHtml("paused"), status);
 }
 
 /** The closed subscribe page for a signups state other than open. */

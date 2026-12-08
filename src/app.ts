@@ -707,6 +707,12 @@ export function createRouter({
           description: `Every address the publisher's notifications go to, at most ${MAX_NOTIFY_ADDRESSES}; empty for none. Replaces the whole list.`,
         },
         {
+          name: "home.show_posts",
+          type: "boolean",
+          description:
+            "Whether the home page lists the latest posts. `false` makes it the subscribe form alone; posts keep their addresses and the archive still lists them.",
+        },
+        {
           name: "time_zone",
           type: "string",
           description:

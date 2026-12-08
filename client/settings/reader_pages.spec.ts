@@ -29,18 +29,106 @@ describe("reader pages section (SPEC §5)", () => {
     fake?.restore();
   });
 
-  /** The section alone, mounted the way Settings mounts it. */
-  async function open(routes: FakeRoute[] = []) {
+  /** What the switch asked to save, in order. */
+  let saves: boolean[] = [];
+
+  /** The section alone, mounted the way Settings mounts it. `save` stands in for the
+   *  page's write of the home page's choice. */
+  async function open(
+    routes: FakeRoute[] = [],
+    home: { showPosts?: boolean; save?: (next: boolean) => Promise<boolean> } = {},
+  ) {
+    saves = [];
     fake = fakeApi([
       ...routes,
       { path: /^\/api\/reader-pages\//, reply: (req) => page(req.url.pathname) },
     ]);
+    const showPosts = home.showPosts ?? true;
     await mount((root, signal) => {
-      setHtml(root, readerPagesSection(html`<h2>Reader pages</h2>`));
-      mountReaderPages(root, deployment, signal);
+      setHtml(root, readerPagesSection(html`<h2>Reader pages</h2>`, showPosts));
+      mountReaderPages(root, deployment, signal, {
+        showPosts,
+        save: (next) => {
+          saves.push(next);
+          return home.save ? home.save(next) : Promise.resolve(next);
+        },
+      });
     });
     await settle();
   }
+
+  describe("the home page's switch (SPEC §5, §9)", () => {
+    const sw = () => $<HTMLButtonElement>("#homePosts");
+    const lines = () => $$(".set-sw-desc").map((p) => p.textContent);
+    const toasts = () => $$("#toasts .toast").map((t) => t.textContent);
+    const SCOPE =
+      "Only the home page changes. Each public post keeps its address, and the archive still lists them.";
+
+    it("is on until turned off, described as it stands", async () => {
+      await open();
+      expect(sw().getAttribute("role")).toBe("switch");
+      expect(sw().getAttribute("aria-checked")).toBe("true");
+      expect($(`#${sw().getAttribute("aria-labelledby")}`).textContent).toBe(
+        "Show latest posts on the home page",
+      );
+      expect(lines()).toEqual(["The home page lists your latest posts.", SCOPE]);
+    });
+
+    it("opens off when that is what is saved", async () => {
+      await open([], { showPosts: false });
+      expect(sw().getAttribute("aria-checked")).toBe("false");
+      expect(lines()).toEqual(["The home page is the subscribe form alone.", SCOPE]);
+    });
+
+    it("saves at once, says so, and reads the framed page again", async () => {
+      await open();
+      row("reading", "Home page").click();
+      await settle();
+      const before = reads().length;
+      sw().click();
+      await settle();
+      expect(saves).toEqual([false]);
+      expect(sw().getAttribute("aria-checked")).toBe("false");
+      expect(lines()).toEqual(["The home page is the subscribe form alone.", SCOPE]);
+      expect(toasts()).toEqual(["Your home page is the subscribe form alone"]);
+      // The home page on show follows the switch, and its line says what it now is.
+      expect(reads().slice(before)).toEqual(["/api/reader-pages/reading/landing"]);
+      expect($("#rpNote").textContent).toContain("the subscribe form alone");
+      expect($("#rpNote").textContent).not.toContain("samples");
+      sw().click();
+      await settle();
+      expect(saves).toEqual([false, true]);
+      expect(sw().getAttribute("aria-checked")).toBe("true");
+      expect(toasts()).toContain("Your home page shows your latest posts");
+      expect($("#rpNote").textContent).toContain("The posts are samples.");
+    });
+
+    it("stays where it was when the save is refused, and says why", async () => {
+      await open([], { save: () => Promise.reject(new Error("The server is busy.")) });
+      sw().click();
+      await settle();
+      expect(sw().getAttribute("aria-checked")).toBe("true");
+      expect(lines()[0]).toBe("The home page lists your latest posts.");
+      expect(toasts()).toEqual(["Not saved: The server is busy."]);
+    });
+
+    it("drops a second press while the first is saving", async () => {
+      let land: (v: boolean) => void = () => {};
+      await open([], {
+        save: () =>
+          new Promise<boolean>((resolve) => {
+            land = resolve;
+          }),
+      });
+      sw().click();
+      sw().click();
+      await settle();
+      expect(saves).toEqual([false]);
+      land(false);
+      await settle();
+      expect(sw().getAttribute("aria-checked")).toBe("false");
+    });
+  });
 
   const reads = () => fake.calls.map((c) => c.url.pathname);
   const frame = () => $<HTMLIFrameElement>("#rpFrame");
@@ -200,10 +288,10 @@ describe("reader pages section (SPEC §5)", () => {
     expect(options("Unsubscribe")).toEqual(["1. Ask", "2. Unsubscribed", "Invalid link"]);
     // Reading's pages are peers, so none is numbered.
     expect(options("Reading")).toEqual([
-      "Landing page",
+      "Home page",
       "Archive",
       "Post page",
-      "Landing, no posts yet",
+      "Home, no posts yet",
       "Archive, no posts yet",
       "Nothing here yet",
       "No page here",

@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { SERIF_STACK } from "../shared/fonts";
 import * as posts from "../src/db/posts";
+import { recordRefusal } from "../src/db/sending";
 import { latestSentSendForPost } from "../src/db/sends";
 import { newLogoKey, setPublicationLogo, updateSettings } from "../src/db/settings";
 import { getConfig } from "../src/env";
@@ -66,11 +67,10 @@ describe("archive / view-in-browser", () => {
     // No unsubscribe sentinel reaches the page. The built-in template's link is email-only,
     // so it's left out; one outside a region becomes the generic link (tested below).
     expect(body).not.toContain(UNSUB_SENTINEL);
-    // The browser-only masthead replaces its inert anchor and links back to the archive
-    // index (same origin as the post), not the app's home page.
+    // The browser-only masthead replaces its inert anchor and links to the home page.
     expect(body).not.toContain(ARCHIVE_MASTHEAD_ANCHOR);
     expect(body).toContain('class="k-mast"');
-    expect(body).toContain('href="http://localhost:8787/archive"');
+    expect(body).toContain('<a href="http://localhost:8787/" style=');
   });
 
   it("lands on the reader ground as browser-only chrome, never in the sent bytes, and asks no other host for a font (I3, §5)", async () => {
@@ -305,6 +305,103 @@ describe("home page (the public front door, §5)", () => {
   });
 });
 
+describe("the home page as the subscribe form alone (SPEC §5, §9)", () => {
+  const formOnly = () => updateSettings(env.DB, { home: { show_posts: false } });
+  const FORM = '<form class="r-form" method="post" action="/subscribe">';
+  const mastheadOf = (page: string) =>
+    /<header class="r-mast">[\s\S]*?<\/header>/.exec(page)?.[0] ?? "";
+
+  it("lists the latest posts until the publisher turns them off", async () => {
+    await publish("A Post", 1_000);
+    const body = await (await SELF.fetch(`${base}/`)).text();
+    expect(body).toContain("Latest post");
+    expect(body).not.toContain("<form");
+  });
+
+  it("is the form alone whatever has been sent, with no post and no link to the archive", async () => {
+    await updateSettings(env.DB, { publication: { name: "Field Notes" } });
+    const post = await publish("A Post", 1_000);
+    await formOnly();
+    const res = await SELF.fetch(`${base}/`);
+    const body = await res.text();
+    expect(res.status).toBe(200);
+    expect(body).toContain('<h1 class="r-h1">Subscribe to Field Notes</h1>');
+    expect(body).toContain('<p class="r-lead">Get the next post delivered to your inbox.</p>');
+    expect(body).toContain(FORM);
+    expect(body).not.toContain("A Post");
+    expect(body).not.toContain("Latest post");
+    expect(body).not.toContain("/archive");
+    // The page has the form, so the masthead doesn't repeat it.
+    expect(body).not.toContain('class="r-sub"');
+    // Whether it takes signups can change at any moment (SPEC §7).
+    expect(res.headers.get("cache-control")).toBe("no-cache");
+    // Only the home page changed: the post keeps its address and the archive lists it.
+    expect((await SELF.fetch(`${base}/archive/${post.slug}`)).status).toBe(200);
+    expect(await (await SELF.fetch(`${base}/archive`)).text()).toContain("A Post");
+  });
+
+  it("is the same form before the first post, without saying there are none", async () => {
+    await formOnly();
+    const res = await SELF.fetch(`${base}/`);
+    const body = await res.text();
+    expect(body).toContain('<h1 class="r-h1">Subscribe</h1>');
+    expect(body).toContain("Get the next post delivered to your inbox.");
+    expect(body).toContain(FORM);
+    expect(body).not.toContain("No posts yet");
+    expect(res.headers.get("cache-control")).toBe("no-cache");
+  });
+
+  it("gives the subscribe page's answer while signups aren't open or are paused (SPEC §7)", async () => {
+    await publish("A Post", 1_000);
+    await formOnly();
+    const headline = async (path: string) => {
+      const res = await SELF.fetch(`${base}${path}`);
+      const body = await res.text();
+      expect(body, path).not.toContain("<form");
+      expect(body, path).not.toContain('class="r-sub"');
+      expect(res.headers.get("cache-control"), path).toBe("no-cache");
+      return /<h1 class="r-h1">([^<]*)<\/h1><p class="r-lead">([^<]*)<\/p>/.exec(body)?.slice(1);
+    };
+    // The provider refuses the account: paused.
+    await recordRefusal(
+      env.DB,
+      { cause: "configuration", foundBy: "test", error: "no such set" },
+      Date.now(),
+      false,
+    );
+    expect(await headline("/")).toEqual([
+      "Signups are paused",
+      "This newsletter can’t send confirmation emails right now. Please try again later.",
+    ]);
+    expect(await headline("/")).toEqual(await headline("/subscribe"));
+    // Email never proven: not open yet.
+    await env.DB.prepare("DELETE FROM sending").run();
+    expect(await headline("/")).toEqual([
+      "Signups aren’t open yet",
+      "This newsletter isn’t taking subscribers yet. Please check back soon.",
+    ]);
+    expect(await headline("/")).toEqual(await headline("/subscribe"));
+  });
+
+  it("shows the website in the corner, and never the button (SPEC §5)", async () => {
+    await updateSettings(env.DB, { publication: { website: "https://getkestrel.dev" } });
+    await publish("A Post", 1_000);
+    await formOnly();
+    const masthead = mastheadOf(await (await SELF.fetch(`${base}/`)).text());
+    expect(masthead).toContain('<a class="r-site" href="https://getkestrel.dev/">');
+    expect(masthead).not.toContain('class="r-sub"');
+  });
+
+  it("lists the posts again once turned back on", async () => {
+    await publish("A Post", 1_000);
+    await formOnly();
+    await updateSettings(env.DB, { home: { show_posts: true } });
+    const res = await SELF.fetch(`${base}/`);
+    expect(await res.text()).toContain("A Post");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=300");
+  });
+});
+
 describe("while signups aren't open (SPEC §7)", () => {
   it("invites no one to subscribe from the masthead of the home page or the archive", async () => {
     await publish("A Post", 1_000);
@@ -375,12 +472,12 @@ describe("the publication's website (SPEC §5, §9)", () => {
     }
   });
 
-  it("leaves a post page's masthead as it is: the way back to the archive, and the date", async () => {
+  it("leaves a post page's masthead as it is: the way back to the publication, and the date", async () => {
     await updateSettings(env.DB, { publication: { website: "https://getkestrel.dev" } });
     const post = await publish("A Post", 1_000);
     const body = await (await SELF.fetch(`${base}/archive/${post.slug}`)).text();
     const masthead = /<div class="k-mast"[\s\S]*?<\/div>/.exec(body)?.[0] ?? "";
-    expect(masthead).toContain('<a href="http://localhost:8787/archive"');
+    expect(masthead).toContain('<a href="http://localhost:8787/"');
     expect(masthead).toContain("January 1, 1970");
     expect(body).not.toContain("getkestrel.dev");
   });
@@ -538,8 +635,9 @@ describe("reader surface — no admin link once deployed (§11)", () => {
       subscribeUrl: "https://app.example/subscribe",
       homeUrl: "https://app.example/",
       archiveUrl: "https://app.example/archive",
+      showPosts: true,
       recent: [],
-      signupsOpen: true,
+      signups: "open",
       devDashboardUrl: "https://app.example/dashboard/",
     }).text();
     const deployed = await landingPage({
@@ -547,8 +645,9 @@ describe("reader surface — no admin link once deployed (§11)", () => {
       subscribeUrl: "https://app.example/subscribe",
       homeUrl: "https://app.example/",
       archiveUrl: "https://app.example/archive",
+      showPosts: true,
       recent: [],
-      signupsOpen: true,
+      signups: "open",
     }).text();
     expect(withLink).toContain("/dashboard/");
     expect(withLink).toContain('class="r-dev"');
@@ -1161,18 +1260,25 @@ describe("a publication with no name (SPEC §9)", () => {
     expect(page).not.toContain('class="r-name"');
   });
 
-  it("points a post page's masthead back to the archive, by name when there is one (SPEC §5)", async () => {
+  it("points a post page's masthead home, by name when there is one, and with none by where it leads (SPEC §5)", async () => {
     const post = await publish("A Post", 1_000);
-    const backLink = (page: string) =>
-      /<a href="http:\/\/localhost:8787\/archive"[^>]*>.*?&larr;<\/span>&nbsp;([^<]*)<\/a>/.exec(
-        page,
-      )?.[1];
+    const backLink = (page: string) => {
+      const m =
+        /<div class="k-mast"[^>]*><a href="([^"]*)"[^>]*>.*?&larr;<\/span>&nbsp;([^<]*)<\/a>/.exec(
+          page,
+        );
+      return m ? [m[1], m[2]] : null;
+    };
     const unnamed = await (await fetchWith(UNNAMED, `/archive/${post.slug}`)).text();
     // Only the masthead is the page's own: the sign-off stays as it was sent (I3).
-    expect(backLink(unnamed)).toBe("Archive");
+    expect(backLink(unnamed)).toEqual(["http://localhost:8787/", "Home"]);
+    // An archive on another origin keeps its readers there, and says so.
+    const APEX = { ARCHIVE_ORIGIN: "https://birds.example" };
+    const apex = await (await fetchWith({ ...UNNAMED, ...APEX }, `/archive/${post.slug}`)).text();
+    expect(backLink(apex)).toEqual(["https://birds.example/archive", "Archive"]);
     await nameIt();
     const named = await (await fetchWith(NAMED, `/archive/${post.slug}`)).text();
-    expect(backLink(named)).toBe("Birds Weekly");
+    expect(backLink(named)).toEqual(["http://localhost:8787/", "Birds Weekly"]);
   });
 });
 

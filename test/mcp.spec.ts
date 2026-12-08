@@ -648,6 +648,10 @@ describe("a tool call runs its routes as the person, via Claude (SPEC §11, Who 
       to: ["me@example.com", "ops@example.com"],
       failed: [],
     });
+    // What the home page shows (SPEC §5): taken, and answered as saved.
+    expect(wording.home).toEqual({ show_posts: true });
+    const formOnly = await callOk("update_settings", { home: { show_posts: false } });
+    expect(formOnly.home).toEqual({ show_posts: false });
     const tool = (await listTools()).find((t) => t.name === "update_settings");
     expect(tool?.description).toContain(
       "before saving name each new or changed address back to them and save only once they say yes in this chat",
@@ -655,7 +659,7 @@ describe("a tool call runs its routes as the person, via Claude (SPEC §11, Who 
     expect(Object.keys(tool?.inputSchema.properties ?? {})).not.toContain("email_template");
     const template = await callTool("update_settings", { email_template: "<p>x</p>" });
     expect(template.text).toBe(
-      "`email_template` isn't an argument update_settings takes; it takes `publication`, `test_recipients`, `notifications`, `confirmation_email`, `time_zone`, `remake`.",
+      "`email_template` isn't an argument update_settings takes; it takes `publication`, `test_recipients`, `notifications`, `confirmation_email`, `home`, `time_zone`, `remake`.",
     );
   });
 

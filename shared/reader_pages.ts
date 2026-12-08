@@ -68,14 +68,14 @@ export const READER_JOURNEYS = [
     label: "Reading",
     flow: "peers",
     states: [
-      { id: "landing", label: "Landing page", at: { base: "app", path: "/" } },
+      { id: "landing", label: "Home page", at: { base: "app", path: "/" } },
       { id: "archive", label: "Archive", at: { base: "archive", path: "" } },
       // The sample post's slug, as the Worker's preview renders it.
       { id: "post", label: "Post page", at: { base: "archive", path: "/sample-post" } },
       // A publication with nothing sent yet: what its first visitors get.
       {
         id: "landing-empty",
-        label: "Landing, no posts yet",
+        label: "Home, no posts yet",
         offPath: true,
         at: { base: "app", path: "/" },
       },

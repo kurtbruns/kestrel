@@ -61,6 +61,7 @@ import { type AppEnv, type Config, onFreePlanLimits } from "../env";
 import {
   fieldError,
   type JsonObject,
+  optBoolean,
   optObject,
   optString,
   optStringList,
@@ -158,6 +159,7 @@ function settingsView(settings: AppSettings, cfg: Config): SettingsView {
     confirmation_email: resolveConfirmationEmail(settings),
     confirmation_email_default: DEFAULT_CONFIRMATION_EMAIL,
     notifications: settings.notifications,
+    home: { show_posts: settings.home.showPosts },
     time_zone: settings.timeZone,
     time_zone_label: settings.timeZone === null ? null : timeZoneLabel(settings.timeZone),
   };
@@ -485,6 +487,11 @@ function readPatch(o: JsonObject): SettingsPatch {
   const timeZone = optString(o, "time_zone");
   if (timeZone !== undefined) {
     patch.time_zone = timeZone;
+  }
+  const hBody = optObject(o, "home");
+  if (hBody !== undefined) {
+    const showPosts = optBoolean(hBody, "show_posts", "home");
+    patch.home = showPosts === undefined ? {} : { show_posts: showPosts };
   }
   const nBody = optObject(o, "notifications");
   if (nBody !== undefined) {

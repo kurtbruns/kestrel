@@ -6831,6 +6831,72 @@ button.set-embed-copy svg {
 .set-rp-sec {
   container-type: inline-size;
 }
+/* A switch row: what it sets and how that reads now on the left, the switch on the right.
+   A switch acts at once (DESIGN §6), so it is the accent only while on, and its track is a
+   44px-wide target with the knob travelling inside it. */
+.set-sw-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 18px;
+}
+.set-sw-text {
+  min-width: 0;
+}
+.set-sw-label {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+.set-sw-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 64ch;
+}
+.set-sw {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  padding: 0;
+  margin-top: 1px;
+  /* Off is a mid grey, dark enough against the card to read as a control. */
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 60%, var(--card));
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.set-sw[aria-checked="true"] {
+  background: var(--accent);
+}
+.set-sw[aria-busy="true"] {
+  cursor: progress;
+}
+.set-sw-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.3);
+  transition: transform 0.15s ease;
+}
+.set-sw[aria-checked="true"] .set-sw-knob {
+  transform: translateX(18px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .set-sw,
+  .set-sw-knob {
+    transition: none;
+  }
+}
 .set-rp {
   display: grid;
   grid-template-columns: 210px minmax(0, 1fr);

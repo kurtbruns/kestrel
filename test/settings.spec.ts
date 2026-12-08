@@ -46,6 +46,7 @@ async function getSettings() {
           address: string;
           logo_url: string;
         };
+        home: { show_posts: boolean };
         email_template: string;
         confirmation_email: {
           subject: string;
@@ -263,6 +264,48 @@ describe("publication identity", () => {
       expect([res.status, body.field], String(bad)).toEqual([400, "publication.website"]);
     }
     expect((await getSettings()).body.settings.publication.website).toBe("https://getkestrel.dev/");
+  });
+
+  it("lists posts on the home page until told otherwise, and keeps the choice (SPEC §5, §9)", async () => {
+    expect((await getSettings()).body.settings.home).toEqual({ show_posts: true });
+    const put = await putSettings({ home: { show_posts: false } });
+    expect(put.status).toBe(200);
+    expect(((await put.json()) as { settings: { home: unknown } }).settings.home).toEqual({
+      show_posts: false,
+    });
+    // A save that names other fields, or `home` with nothing in it, leaves it be.
+    await putSettings({ publication: { tagline: "Birding, weekly" } });
+    await putSettings({ home: {} });
+    expect((await getSettings()).body.settings.home).toEqual({ show_posts: false });
+    await putSettings({ home: { show_posts: true } });
+    expect((await getSettings()).body.settings.home).toEqual({ show_posts: true });
+  });
+
+  it("refuses a home page choice that isn't true or false, or a field it doesn't take", async () => {
+    await putSettings({ home: { show_posts: false } });
+    for (const bad of ["false", 0, null]) {
+      const res = await putSettings({ home: { show_posts: bad } });
+      const body = (await res.json()) as { field: string };
+      expect([res.status, body.field], String(bad)).toEqual([400, "home.show_posts"]);
+    }
+    expect((await putSettings({ home: { posts: 3 } })).status).toBe(400);
+    expect((await putSettings({ home: false })).status).toBe(400);
+    expect((await getSettings()).body.settings.home).toEqual({ show_posts: false });
+  });
+
+  it("reads a stored choice that isn't a boolean as listing the posts", async () => {
+    await putSettings({ publication: { name: "Field Notes" } });
+    await env.DB.prepare(
+      "UPDATE settings SET data = json_set(data, '$.home', json('{\"showPosts\":\"no\"}')) WHERE id = 1",
+    ).run();
+    expect((await getSettings()).body.settings.home).toEqual({ show_posts: true });
+  });
+
+  it("saves the home page choice without asking about scheduled sends, since no email carries it (SPEC §9)", async () => {
+    await frozenSend(Date.now() + 3_600_000);
+    const res = await putSettings({ home: { show_posts: false } });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { remade: unknown[] }).remade).toEqual([]);
   });
 
   it("saves a website without asking about scheduled sends, since no email carries it (SPEC §9)", async () => {

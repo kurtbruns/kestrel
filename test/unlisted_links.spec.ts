@@ -177,6 +177,13 @@ describe("what the unlisted link opens follows the post (SPEC §5)", () => {
     }
   });
 
+  it("leads home from the name on an email-only post's page, as a listed post's does", async () => {
+    const { post } = await sendPost("Inbox Owls", true);
+    const res = await get(`/email/${post.unlisted_token}`);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toMatch(new RegExp(`<div class="k-mast"[^>]*><a href="${ORIGIN}/" `));
+  });
+
   it("forwards a listed post, temporarily, to its archive address", async () => {
     const { post } = await sendPost("Listed Owls");
     const res = await get(`/email/${post.unlisted_token}`);
