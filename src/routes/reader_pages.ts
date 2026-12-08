@@ -95,6 +95,7 @@ async function previewOf(c: RequestContext, journey: string, state: string): Pro
       const [featured, ...recent] = samplePosts(c, identity, Date.now());
       return landingPage({
         identity,
+        subscribeUrl,
         homeUrl: home,
         archiveUrl: archiveHomeUrl(c.config),
         featured,
@@ -116,6 +117,7 @@ async function previewOf(c: RequestContext, journey: string, state: string): Pro
     case "reading/landing-empty":
       return landingPage({
         identity: await readerIdentity(c, c.config),
+        subscribeUrl,
         homeUrl: home,
         archiveUrl: archiveHomeUrl(c.config),
         recent: [],

@@ -49,7 +49,7 @@ export function formatPublishedDate(
 }
 
 /** The public front door (§5): a home page featuring the latest post over a few
- *  recent ones, with the publication identity, and the subscribe form after them. Never
+ *  recent ones, with the publication identity and a subscribe call to action. Never
  *  bounces a visitor toward an admin path (§11). */
 export async function landing(c: RequestContext): Promise<Response> {
   const [posts, identity, signups] = await Promise.all([
@@ -65,6 +65,7 @@ export async function landing(c: RequestContext): Promise<Response> {
   const [featured, ...recent] = mapped;
   return landingPage({
     identity,
+    subscribeUrl: `${c.config.appOrigin}/subscribe`,
     homeUrl: `${c.config.appOrigin}/`,
     archiveUrl: archiveHomeUrl(c.config),
     featured,

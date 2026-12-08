@@ -12,11 +12,11 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 ### Added
 
-- A publication can name its own website: **Settings → Publication identity → Website** (`publication.website` in the API). The reader pages then link it from the top corner of their masthead, by its host, a post's own page excepted, so a newsletter on a subdomain has a way back to the main site. Only an `http` or `https` address is kept, and it is no part of any email (SPEC §5, §9).
+- A publication can name its own website: **Settings → Publication identity → Website** (`publication.website` in the API). The reader pages then link it from the far corner of their masthead, by its host, a post's own page excepted, so a newsletter on a subdomain has a way back to the main site. Only an `http` or `https` address is kept, and it is no part of any email (SPEC §5, §9).
 
 ### Changed
 
-- Subscribing moves from the masthead into the page. The home page ends with the subscribe form, after the posts, and on the archive index **Subscribe here →** sits across from the **Archive** heading. Both show only while signups are open, as the masthead's link did (SPEC §5).
+- The masthead's button on the home page and the archive index reads **Subscribe**, where it read **Subscribe here →**. With a website set, the button comes first and the website sits in the far corner; on a narrow screen the button stays beside the name (SPEC §5).
 
 ## [1.28.0] - 2026-12-02
 
