@@ -74,11 +74,10 @@ const STATE_NOTES: StateNotes = {
 /** The home page's line while it is the subscribe form alone, with posts sent or not. */
 const HOME_FORM_ONLY = `What anyone sees when they visit your newsletter’s home page: the subscribe form alone, since it doesn’t show your latest posts. ${SHOWN_OPEN}`;
 
-/** The home page's switch, described as it stands, and the line under both. */
-const HOME_POSTS_ON = "The home page lists your latest posts.";
-const HOME_POSTS_OFF = "The home page is the subscribe form alone.";
-const HOME_POSTS_SCOPE =
-  "Only the home page changes. Each public post keeps its address, and the archive still lists them.";
+/** The switch's one description, the same on or off: what turning it off does, and what
+ *  it leaves alone. The switch itself and the framed home page say how it stands. */
+const HOME_POSTS_DESC =
+  "Turn off to make the home page the subscribe form alone. Each public post keeps its address, and the archive still lists them.";
 
 /** The two pages a publisher's own page can take the place of (SPEC §7), each with the
  *  setting that says where readers go instead. */
@@ -194,8 +193,7 @@ export function readerPagesSection(head: Html, showPosts: boolean): Html {
       <div class="set-card set-sw-card">
         <div class="set-sw-text">
           <p class="set-sw-label" id="homePostsLabel">Show latest posts on the home page</p>
-          <p class="set-sw-desc" id="homePostsDesc">${showPosts ? HOME_POSTS_ON : HOME_POSTS_OFF}</p>
-          <p class="set-sw-desc">${HOME_POSTS_SCOPE}</p>
+          <p class="set-sw-desc" id="homePostsDesc">${HOME_POSTS_DESC}</p>
         </div>
         <button type="button" class="set-sw" id="homePosts" role="switch" aria-checked="${String(showPosts)}" aria-labelledby="homePostsLabel" aria-describedby="homePostsDesc"><span class="set-sw-knob"></span></button>
       </div>
@@ -443,7 +441,6 @@ export function mountReaderPages(
       sw.removeAttribute("aria-busy");
     }
     sw.setAttribute("aria-checked", String(showPosts));
-    $("#homePostsDesc", root).textContent = showPosts ? HOME_POSTS_ON : HOME_POSTS_OFF;
     toast(
       showPosts
         ? "Your home page shows your latest posts"

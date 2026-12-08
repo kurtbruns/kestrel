@@ -61,23 +61,24 @@ describe("reader pages section (SPEC §5)", () => {
     const sw = () => $<HTMLButtonElement>("#homePosts");
     const lines = () => $$(".set-sw-desc").map((p) => p.textContent);
     const toasts = () => $$("#toasts .toast").map((t) => t.textContent);
-    const SCOPE =
-      "Only the home page changes. Each public post keeps its address, and the archive still lists them.";
+    const DESC =
+      "Turn off to make the home page the subscribe form alone. Each public post keeps its address, and the archive still lists them.";
 
-    it("is on until turned off, described as it stands", async () => {
+    it("is on until turned off, under one description that holds either way", async () => {
       await open();
       expect(sw().getAttribute("role")).toBe("switch");
       expect(sw().getAttribute("aria-checked")).toBe("true");
       expect($(`#${sw().getAttribute("aria-labelledby")}`).textContent).toBe(
         "Show latest posts on the home page",
       );
-      expect(lines()).toEqual(["The home page lists your latest posts.", SCOPE]);
+      expect(lines()).toEqual([DESC]);
+      expect(sw().getAttribute("aria-describedby")).toBe($(".set-sw-desc").id);
     });
 
     it("opens off when that is what is saved", async () => {
       await open([], { showPosts: false });
       expect(sw().getAttribute("aria-checked")).toBe("false");
-      expect(lines()).toEqual(["The home page is the subscribe form alone.", SCOPE]);
+      expect(lines()).toEqual([DESC]);
     });
 
     it("saves at once, says so, and reads the framed page again", async () => {
@@ -89,7 +90,7 @@ describe("reader pages section (SPEC §5)", () => {
       await settle();
       expect(saves).toEqual([false]);
       expect(sw().getAttribute("aria-checked")).toBe("false");
-      expect(lines()).toEqual(["The home page is the subscribe form alone.", SCOPE]);
+      expect(lines()).toEqual([DESC]);
       expect(toasts()).toEqual(["Your home page is the subscribe form alone"]);
       // The home page on show follows the switch, and its line says what it now is.
       expect(reads().slice(before)).toEqual(["/api/reader-pages/reading/landing"]);
@@ -179,7 +180,7 @@ describe("reader pages section (SPEC §5)", () => {
       sw().click();
       await settle();
       expect(sw().getAttribute("aria-checked")).toBe("true");
-      expect(lines()[0]).toBe("The home page lists your latest posts.");
+      expect(lines()).toEqual([DESC]);
       expect(toasts()).toEqual(["Not saved: The server is busy."]);
     });
 
