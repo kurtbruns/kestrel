@@ -17,6 +17,8 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 - **Settings → Reader pages** has a switch, **Show latest posts on the home page** (`home.show_posts` in the API, which Claude can set too), on until you turn it off. Off, the home page is the subscribe form alone, for a publication whose posts are read on its own website, and says what the subscribe page says while signups aren't open or are paused. Only the home page changes: every post keeps its address and the archive still lists them (SPEC §5, §9).
 
+- The Publishing docs have a page for running Kestrel behind a website you already have, **Use Kestrel as your website's mailing list**: the website address, the latest-posts switch, the embedded form, and Where readers land as five steps, with what a reader sees at each and which pages stay Kestrel's.
+
 ### Changed
 
 - The name at the top of a post's page, and of its web version, leads to the home page, where it led to the archive list. When the archive is served on another origin (`ARCHIVE_ORIGIN`), it still leads to the archive list there (SPEC §5).

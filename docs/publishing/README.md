@@ -23,6 +23,7 @@ These are the steps to set up your publication and send your first post, once yo
 Things you choose to do once you're running.
 
 - [Edit your email template](email-template.md)
+- [Use Kestrel as your website's mailing list](your-websites-mailing-list.md)
 - [Connect Claude](connect-claude.md)
 
 ## Rules and troubleshooting

@@ -24,6 +24,7 @@ describe("docs registry (the two sets' index files and the pages they list)", ()
       "publishing/set-up-your-publication/write-a-post",
       "publishing/set-up-your-publication/share-your-subscribe-link",
       "publishing/go-further/email-template",
+      "publishing/go-further/your-websites-mailing-list",
       "publishing/go-further/connect-claude",
       "publishing/rules-and-troubleshooting/sending-rules",
       "publishing/rules-and-troubleshooting/troubleshooting",
