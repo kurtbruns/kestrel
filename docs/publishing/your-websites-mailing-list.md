@@ -51,7 +51,7 @@ Open the link on another device once, to see the third row. **Settings → Reade
 Some pages are always Kestrel's, whatever you set. Each is one a reader reaches from an email, or one that says a step didn't work. With step 1 done, each links your website from its corner, except the post's own page.
 
 - **"Finish subscribing".** The **Confirm subscription** button is what confirms the reader, so it has to be Kestrel's. Mail scanners open links before people do, and only a press of the button counts.
-- **A link that has expired or isn't valid, and an address that can't be mailed.** Your pages from step 4 say the step worked. These didn't, so Kestrel says what happened and offers a fresh link where it can.
+- **A link that has expired or isn't valid, and something typed that isn't an email address.** Your pages from step 4 say the step worked, and these didn't. An expired link gets a page that offers a fresh one. A mistyped entry gets Kestrel's subscribe form again, headed "That doesn't look like an email". Every real email address gets the same answer, so where a reader lands says nothing about who is on your list.
 - **Signups that aren't open or are paused.** Kestrel answers a form with a page saying so, and saves nothing. The dashboard says what to fix.
 - **The unsubscribe pages.** Every email's **Unsubscribe** link leads to Kestrel, which holds your list and the record of who asked to leave. It has to work for every email you ever sent, whatever becomes of your website.
 - **View in browser.** Every email links the post as it was sent, at your newsletter's address. That copy is Kestrel's record of the send, so the link works for as long as your publication does.
