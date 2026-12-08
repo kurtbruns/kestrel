@@ -182,7 +182,7 @@ export async function renderSettings(
     body,
     html`
       ${group("publication", [identitySection(page), timeZoneSection(page), templateSection(page)])}
-      ${group("readers", [subscribeSection(page), confirmationSection(page), readerPagesSection(secHead("reader-pages", chip("preview", "Preview")))])}
+      ${group("readers", [subscribeSection(page), confirmationSection(page), readerPagesSection(secHead("reader-pages", chip("editable", "Editable"), chip("preview", "Preview")), s.home.show_posts)])}
       ${group("publisher", [recipientsSection(), notificationsSection(page)])}
       ${group("deploy", [providerSection(page), deploymentSection(page)])}
     `,
@@ -198,7 +198,20 @@ export async function renderSettings(
   );
   // The template lede's and the identity note's word that saving has to wait, until it no longer does.
   expireRemakeWait(body, data.in_use, signal);
-  const readerPages = mountReaderPages(body, data.deployment, signal);
+  const readerPages = mountReaderPages(body, data.deployment, signal, {
+    showPosts: s.home.show_posts,
+    // A partial write of the one field, as an address list's is: the page's unsaved edits
+    // stay unsaved, and what the home page shows never reaches an email, so it never asks
+    // to re-make scheduled ones.
+    async save(next) {
+      const r = await api<SettingsSavedResponse>("/api/settings", {
+        method: "PUT",
+        json: { home: { show_posts: next } } satisfies SettingsPatchBody,
+      });
+      appState.appConfig = { ...data, settings: r.settings };
+      return r.settings.home.show_posts;
+    },
+  });
   refreshReaderPages = readerPages.refresh;
 
   // --- save / discard. Wired into the shared save bar above; the controller runs

@@ -100,6 +100,13 @@ export interface NotificationPrefs {
 }
 
 /** The editable preferences, resolved: a concrete template and confirmation copy, never a blank. */
+/** What the home page shows (SPEC §5). */
+export interface HomeView {
+  /** Whether the home page lists the latest posts. False makes it the subscribe form alone,
+   *  for a publication whose posts are read on its own website. True until turned off. */
+  show_posts: boolean;
+}
+
 export interface SettingsView {
   test_recipients: string[];
   publication: PublicationView;
@@ -107,6 +114,7 @@ export interface SettingsView {
   confirmation_email: ConfirmationEmailCopy;
   confirmation_email_default: ConfirmationEmailCopy;
   notifications: NotificationPrefs;
+  home: HomeView;
   /**
    * The publication's time zone (SPEC §9), an IANA name such as `America/New_York`: the clock
    * its readers keep. Null until someone sets it, and while it is null nothing can be
@@ -335,6 +343,7 @@ export interface SettingsPatchBody {
   email_template?: string;
   confirmation_email?: Partial<ConfirmationEmailCopy>;
   notifications?: Partial<NotificationPrefs>;
+  home?: Partial<HomeView>;
   /** An IANA zone name the runtime knows. It can be changed but not cleared. */
   time_zone?: string;
   remake?: string[];

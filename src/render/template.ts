@@ -152,13 +152,15 @@ ${ARCHIVE_MASTHEAD_ANCHOR}${i.bodyHtml}
 export function archiveMasthead(opts: {
   name: string;
   dateLabel: string;
-  indexUrl: string;
+  /** Where the name leads: the home page, or the archive list (`leadsHome` says which). */
+  homeUrl: string;
+  leadsHome: boolean;
 }): string {
-  // The link back to the index is the publication's name, or, with none, what it leads
-  // to, so the arrow never points at nothing.
-  const name = escapeHtml(opts.name || "Archive");
+  // The way back is the publication's name, or, with none, what it leads to, so the
+  // arrow never points at nothing.
+  const name = escapeHtml(opts.name || (opts.leadsHome ? "Home" : "Archive"));
   const date = escapeHtml(opts.dateLabel);
-  const url = escapeHtmlAttr(opts.indexUrl);
+  const url = escapeHtmlAttr(opts.homeUrl);
   return (
     `<div class="k-mast" style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;` +
     `font-family:${FONT};font-size:13px;line-height:1.5;padding-bottom:14px;margin-bottom:28px;">` +

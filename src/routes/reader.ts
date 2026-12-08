@@ -6,7 +6,7 @@
  * them the same way.
  */
 
-import { getSettingsForDisplay, publicationLogoUrl } from "../db/settings";
+import { type AppSettings, getSettingsForDisplay, publicationLogoUrl } from "../db/settings";
 import type { Config } from "../env";
 import { type MessagePageOptions, messagePage, type ReaderIdentity } from "../lib/page";
 import type { RequestContext } from "../router";
@@ -16,7 +16,14 @@ import type { RequestContext } from "../router";
  *  carrying a name they didn't choose (SPEC §9; shape in `lib/page.ts`). A corrupt
  *  settings row reads as the defaults, so a reader page never fails on it. */
 export async function readerIdentity(c: RequestContext, config: Config): Promise<ReaderIdentity> {
-  const { publication: p, timeZone } = await getSettingsForDisplay(c.env.DB);
+  return identityOf(await getSettingsForDisplay(c.env.DB), config);
+}
+
+/** The reader identity in settings already read, for a page that needs more of them. */
+export function identityOf(
+  { publication: p, timeZone }: Pick<AppSettings, "publication" | "timeZone">,
+  config: Config,
+): ReaderIdentity {
   return {
     name: p.name,
     tagline: p.tagline,
@@ -30,6 +37,15 @@ export async function readerIdentity(c: RequestContext, config: Config): Promise
  *  of every "Browse the archive" link. Built from the same config the route registers at. */
 export function archiveHomeUrl(config: Config): string {
   return `${config.archiveOrigin}${config.archiveBasePath}`;
+}
+
+/** Where the name on a post's page leads (SPEC §5): the home page, or, when the archive is
+ *  served on another origin, the archive list, so a post read inside the publisher's own
+ *  site never sends its reader off to the app's address. */
+export function postHomeUrl(config: Config): string {
+  return config.archiveOrigin === config.appOrigin
+    ? `${config.appOrigin}/`
+    : archiveHomeUrl(config);
 }
 
 /** The dev-only "Open dashboard" target for the reader surface, or `undefined` when

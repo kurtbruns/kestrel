@@ -3,6 +3,7 @@
  *  reader lands on from an email (confirm, unsubscribe, not found), via `messagePage`.
  *  Automatic light/dark via prefers-color-scheme. */
 import { inlineStack, SANS_STACK, SERIF_STACK } from "../../shared/fonts";
+import type { SignupsState } from "../../shared/provider";
 import { websiteHost } from "../../shared/website";
 import { describeHead, type PageDescription } from "./describe";
 import { escapeHtml, escapeHtmlAttr } from "./html";
@@ -489,39 +490,66 @@ function postRow(i: ArchiveIndexPost): string {
   );
 }
 
+/** What the subscribe page says in place of its form while signups aren't open (SPEC §7,
+ *  §13): before email is proven ("not_open"), or while the provider refuses the account
+ *  ("paused"). The home page says the same when it is the form alone. Every request gets it
+ *  alike, so it says nothing about the list. */
+export function signupsClosedHtml(signups: Exclude<SignupsState, "open">): string {
+  return signups === "paused"
+    ? `<h1 class="r-h1">Signups are paused</h1>` +
+        `<p class="r-lead">This newsletter can’t send confirmation emails right now. Please try again later.</p>`
+    : `<h1 class="r-h1">Signups aren’t open yet</h1>` +
+        `<p class="r-lead">This newsletter isn’t taking subscribers yet. Please check back soon.</p>`;
+}
+
 /** The public front door (§5): a home page that features the latest post, lists
- *  a few recent ones, and links into the full archive — never into the admin. */
+ *  a few recent ones, and links into the full archive — never into the admin. With
+ *  `showPosts` off it is the subscribe form alone, whatever has been sent. */
 export function landingPage(opts: {
   identity: ReaderIdentity;
   subscribeUrl: string;
   homeUrl: string;
   archiveUrl: string;
+  /** The publisher's choice (SPEC §5, §9): false makes the page the subscribe form alone,
+   *  with no post and no link to the archive. */
+  showPosts: boolean;
   /** The most recent post, featured; absent when nothing has been sent. */
   featured?: ArchiveIndexPost;
   /** The next-most-recent posts, listed beneath the feature. */
   recent: ArchiveIndexPost[];
-  /** Whether a subscribe would be taken: false while email isn't working (SPEC §7, §13),
-   *  when the subscribe page itself shows no form. */
-  signupsOpen: boolean;
+  /** Whether a subscribe would be taken (SPEC §7, §13); anything but open shows no form,
+   *  as on the subscribe page itself. */
+  signups: SignupsState;
   /** Dev-only editor shortcut (§11); set only on a dev-shaped instance. */
   devDashboardUrl?: string;
 }): Response {
+  const open = opts.signups === "open";
+  const featured = opts.showPosts ? opts.featured : undefined;
   let main: string;
-  // With nothing listed yet, the page is the subscribe form, so the first visitor (or the
-  // email provider's reviewer) sees what the newsletter is and how joining it works
-  // without a click; the masthead's call to action would then point at the form beside it.
-  const formHere = !opts.featured && opts.signupsOpen;
-  if (formHere) {
+  if (!opts.showPosts) {
+    // The publisher's posts are read somewhere else, so this address is the way onto the
+    // list and nothing more: the subscribe page's own answer, form or not.
+    const name = opts.identity.name;
+    main =
+      opts.signups === "open"
+        ? `<h1 class="r-h1">${escapeHtml(name ? `Subscribe to ${name}` : "Subscribe")}</h1>` +
+          `<p class="r-lead">Get the next post delivered to your inbox.</p>` +
+          subscribeFormHtml()
+        : signupsClosedHtml(opts.signups);
+  } else if (!featured && open) {
+    // With nothing listed yet, the page is the subscribe form, so the first visitor (or the
+    // email provider's reviewer) sees what the newsletter is and how joining it works
+    // without a click; the masthead's call to action would then point at the form beside it.
     const name = opts.identity.name;
     main =
       `<h1 class="r-h1">${escapeHtml(name ? `Subscribe to ${name}` : "Subscribe")}</h1>` +
       `<p class="r-lead">No posts yet. Subscribe to get the first one in your inbox.</p>` +
       subscribeFormHtml();
-  } else if (!opts.featured) {
+  } else if (!featured) {
     // Signups are closed, so the page invites no one to subscribe.
     main = `<p class="r-empty">No posts yet.</p>`;
   } else {
-    const f = opts.featured;
+    const f = featured;
     const feature =
       `<p class="r-ey">Latest post</p>` +
       `<article class="r-feat"><p class="r-k">${escapeHtml(f.dateLabel)}</p>` +
@@ -534,18 +562,19 @@ export function landingPage(opts: {
   }
   return readerPage({
     identity: opts.identity,
-    // The masthead's call to action only while the subscribe page takes signups (SPEC §7).
-    subscribeUrl: formHere || !opts.signupsOpen ? undefined : opts.subscribeUrl,
+    // The masthead's call to action only on the page of posts, which has no form of its
+    // own, and only while the subscribe page takes signups (SPEC §7).
+    subscribeUrl: featured && open ? opts.subscribeUrl : undefined,
     homeUrl: opts.homeUrl,
     // The front door is titled by the publication; with no name, by what it is.
     title: opts.identity.name || "Home",
     mainHtml: main,
     devDashboardUrl: opts.devDashboardUrl,
     describe: siteDescription(opts.identity, opts.homeUrl),
-    // With nothing listed yet, whether it shows the form follows signups, which can open or
-    // pause at any moment (SPEC §7), so it is never served stale. Once a post is listed it
-    // doesn't depend on them, and stays briefly cacheable.
-    fresh: !opts.featured,
+    // Without a post shown, what the page says follows signups, which can open or pause at
+    // any moment (SPEC §7), so it is never served stale. A page of posts doesn't depend on
+    // them, and stays briefly cacheable.
+    fresh: !featured,
   });
 }
 

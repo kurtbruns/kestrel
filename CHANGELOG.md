@@ -14,8 +14,12 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 - A publication can name its own website: **Settings → Publication identity → Website** (`publication.website` in the API). The reader pages then link it from the far corner of their masthead, by its host, a post's own page excepted, so a newsletter on a subdomain has a way back to the main site. Only an `http` or `https` address is kept, and it is no part of any email (SPEC §5, §9).
 
+- **Settings → Reader pages** has a switch, **Show latest posts on the home page** (`home.show_posts` in the API, which Claude can set too), on until you turn it off. Off, the home page is the subscribe form alone, for a publication whose posts are read on its own website, and says what the subscribe page says while signups aren't open or are paused. Only the home page changes: every post keeps its address and the archive still lists them (SPEC §5, §9).
+
 ### Changed
 
+- The name at the top of a post's page, and of its web version, leads to the home page, where it led to the archive list. When the archive is served on another origin (`ARCHIVE_ORIGIN`), it still leads to the archive list there (SPEC §5).
+- Settings → Reader pages calls the home page **Home page**, where its outline read **Landing page**.
 - The masthead's button on the home page and the archive index reads **Subscribe**, where it read **Subscribe here →**. With a website set, the button comes first and the website sits in the far corner; on a narrow screen the button stays beside the name (SPEC §5).
 
 ## [1.28.0] - 2026-12-02

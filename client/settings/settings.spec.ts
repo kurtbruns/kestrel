@@ -135,6 +135,24 @@ describe("settings view", () => {
     await vi.advanceTimersByTimeAsync(0);
   }
 
+  it("saves the home page's switch alone and at once, leaving unsaved edits as they are (SPEC §9)", async () => {
+    await open([{ path: "/api/settings", reply: () => response() }, listPut]);
+    // Its section sets something now, so it wears both chips.
+    expect($$("#settings-reader-pages .set-chip").map((c) => c.textContent?.trim())).toEqual([
+      "Editable",
+      "Preview",
+    ]);
+    const tagline = $<HTMLInputElement>("#setTagline");
+    tagline.value = "An unsaved line";
+    tagline.dispatchEvent(new Event("input", { bubbles: true }));
+    $<HTMLButtonElement>("#homePosts").click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(puts(fake)).toEqual([{ home: { show_posts: false } }]);
+    expect($<HTMLButtonElement>("#homePosts").getAttribute("aria-checked")).toBe("false");
+    expect(tagline.value).toBe("An unsaved line");
+    expect(fake.unhandled).toEqual([]);
+  });
+
   it("renders the identity, the email preview, the provider and deployment reflections, the recipients, the subscribe embed, and the confirmation preview", async () => {
     await open();
     expect($<HTMLInputElement>("#setName").value).toBe("Birds Weekly");

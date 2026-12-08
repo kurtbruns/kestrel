@@ -1,5 +1,6 @@
-// Settings' Reader pages section: every page a reader can land on (SPEC §5), as an outline
-// beside one framed page. The journeys are the outline's headings and never controls, and
+// Settings' Reader pages section: the home page's one choice, whether it lists the latest
+// posts (SPEC §5, §9), as a switch that saves at once, over every page a reader can land
+// on, as an outline beside one framed page. The journeys are the outline's headings and never controls, and
 // the pages are its rows, so the two levels can't be mistaken for each other and every
 // page is in view, the hard-to-reach ones included. A narrow card folds the outline into
 // one grouped select. The journeys and their pages are shared/'s list; each page is
@@ -21,6 +22,7 @@ import { $, $$ } from "../ui/dom";
 import { framedCopy } from "../ui/email_frame";
 import { type Html, html } from "../ui/html";
 import { type IconName, icon } from "../ui/icons";
+import { toast } from "../ui/widgets";
 
 /** What the previews of pages that invite readers to subscribe add, since every preview
  *  shows signups open whatever this instance's are (SPEC §5). */
@@ -58,18 +60,31 @@ const STATE_NOTES: StateNotes = {
     invalid: "When an unsubscribe link is broken or mistyped.",
   },
   reading: {
-    landing: `What anyone sees when they visit your newsletter’s website. The posts are samples. ${SHOWN_OPEN}`,
+    landing: `What anyone sees when they visit your newsletter’s home page. The posts are samples. ${SHOWN_OPEN}`,
     archive: `Every post in your archive. These are samples. ${SHOWN_OPEN}`,
     post: "The web version of a post that went out. Readers reach it from View in browser in its email, or from your archive.",
-    "landing-empty": `Your newsletter’s website before your first post goes out. ${SHOWN_OPEN}`,
+    "landing-empty": `Your newsletter’s home page before your first post goes out. ${SHOWN_OPEN}`,
     "archive-empty": `Your archive before your first post goes out. ${SHOWN_OPEN}`,
     "not-found": "When a reader follows a link to a post that isn’t there, or isn’t out yet.",
     "no-page": "When a reader opens any other address with no page, such as a mistyped link.",
   },
 };
 
-/** The line for one page of the list. */
-function stateNote(j: ReaderJourney, s: ReaderPageState): string {
+/** The home page's line while it is the subscribe form alone, with posts sent or not. */
+const HOME_FORM_ONLY = `What anyone sees when they visit your newsletter’s home page: the subscribe form alone, since it doesn’t show your latest posts. ${SHOWN_OPEN}`;
+
+/** The home page's switch, described as it stands, and the line under both. */
+const HOME_POSTS_ON = "The home page lists your latest posts.";
+const HOME_POSTS_OFF = "The home page is the subscribe form alone.";
+const HOME_POSTS_SCOPE =
+  "Only the home page changes. Each public post keeps its address, and the archive still lists them.";
+
+/** The line for one page of the list. The two home page rows say what the switch made of
+ *  them, so the note never describes posts the framed page doesn't show. */
+function stateNote(j: ReaderJourney, s: ReaderPageState, showPosts = true): string {
+  if (!showPosts && j.id === "reading" && (s.id === "landing" || s.id === "landing-empty")) {
+    return HOME_FORM_ONLY;
+  }
   const notes: Partial<Record<string, string>> = STATE_NOTES[j.id];
   // The map's type gives every listed page a line, so this never falls back.
   return notes[s.id] ?? "";
@@ -130,12 +145,21 @@ function picker(): Html {
   })}</select>`;
 }
 
-/** The section's markup, under the head the page builds for every section. */
-export function readerPagesSection(head: Html): Html {
+/** The section's markup, under the head the page builds for every section. `showPosts` is
+ *  the home page's choice as saved. */
+export function readerPagesSection(head: Html, showPosts: boolean): Html {
   return html`
     <section class="set-sec set-rp-sec" id="readerPages">
       ${head}
-      <p class="set-lede">Every page a reader can land on, exactly as they see it, with your publication’s identity and sample values. Nothing here changes a page; it shows the ones that are hard to reach by hand.</p>
+      <p class="set-lede">What your home page shows, then every page a reader can land on, exactly as they see it, with your publication’s identity and sample values, the ones that are hard to reach by hand included.</p>
+      <div class="set-card set-sw-card">
+        <div class="set-sw-text">
+          <p class="set-sw-label" id="homePostsLabel">Show latest posts on the home page</p>
+          <p class="set-sw-desc" id="homePostsDesc">${showPosts ? HOME_POSTS_ON : HOME_POSTS_OFF}</p>
+          <p class="set-sw-desc">${HOME_POSTS_SCOPE}</p>
+        </div>
+        <button type="button" class="set-sw" id="homePosts" role="switch" aria-checked="${String(showPosts)}" aria-labelledby="homePostsLabel" aria-describedby="homePostsDesc"><span class="set-sw-knob"></span></button>
+      </div>
       <div class="set-card set-rp">
         <nav class="set-rp-nav" aria-label="Reader pages">${outline()}</nav>
         <div class="set-rp-pick">${picker()}</div>
@@ -167,12 +191,20 @@ export function readerPageAddress(at: ReaderPageAddress, d: DeploymentView): str
   return `${base}${at.path}`.replace(/^https?:\/\//, "");
 }
 
+/** The home page's choice as the section holds it: the saved value, and the save of a new
+ *  one, which answers with the value the server stored. */
+export interface HomePostsChoice {
+  showPosts: boolean;
+  save(next: boolean): Promise<boolean>;
+}
+
 /** The section's controls, once its markup is in the document. `refresh` re-reads the
  *  page shown, for after any save, since one may have changed the identity it wears. */
 export function mountReaderPages(
   root: HTMLElement,
   deployment: DeploymentView,
   signal: AbortSignal,
+  home: HomePostsChoice,
 ): { refresh(): void } {
   const nav = $(".set-rp-nav", root);
   const select = $<HTMLSelectElement>("#rpSelect", root);
@@ -184,6 +216,7 @@ export function mountReaderPages(
   let journey: ReaderJourney = READER_JOURNEYS[0];
   let state: ReaderPageState = journey.states[0];
   let width: PreviewWidth = "desktop";
+  let showPosts = home.showPosts;
   // Only the latest read paints: a slow one answered after a later click is dropped.
   let seq = 0;
   let watch: ResizeObserver | null = null;
@@ -200,7 +233,7 @@ export function mountReaderPages(
     select.value = `${journey.id}/${state.id}`;
     $("#rpJourney", root).textContent = journey.label;
     $("#rpState", root).textContent = state.label;
-    $("#rpNote", root).textContent = stateNote(journey, state);
+    $("#rpNote", root).textContent = stateNote(journey, state, showPosts);
     $("#rpAt", root).textContent = readerPageAddress(state.at, deployment);
   };
 
@@ -290,6 +323,42 @@ export function mountReaderPages(
       o.setAttribute("aria-pressed", String(o.dataset.width === w));
     }
     stage.classList.toggle("phone", w === "phone");
+  });
+
+  // The switch acts at once, as a switch reads (DESIGN §6): it saves the one field, says so
+  // in a toast, and the framed page is read again, so a home page on show follows it.
+  const sw = $<HTMLButtonElement>("#homePosts", root);
+  // One save at a time: a click during one is dropped rather than queued, and the switch
+  // keeps focus, which disabling it would take.
+  let saving = false;
+  sw.addEventListener("click", async () => {
+    if (saving) {
+      return;
+    }
+    saving = true;
+    sw.setAttribute("aria-busy", "true");
+    try {
+      showPosts = await home.save(!showPosts);
+    } catch (e) {
+      // The switch stays where it was, which is what is saved.
+      toast(`Not saved: ${describeError(e)}`);
+      return;
+    } finally {
+      saving = false;
+      sw.removeAttribute("aria-busy");
+    }
+    sw.setAttribute("aria-checked", String(showPosts));
+    $("#homePostsDesc", root).textContent = showPosts ? HOME_POSTS_ON : HOME_POSTS_OFF;
+    toast(
+      showPosts
+        ? "Your home page shows your latest posts"
+        : "Your home page is the subscribe form alone",
+    );
+    if (signal.aborted) {
+      return;
+    }
+    paintChoice();
+    void load();
   });
 
   paintChoice();

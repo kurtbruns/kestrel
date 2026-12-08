@@ -3,7 +3,8 @@
  * on, rendered by the code that serves the real page, with the publication's saved
  * identity and sample values in place of a reader's, and nothing else: the frame Settings
  * holds it in says it is a preview, so the page is exactly a reader's. Each shows the
- * publication once set up, and the Reading pages that offer signing up (the landing page
+ * publication once set up, the home page as the publisher's choice makes it (its posts, or
+ * the subscribe form alone), and the Reading pages that offer signing up (the home page
  * and the archive, with posts and without) show signups open, whatever this instance's are
  * now: the pages readers get while they aren't open are previews of their own (Not open
  * yet, Paused), so a publisher mid-setup still sees what readers will get. Authed, and never a
@@ -12,7 +13,7 @@
  */
 
 import { findReaderPage } from "../../shared/reader_pages";
-import { getSettings } from "../db/settings";
+import { getSettings, getSettingsForDisplay } from "../db/settings";
 import { notFound } from "../lib/errors";
 import { archiveIndexPage, landingPage, type ReaderIdentity } from "../lib/page";
 import { POST_PAGE_SECURITY_HEADERS } from "../lib/page_headers";
@@ -38,7 +39,7 @@ import {
   unsubscribedPage,
   unsubscribeInvalidPage,
 } from "./public";
-import { archiveHomeUrl, readerIdentity } from "./reader";
+import { archiveHomeUrl, identityOf, readerIdentity } from "./reader";
 import { SAMPLE_POST_SUBJECT, sampleRenderInput } from "./render_actions";
 
 /** The address a preview shows where a reader's own would be. */
@@ -91,16 +92,18 @@ async function previewOf(c: RequestContext, journey: string, state: string): Pro
     case "unsubscribe/invalid":
       return unsubscribeInvalidPage(c);
     case "reading/landing": {
-      const identity = await readerIdentity(c, c.config);
+      const settings = await getSettingsForDisplay(c.env.DB);
+      const identity = identityOf(settings, c.config);
       const [featured, ...recent] = samplePosts(c, identity, Date.now());
       return landingPage({
         identity,
         subscribeUrl,
         homeUrl: home,
         archiveUrl: archiveHomeUrl(c.config),
+        showPosts: settings.home.showPosts,
         featured,
         recent,
-        signupsOpen: true,
+        signups: "open",
       });
     }
     case "reading/archive": {
@@ -114,15 +117,18 @@ async function previewOf(c: RequestContext, journey: string, state: string): Pro
       });
     }
     // The same two pages before the first post is sent.
-    case "reading/landing-empty":
+    case "reading/landing-empty": {
+      const settings = await getSettingsForDisplay(c.env.DB);
       return landingPage({
-        identity: await readerIdentity(c, c.config),
+        identity: identityOf(settings, c.config),
         subscribeUrl,
         homeUrl: home,
         archiveUrl: archiveHomeUrl(c.config),
+        showPosts: settings.home.showPosts,
         recent: [],
-        signupsOpen: true,
+        signups: "open",
       });
+    }
     case "reading/archive-empty":
       return archiveIndexPage({
         identity: await readerIdentity(c, c.config),

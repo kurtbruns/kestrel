@@ -52,6 +52,22 @@ async function preview(journey: string, state: string): Promise<Response> {
 }
 
 describe("reader page previews (SPEC §5)", () => {
+  it("show the home page as the publisher's choice makes it, with signups open", async () => {
+    await updateSettings(env.DB, { home: { show_posts: false } });
+    // Not open on this instance, which a preview never shows.
+    await env.DB.prepare("DELETE FROM sending").run();
+    for (const state of ["landing", "landing-empty"]) {
+      const html = await (await preview("reading", state)).text();
+      expect(html, state).toContain(`Subscribe to ${publication}`);
+      expect(html, state).toContain("Get the next post delivered to your inbox.");
+      expect(html, state).toContain('name="email"');
+      expect(html, state).not.toContain("Latest post");
+      expect(html, state).not.toContain("No posts yet");
+    }
+    // The archive's preview keeps its posts: only the home page changes.
+    expect(await (await preview("reading", "archive")).text()).toContain("What the river kept");
+  });
+
   it("are admin-only", async () => {
     const res = await SELF.fetch(`${base}${readerPagePath("subscribe", "form")}`);
     expect(res.status).toBe(401);

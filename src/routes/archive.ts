@@ -12,6 +12,7 @@
 import { formatPublicationDate } from "../../shared/time_zone";
 import { getBySlug, getByUnlistedToken, type PostRow } from "../db/posts";
 import { listPublishedPosts, publishedSendForPost, type SendRow } from "../db/sends";
+import { getSettingsForDisplay } from "../db/settings";
 import type { Config } from "../env";
 import { archiveAnswers } from "../lib/archive_address";
 import { describeHead, type PageDescription, postDescription } from "../lib/describe";
@@ -36,7 +37,14 @@ import { fillDeliveryTokens } from "../render/template_engine";
 import type { RequestContext } from "../router";
 import { param } from "../router";
 import { readSignups } from "../services/sending";
-import { archiveHomeUrl, devDashboardUrl, readerIdentity, readerMessage } from "./reader";
+import {
+  archiveHomeUrl,
+  devDashboardUrl,
+  identityOf,
+  postHomeUrl,
+  readerIdentity,
+  readerMessage,
+} from "./reader";
 
 /** A post's date as the reader surface shows it: the publication's day, from its time zone
  *  (SPEC §9), with no zone named; the day in UTC while none is set. Computed when the page is
@@ -49,14 +57,18 @@ export function formatPublishedDate(
 }
 
 /** The public front door (§5): a home page featuring the latest post over a few
- *  recent ones, with the publication identity and a subscribe call to action. Never
+ *  recent ones, with the publication identity and a subscribe call to action, or the
+ *  subscribe form alone when the publisher has turned the posts off (§9). Never
  *  bounces a visitor toward an admin path (§11). */
 export async function landing(c: RequestContext): Promise<Response> {
-  const [posts, identity, signups] = await Promise.all([
-    listPublishedPosts(c.env.DB, 6),
-    readerIdentity(c, c.config),
+  const [settings, signups] = await Promise.all([
+    getSettingsForDisplay(c.env.DB),
     readSignups(c.env.DB, c.config),
   ]);
+  const identity = identityOf(settings, c.config);
+  const showPosts = settings.home.showPosts;
+  // The form-only page lists nothing, so it reads no posts.
+  const posts = showPosts ? await listPublishedPosts(c.env.DB, 6) : [];
   const mapped = posts.map((i) => ({
     title: i.subject,
     url: archiveUrl(c.config, i.slug),
@@ -68,9 +80,10 @@ export async function landing(c: RequestContext): Promise<Response> {
     subscribeUrl: `${c.config.appOrigin}/subscribe`,
     homeUrl: `${c.config.appOrigin}/`,
     archiveUrl: archiveHomeUrl(c.config),
+    showPosts,
     featured,
     recent,
-    signupsOpen: signups === "open",
+    signups,
     devDashboardUrl: devDashboardUrl(c.config),
   });
 }
@@ -121,9 +134,10 @@ export function webVersion(
   const masthead = archiveMasthead({
     name: opts.identity.name,
     dateLabel: formatPublishedDate(opts.dateMs, opts.identity),
-    // Back to the archive index the post belongs to, on the same (archive) origin —
-    // so an apex-hosted post stays on the apex instead of jumping to the app subdomain.
-    indexUrl: archiveHomeUrl(opts.config),
+    // The home page, or the archive list when the archive is on another origin, so an
+    // apex-hosted post stays on the apex instead of jumping to the app subdomain.
+    homeUrl: postHomeUrl(opts.config),
+    leadsHome: opts.config.archiveOrigin === opts.config.appOrigin,
   });
   const dev = archiveDevDashboardChrome(opts.devDashboardUrl);
   // Same delivery resolver as a real send, one phase later — then swap the inert anchors.

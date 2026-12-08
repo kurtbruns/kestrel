@@ -78,6 +78,12 @@ export interface StoredConfirmationEmail {
   reassurance: string;
 }
 
+/** The home page's one choice (SPEC §5): whether it lists the latest posts, or is the
+ *  subscribe form alone. Never part of an email, so changing it re-makes nothing. */
+export interface HomeSettings {
+  showPosts: boolean;
+}
+
 /** Editable, non-secret preferences. Extend here (not the schema) to add one. */
 export interface AppSettings {
   /** Default recipients pre-filled into the Send-test flow. */
@@ -99,6 +105,8 @@ export interface AppSettings {
    * sender, are deploy config (SPEC §9).
    */
   notifications: NotificationPrefs;
+  /** What the home page shows (SPEC §5). */
+  home: HomeSettings;
   /**
    * The publication's time zone (SPEC §9): an IANA name as the runtime resolves it, or null
    * until someone sets it. Required before anything is scheduled or sent, and never set
@@ -159,6 +167,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   emailTemplate: "",
   confirmationEmail: storedConfirmation(DEFAULT_CONFIRMATION_EMAIL),
   notifications: { to: [] },
+  home: { showPosts: true },
   timeZone: null,
 };
 
@@ -243,10 +252,18 @@ function coerce(raw: unknown): AppSettings {
         ? coerceConfirmation(o.confirmationEmail)
         : storedConfirmation(DEFAULT_CONFIRMATION_EMAIL),
     notifications: coerceNotifications(o.notifications),
+    home: coerceHome(o.home),
     // A name the runtime no longer knows reads as unset, which refuses sending loudly rather
     // than dating and scheduling by a zone that can't be read.
     timeZone: typeof o.timeZone === "string" ? resolveTimeZone(o.timeZone) : null,
   };
+}
+
+/** The home page's choice as stored. Only a stored `false` turns the posts off, so a row
+ *  saved before the choice existed, or holding anything else, lists them as it always did. */
+function coerceHome(raw: unknown): HomeSettings {
+  const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return { showPosts: o.showPosts !== false };
 }
 
 /** Coerce a stored notifications blob to its list of addresses. A single address, as a row
@@ -481,6 +498,7 @@ export function applyPatch(current: AppSettings, patch: SettingsPatch): AppSetti
     publication: { ...current.publication },
     confirmationEmail: { ...current.confirmationEmail },
     notifications: { to: [...current.notifications.to] },
+    home: { ...current.home },
   };
 
   if (patch.test_recipients !== undefined) {
@@ -570,6 +588,12 @@ export function applyPatch(current: AppSettings, patch: SettingsPatch): AppSetti
   }
   if (patch.notifications?.to !== undefined) {
     next.notifications.to = normalizeNotifyTo(patch.notifications.to);
+  }
+  if (patch.home?.show_posts !== undefined) {
+    if (typeof patch.home.show_posts !== "boolean") {
+      throw new SettingsFieldError("home.show_posts", "home.show_posts must be true or false.");
+    }
+    next.home.showPosts = patch.home.show_posts;
   }
   if (patch.time_zone !== undefined) {
     next.timeZone = normalizeTimeZone(patch.time_zone);

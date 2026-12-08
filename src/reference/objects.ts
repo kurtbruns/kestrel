@@ -886,7 +886,7 @@ const SETTINGS_FIELDS: ReferenceField[] = [
     name: "settings",
     type: "object",
     description:
-      "The runtime preferences: `test_recipients`, `publication` (`name`, `tagline`, `website`, `address`, `logo_url`), `email_template`, `confirmation_email` and its `confirmation_email_default`, and `notifications.to`, the list of addresses notifications go to (empty for none). Never a secret.",
+      "The runtime preferences: `test_recipients`, `publication` (`name`, `tagline`, `website`, `address`, `logo_url`), `email_template`, `confirmation_email` and its `confirmation_email_default`, `notifications.to`, the list of addresses notifications go to (empty for none), and `home.show_posts`, whether the home page lists the latest posts or is the subscribe form alone. Never a secret.",
   },
   {
     name: "settings.time_zone",
