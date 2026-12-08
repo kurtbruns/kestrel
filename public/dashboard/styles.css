@@ -6239,6 +6239,69 @@ button.set-embed-copy svg {
   width: 14px;
   height: 14px;
 }
+/* Where readers land: the card's last band, closed to one row until opened. The row is the
+   whole band's width so it is an easy target, its title set like the other bands' and what
+   readers get now at its right end, as the band's value. */
+.set-land {
+  border-top: 1px solid var(--line);
+}
+button.set-land-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 0;
+  padding: 15px 18px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+}
+button.set-land-head:hover {
+  background: var(--hover);
+}
+/* A chevron drawn from two borders, pointing right while closed and down while open. */
+.set-land-chev {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  margin: 0 3px 0 2px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(-45deg);
+}
+.set-land-head[aria-expanded="true"] .set-land-chev {
+  transform: translateY(-2px) rotate(45deg);
+}
+.set-land-now {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--muted);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+/* The fields sit under the title, past the chevron, at a reading width. */
+.set-land-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 620px;
+  padding: 0 18px 18px 38px;
+}
+.set-land-panel > .set-way-line {
+  margin: 0;
+}
+.set-land-panel > .set-field + .set-field {
+  margin-top: 0;
+}
+.set-land-panel .field-hint {
+  margin-bottom: 0;
+}
 @container (max-width: 620px) {
   /* No room beside the title: the toggle drops under the band's line, at its left. */
   .set-way-head {
@@ -6966,6 +7029,16 @@ button.set-embed-copy svg {
   background: var(--accent-soft);
   color: var(--accent);
   font-weight: 600;
+}
+/* A page one of the publisher's own takes the place of says where readers go instead, at
+   the row's right end, in the amber a notice wears since it changes what the page means. */
+.set-rp-there {
+  margin-left: auto;
+  padding-left: 6px;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--warn-fg);
+  white-space: nowrap;
 }
 .set-rp-item.off {
   color: var(--muted);

@@ -645,7 +645,7 @@ export function createRouter({
       resource: "settings",
       title: "Update the settings",
       summary:
-        "Update runtime preferences: test recipients, the publication identity, the time zone, the email template, the confirmation email wording.",
+        "Update runtime preferences: test recipients, the publication identity, the time zone, the email template, the confirmation email wording, where readers land after subscribing and confirming.",
       description:
         "Every field is optional: send only what changes. Saving a changed template, or an identity field the template renders, re-makes every scheduled send's email at once, once the client acknowledges those sends by id in `remake`; a save that leaves the email's inputs unchanged asks nothing. `GET /api/settings` lists them under `in_use` beforehand. Changing `time_zone` moves no scheduled send: each keeps its moment, and `time_zone_readings` says how each now reads.",
       example: {
@@ -711,6 +711,18 @@ export function createRouter({
           type: "boolean",
           description:
             "Whether the home page lists the latest posts. `false` makes it the subscribe form alone; posts keep their addresses and the archive still lists them.",
+        },
+        {
+          name: "subscribe.after_subscribe_url",
+          type: "string | null",
+          description:
+            "Where a reader's browser is sent once their signup is accepted, in place of the \"Check your inbox\" page: a page on the publisher's own site, as an `http` or `https` address with a host and no sign-in part, at most 300 characters. `null` or `\"\"` keeps Kestrel's page. It applies to every signup, from the subscribe page and an embedded form alike; a request that asks for JSON is never redirected, and nothing about the reader is added to the address. An address on this app's own origin is a 400. Set it only to an address the publisher gives as their own page.",
+        },
+        {
+          name: "subscribe.after_confirm_url",
+          type: "string | null",
+          description:
+            "Where a reader's browser is sent once they are confirmed, in place of the \"You're subscribed\" page, under the same rules as `subscribe.after_subscribe_url`.",
         },
         {
           name: "time_zone",
@@ -2580,7 +2592,7 @@ export function createRouter({
       title: "Request a subscription",
       summary: "Request a subscription; starts the double opt-in (confirmation email).",
       description:
-        "Answers alike whatever the address's state, before any confirmation is sent, so neither the reply nor its timing reveals list membership. A confirmation goes out only when due: never to a confirmed or suppressed address, at most one per cooldown. One the provider refuses is logged and changes nothing. Every request the form takes, JSON or page alike, sets a cookie with a fresh random value (HttpOnly, `Path=/confirm`, lasting as long as a link, `Cache-Control: no-store`), and the link that goes out, if one does, is bound to it, so opening the link in this browser confirms at once; a request inside the cooldown sends nothing and binds the link already sent to its browser instead, so the browser that asked most recently is the one that confirms in one click. The address is read only from the body, never the query string, so it stays out of every URL; a request whose body carries none is a 400, as an address that isn't one is, and a form gets the page saying so.",
+        "Answers alike whatever the address's state, before any confirmation is sent, so neither the reply nor its timing reveals list membership. A confirmation goes out only when due: never to a confirmed or suppressed address, at most one per cooldown. One the provider refuses is logged and changes nothing. Every request the form takes, JSON or page alike, sets a cookie with a fresh random value (HttpOnly, `Path=/confirm`, lasting as long as a link, `Cache-Control: no-store`), and the link that goes out, if one does, is bound to it, so opening the link in this browser confirms at once; a request inside the cooldown sends nothing and binds the link already sent to its browser instead, so the browser that asked most recently is the one that confirms in one click. The address is read only from the body, never the query string, so it stays out of every URL; a request whose body carries none is a 400, as an address that isn't one is, and a form gets the page saying so. With `subscribe.after_subscribe_url` saved in the settings, an accepted form request is answered with a page that forwards to that address in place of the check-your-inbox page, for every address alike and with nothing added to it; a JSON request is answered in JSON as ever.",
       accepts: ["application/json", "application/x-www-form-urlencoded", "multipart/form-data"],
       body: [
         {
@@ -2616,7 +2628,7 @@ export function createRouter({
       summary:
         "Confirmation landing page (`?token=`): confirms at once in the browser that asked for the link, and otherwise shows the button that does.",
       description:
-        "Opening a live link in the browser that asked for it, the one holding the cookie the subscribe form set when the link was sent, confirms at once (`via: \"link\"` in the consent evidence), shows the confirmed page, and clears the cookie. Anywhere else, a mail scanner, another device, or a browser holding another link's cookie, opening it records nothing and the page's button POSTs the token. An expired link's page offers to send a fresh one instead.",
+        "Opening a live link in the browser that asked for it, the one holding the cookie the subscribe form set when the link was sent, confirms at once (`via: \"link\"` in the consent evidence), shows the confirmed page, and clears the cookie. Anywhere else, a mail scanner, another device, or a browser holding another link's cookie, opening it records nothing and the page's button POSTs the token. An expired link's page offers to send a fresh one instead. With `subscribe.after_confirm_url` saved in the settings, a link that confirms, or that already has, answers with a page that forwards to that address in place of the confirmed page.",
       query: [
         {
           name: "token",
@@ -2634,7 +2646,7 @@ export function createRouter({
       title: "Confirm a subscription",
       summary: "Confirm a subscription: the landing page's button (form field `token`).",
       description:
-        'Records consent with `via: "button"` in the consent evidence, beside the IP the press came from.',
+        'Records consent with `via: "button"` in the consent evidence, beside the IP the press came from. With `subscribe.after_confirm_url` saved in the settings, the answer is a page that forwards to that address in place of the confirmed page.',
       handler: publicRoutes.confirm,
     },
     {

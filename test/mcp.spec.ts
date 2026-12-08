@@ -622,6 +622,26 @@ describe("a tool call runs its routes as the person, via Claude (SPEC §11, Who 
     expect((await callOk("get_publication", {})).publication.name).not.toBe("Renamed");
   });
 
+  it("saves where readers land after subscribing and confirming, and answers with both (SPEC §7)", async () => {
+    const saved = await callOk("update_settings", {
+      subscribe: { after_subscribe_url: "https://example.com/check-your-inbox" },
+    });
+    expect(saved.subscribe).toEqual({
+      after_subscribe_url: "https://example.com/check-your-inbox",
+      after_confirm_url: null,
+    });
+    const refused = await callTool("update_settings", {
+      subscribe: { after_confirm_url: "example.com/welcome" },
+    });
+    expect(refused.isError).toBe(true);
+    expect(refused.text.split("\n")).toEqual([
+      "Refused: HTTP 400 bad_request. Enter a full web address, starting with https:// or http://.",
+      "Next move: Fix the request.",
+      "Fix: `subscribe.after_confirm_url`.",
+    ]);
+    expect((await callOk("update_settings", {})).subscribe.after_confirm_url).toBeNull();
+  });
+
   it("answers where mail goes as saved, first, after any settings save, and tests the notifications there", async () => {
     const before = await callTool("test_notifications", {});
     expect(before.isError).toBe(true);
@@ -659,7 +679,7 @@ describe("a tool call runs its routes as the person, via Claude (SPEC §11, Who 
     expect(Object.keys(tool?.inputSchema.properties ?? {})).not.toContain("email_template");
     const template = await callTool("update_settings", { email_template: "<p>x</p>" });
     expect(template.text).toBe(
-      "`email_template` isn't an argument update_settings takes; it takes `publication`, `test_recipients`, `notifications`, `confirmation_email`, `home`, `time_zone`, `remake`.",
+      "`email_template` isn't an argument update_settings takes; it takes `publication`, `test_recipients`, `notifications`, `confirmation_email`, `home`, `subscribe`, `time_zone`, `remake`.",
     );
   });
 
@@ -931,12 +951,13 @@ describe("a tool call runs its routes as the person, via Claude (SPEC §11, Who 
 
 describe("what a tool answers stays small and whole", () => {
   // Raised from 25 KB for the publication's clock (get_time, and `time_zone` beside each fire
-  // time a tool takes), and from 28 KB for the publication's website, which update_settings
-  // takes beside the name and tagline: the list stood within a hundred bytes of the limit.
-  it("keeps the whole tool list under 29 KB, so growing it is a decision", async () => {
+  // time a tool takes), from 28 KB to 29 KB for the publication's website, which update_settings
+  // takes beside the name and tagline, and from 29 KB to 30 KB for the pages readers land on
+  // after subscribing and confirming, which it takes too.
+  it("keeps the whole tool list under 30 KB, so growing it is a decision", async () => {
     const res = await rpc("tools/list", {}, await adminAuth(PERSON));
     const size = new TextEncoder().encode(await res.text()).length;
-    expect(size).toBeLessThan(29 * 1024);
+    expect(size).toBeLessThan(30 * 1024);
   });
 
   it("cuts a long Markdown answer at a line, or at the limit when no line ends before it", () => {

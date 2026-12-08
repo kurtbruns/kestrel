@@ -1153,6 +1153,132 @@ describe("settings view", () => {
     expect($(".set-embed", ways[1]).nextElementSibling?.id).toBe("embedCopy");
   });
 
+  describe("where readers land (SPEC §7)", () => {
+    const CHECK = "https://example.com/check-your-inbox";
+    const WELCOME = "https://example.com/welcome";
+    const toggle = () => $<HTMLButtonElement>("#landToggle");
+    const field = (id: string) => $<HTMLInputElement>(`#${id}`);
+    const hints = () =>
+      ["landSubscribeHint", "landConfirmHint"].map((id) => $(`#${id}`).textContent);
+    const save = () => $<HTMLButtonElement>("#landSave");
+    const there = () =>
+      $$(".set-rp-there:not([hidden])").map((m) => m.closest("button")?.dataset.state);
+
+    it("is closed with nothing set, and opens on two empty fields that keep Kestrel's pages", async () => {
+      await open();
+      expect(toggle().getAttribute("aria-expanded")).toBe("false");
+      expect($("#landPanel").hidden).toBe(true);
+      expect($("#landNow").textContent).toBe("Make sign-up part of your website");
+      toggle().click();
+      expect(toggle().getAttribute("aria-expanded")).toBe("true");
+      expect($("#landPanel").hidden).toBe(false);
+      expect([field("landSubscribe").placeholder, field("landConfirm").placeholder]).toEqual([
+        CHECK,
+        WELCOME,
+      ]);
+      expect(hints()).toEqual([
+        "Empty, so readers see Kestrel’s “Check your inbox” page.",
+        "Empty, so readers see Kestrel’s “You’re subscribed” page.",
+      ]);
+      expect($("#landFoot").textContent).toBe(
+        "Fill in either one, or both. Kestrel redirects a reader only when the step succeeds, and adds nothing about them to the address.",
+      );
+      // Nothing typed, so nothing to save, and no page of the reader's is marked replaced.
+      expect(save().disabled).toBe(true);
+      expect(there()).toEqual([]);
+    });
+
+    it("stays open once an address is saved, naming the site and marking the pages it replaces", async () => {
+      await open([
+        {
+          path: "/api/settings",
+          reply: () =>
+            response({
+              settings: { subscribe: { after_subscribe_url: CHECK, after_confirm_url: WELCOME } },
+            }),
+        },
+      ]);
+      expect(toggle().getAttribute("aria-expanded")).toBe("true");
+      expect($("#landNow").textContent).toBe("example.com after signing up");
+      expect([field("landSubscribe").value, field("landConfirm").value]).toEqual([CHECK, WELCOME]);
+      expect(hints()).toEqual([
+        "In place of Kestrel’s “Check your inbox” page.",
+        "In place of Kestrel’s “You’re subscribed” page.",
+      ]);
+      expect($("#landFoot").textContent).toBe(
+        "Leave one empty to keep Kestrel’s page for that step. Kestrel redirects a reader only when the step succeeds, and adds nothing about them to the address.",
+      );
+      expect(save().disabled).toBe(true);
+      // Reader pages says where readers go in place of the two pages.
+      expect(there()).toEqual(["check-inbox", "confirmed"]);
+      $<HTMLButtonElement>('.set-rp-item[data-state="confirmed"]').click();
+      expect($("#rpNote").textContent).toContain(
+        "Readers don’t see this page now: they’re sent to example.com/welcome, set under Ways to subscribe.",
+      );
+    });
+
+    it("saves the two addresses alone with its own Save, and counts an unsaved one as an edit to the page", async () => {
+      await open([{ path: "/api/settings", reply: () => response() }, listPut]);
+      toggle().click();
+      typeInto(field("landConfirm"), ` ${WELCOME} `);
+      expect(save().disabled).toBe(false);
+      expect(hints()[1]).toBe("In place of Kestrel’s “You’re subscribed” page.");
+      expect(mounted()?.dirty?.()).toBe(true);
+
+      save().click();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(puts(fake)).toEqual([
+        { subscribe: { after_subscribe_url: null, after_confirm_url: WELCOME } },
+      ]);
+      expect(field("landConfirm").value).toBe(WELCOME);
+      expect($("#landNow").textContent).toBe("example.com after signing up");
+      expect(save().disabled).toBe(true);
+      expect(mounted()?.dirty?.()).toBe(false);
+      expect(there()).toEqual(["confirmed"]);
+      expect(fake.unhandled).toEqual([]);
+    });
+
+    it("says why an address is refused under its field, before sending and from the server", async () => {
+      await open([
+        { path: "/api/settings", reply: () => response() },
+        {
+          method: "PUT",
+          path: "/api/settings",
+          reply: () =>
+            jsonResponse(
+              {
+                error: "bad_request",
+                message: "This is your newsletter’s own address.",
+                field: "subscribe.after_subscribe_url",
+              },
+              400,
+            ),
+        },
+      ]);
+      toggle().click();
+      typeInto(field("landSubscribe"), "example.com/thanks");
+      save().click();
+      await vi.advanceTimersByTimeAsync(0);
+      // The shared rule's words, with nothing sent.
+      expect(puts(fake)).toEqual([]);
+      expect(field("landSubscribe").classList.contains("is-invalid")).toBe(true);
+      expect($("#landPanel .field-error:not([hidden])").textContent).toBe(
+        "!Enter a full web address, starting with https:// or http://.",
+      );
+
+      typeInto(field("landSubscribe"), "https://app.birds.example/subscribe");
+      expect(field("landSubscribe").classList.contains("is-invalid")).toBe(false);
+      save().click();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(puts(fake)).toHaveLength(1);
+      expect($("#landPanel .field-error:not([hidden])").textContent).toBe(
+        "!This is your newsletter’s own address.",
+      );
+      // Still unsaved, so Save stays offered.
+      expect(save().disabled).toBe(false);
+    });
+  });
+
   it("previews the plain form as its markup renders, the field inside its label", async () => {
     await open();
     $("[data-embed='plain']").click();

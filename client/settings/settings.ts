@@ -14,7 +14,7 @@ import {
   type SettingsSavedResponse,
   type SettingsView,
 } from "../../shared/settings";
-import { withScheme } from "../../shared/website";
+import { withScheme } from "../../shared/web_address";
 import { ApiError, api } from "../api";
 import { renderSidebarBrand } from "../brand";
 import { mount, setTitle, type ViewHandle } from "../lifecycle";
@@ -138,7 +138,7 @@ export async function renderSettings(
     { onSave: () => guard.saving(saveSettings), onDiscard: discardSettings },
     signal,
   );
-  let refreshReaderPages = () => {};
+  let refreshReaderPages = (_settings: SettingsView) => {};
   const page: SettingsPage = {
     data,
     provider,
@@ -157,8 +157,9 @@ export async function renderSettings(
     applySaved(settings: SettingsView) {
       appState.appConfig = { ...data, settings };
       renderSidebarBrand();
-      // The reader pages wear the saved identity, so the one shown re-reads it.
-      refreshReaderPages();
+      // The reader pages wear the saved identity, so the one shown re-reads it, and the
+      // outline marks the pages the publisher's own now replace.
+      refreshReaderPages(settings);
     },
     // A partial write carrying the one list, so the page's other unsaved edits stay
     // unsaved and the bar keeps counting them. A list change never reaches an email, so
@@ -212,7 +213,11 @@ export async function renderSettings(
       return r.settings.home.show_posts;
     },
   });
-  refreshReaderPages = readerPages.refresh;
+  readerPages.setLanding(s.subscribe);
+  refreshReaderPages = (saved) => {
+    readerPages.setLanding(saved.subscribe);
+    readerPages.refresh();
+  };
 
   // --- save / discard. Wired into the shared save bar above; the controller runs
   // saveSettings inside busy() on its Save button, so these stay plain callbacks.
