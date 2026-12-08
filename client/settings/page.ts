@@ -20,6 +20,8 @@ import { type IconName, icon } from "../ui/icons";
 export interface SettingsBaseline {
   name: string;
   tagline: string;
+  /** The publication's website as typed, which a save stores as a full address. */
+  website: string;
   address: string;
   confirmation: ConfirmationEmailCopy;
   /** The publication's time zone (SPEC §9): as saved, or as chosen and not saved yet; null

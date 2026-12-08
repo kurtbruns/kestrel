@@ -280,7 +280,7 @@ export function settingsResponse(
   return {
     settings: {
       test_recipients: [],
-      publication: { name: "Birds Weekly", tagline: "", address: "", logo_url: "" },
+      publication: { name: "Birds Weekly", tagline: "", website: "", address: "", logo_url: "" },
       email_template: '<div>{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">out</a></div>',
       confirmation_email: { subject: "", body: "", button_label: "", reassurance: "" },
       confirmation_email_default: {

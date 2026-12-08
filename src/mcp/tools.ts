@@ -1223,6 +1223,7 @@ export const TOOL_DEFS: ToolDef[] = [
         publication: {
           name: r.settings.publication.name,
           tagline: r.settings.publication.tagline,
+          website: r.settings.publication.website,
           address: r.settings.publication.address,
         },
         confirmation_email: r.settings.confirmation_email,

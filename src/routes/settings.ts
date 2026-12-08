@@ -140,6 +140,7 @@ function publicationView(settings: AppSettings, cfg: Config): PublicationView {
   return {
     name: p.name,
     tagline: p.tagline,
+    website: p.website,
     address: p.address,
     logo_url: publicationLogoUrl(cfg.mediaPublicBase, p.logo),
   };
@@ -458,7 +459,7 @@ function readPatch(o: JsonObject): SettingsPatch {
   const p = optObject(o, "publication");
   if (p !== undefined) {
     const pub: NonNullable<SettingsPatch["publication"]> = {};
-    for (const k of ["name", "tagline", "address"] as const) {
+    for (const k of ["name", "tagline", "website", "address"] as const) {
       const v = optString(p, k, "publication");
       if (v !== undefined) {
         pub[k] = v;
