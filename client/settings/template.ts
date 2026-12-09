@@ -101,21 +101,19 @@ const EMAIL_TEMPLATE_VARS: TemplateVarGroup[] = [
   },
 ];
 
-// Three starting points; the publisher edits the HTML freely from there. Identity sits
+// Two starting points; the publisher edits the HTML freely from there. Identity sits
 // at the FOOT (a sign-off), so the email stays faithful to today's masthead-free top.
-// Signed and Plain are authored with a <style> block + classes, clean to read and edit;
-// the render inlines those rules onto each element, since most mail clients drop the
-// block. Bare bones styles only its dark-mode text and links, so it reads as a plain
-// email in the shell's base font. The preview renders a template as-is in an isolated
-// iframe, so a <style> block behaves there as it would in a mail client or on the
-// view-in-browser page.
+// Both are authored with a <style> block + classes, clean to read and edit; the render
+// inlines those rules onto each element, since most mail clients drop the block. The
+// preview renders a template as-is in an isolated iframe, so a <style> block behaves
+// there as it would in a mail client or on the view-in-browser page.
 interface TemplateExample {
   label: string;
   /** The line under its name in the "Start from example" menu. */
   description: string;
   html: string;
 }
-type ExampleKey = "signed" | "plain" | "bare";
+type ExampleKey = "signed" | "plain";
 export const EMAIL_TEMPLATE_EXAMPLES: Record<ExampleKey, TemplateExample> = {
   signed: {
     label: "Signed",
@@ -310,44 +308,13 @@ export const EMAIL_TEMPLATE_EXAMPLES: Record<ExampleKey, TemplateExample> = {
   </div>
 </div>`,
   },
-  bare: {
-    label: "Bare bones",
-    description:
-      "Your post as a plain email: no fonts, colors, or rules of its own, just the footer links. Your mailing address sits in the footer once you add one.",
-    html: `<style>
-  /* No fonts or colors of its own: the post shows as a plain email. Dark mode
-     is the one rule, so the text stays readable when a mail app darkens the
-     background. */
-  @media (prefers-color-scheme: dark) {
-    .email {
-      color: #ededed !important;
-    }
-    .email a {
-      color: #93c5fd !important;
-    }
-  }
-</style>
-
-<div class="email">
-  {{ .Post.Body }}
-
-  <div class="footer">
-    <p>
-      Powered by Kestrel{{ if .IsEmail }} ·
-      <a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a> ·
-      <a href="{{ .Email.ViewInBrowserURL }}">View in browser</a>{{ end }}
-    </p>
-    {{ if .IsEmail }}<div class="address">{{ .Publication.Address }}</div>{{ end }}
-  </div>
-</div>`,
-  },
 };
 const isExampleKey = (k: string): k is ExampleKey => Object.hasOwn(EMAIL_TEMPLATE_EXAMPLES, k);
 
 // Sample post body for the preview: representative prose inside a called-out slot, so it's
 // unmistakable where a real post's rendered Markdown lands. The prose is the plain markup the
-// Markdown render makes, with no styles of its own, so each template's rules (or, for Bare
-// bones, the lack of them) show as they will in the email; only the callout frame and its
+// Markdown render makes, with no styles of its own, so a template's rules, or its lack of them,
+// show as they will in the email; only the callout frame and its
 // label are a preview device. In a real send {{ .Post.Body }} is the rendered Markdown.
 const EMAIL_TEMPLATE_SAMPLE_BODY =
   '<div style="position:relative;border:1px dashed #93a7e6;border-radius:8px;padding:4px 14px;margin:0 0 6px">' +

@@ -17,10 +17,8 @@ function expectOnlyTheAppSerif(text: string, where: string): void {
 }
 
 describe("the app's serif in the editor", () => {
-  it("is the one each styled starting template names, and each teaches the rule it follows", () => {
-    // Bare bones names no font at all (template.spec.ts), so the shell's base font is its.
-    const { bare: _bare, ...styled } = EMAIL_TEMPLATE_EXAMPLES;
-    for (const [key, ex] of Object.entries(styled)) {
+  it("is the one each starting template names, and each teaches the rule it follows", () => {
+    for (const [key, ex] of Object.entries(EMAIL_TEMPLATE_EXAMPLES)) {
       expectOnlyTheAppSerif(ex.html, key);
       expect(ex.html, key).toContain("Name only fonts your readers already have");
     }

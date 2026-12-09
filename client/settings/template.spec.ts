@@ -46,11 +46,10 @@ describe("starting templates", () => {
   };
   const id = { name: "Birds Weekly", tagline: "", logoUrl: "", address: "" };
 
-  it("offers Signed, Plain, and Bare bones, each printing the address once set and nothing while blank", () => {
+  it("offers Signed and Plain, each printing the address once set and nothing while blank", () => {
     expect(Object.values(EMAIL_TEMPLATE_EXAMPLES).map((ex) => ex.label)).toEqual([
       "Signed",
       "Plain",
-      "Bare bones",
     ]);
     for (const ex of Object.values(EMAIL_TEMPLATE_EXAMPLES)) {
       // A blank address previews as blank, never as a placeholder the email won't have.
@@ -61,8 +60,8 @@ describe("starting templates", () => {
     }
   });
 
-  it("sets a quote off with the built-in template's grey bar, light and dark, in each styled one", () => {
-    for (const ex of [EMAIL_TEMPLATE_EXAMPLES.signed, EMAIL_TEMPLATE_EXAMPLES.plain]) {
+  it("sets a quote off with the built-in template's grey bar, light and dark", () => {
+    for (const ex of Object.values(EMAIL_TEMPLATE_EXAMPLES)) {
       expect(ex.html).toMatch(/\.email blockquote \{[^}]*border-left: 3px solid #d4d4d8;/);
       expect(ex.html).toMatch(/\.email blockquote \{[^}]*border-left-color: #52525b !important;/);
     }
@@ -76,21 +75,6 @@ describe("starting templates", () => {
     const prose = [...doc.querySelectorAll("h2, p, blockquote")];
     expect(prose.map((el) => el.tagName)).toEqual(["H2", "P"]);
     expect(prose.filter((el) => el.hasAttribute("style"))).toEqual([]);
-  });
-
-  it("leaves Bare bones unstyled in the light, giving only dark mode readable text and links", () => {
-    const { html } = EMAIL_TEMPLATE_EXAMPLES.bare;
-    const css = (html.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? "").replace(
-      /\/\*[\s\S]*?\*\//g,
-      "",
-    );
-    // Every rule sits inside the one dark-mode block: nothing outside it but whitespace.
-    expect(css.replace(/@media \(prefers-color-scheme: dark\) \{[\s\S]*\}\s*\}/, "").trim()).toBe(
-      "",
-    );
-    expect(css).toMatch(/\.email \{\s*color: #ededed !important;\s*\}/);
-    expect(css).toMatch(/\.email a \{\s*color: #93c5fd !important;\s*\}/);
-    expect(html).not.toMatch(/style="/);
   });
 
   it("marks each footer's inbox links as email-only, and the sample (the email) shows them with no tags", () => {
@@ -435,11 +419,7 @@ describe("template view", () => {
     const btn = $("#tplExamplesBtn");
     btn.click();
     expect(btn.getAttribute("aria-expanded")).toBe("true");
-    expect($$(".menu .menu-item-name").map((n) => n.textContent)).toEqual([
-      "Signed",
-      "Plain",
-      "Bare bones",
-    ]);
+    expect($$(".menu .menu-item-name").map((n) => n.textContent)).toEqual(["Signed", "Plain"]);
     $(".menu-overlay").click(); // an outside click
     expect(document.querySelector(".menu")).toBeNull();
     expect(btn.getAttribute("aria-expanded")).toBe("false");
@@ -466,12 +446,10 @@ describe("template view", () => {
       );
     const focused = () => document.activeElement?.querySelector(".menu-item-name")?.textContent;
     expect($(".menu").getAttribute("role")).toBe("menu");
-    expect($$(".menu [role='menuitem']")).toHaveLength(3);
+    expect($$(".menu [role='menuitem']")).toHaveLength(2);
     expect(focused()).toBe("Signed");
     key("ArrowDown");
     expect(focused()).toBe("Plain");
-    key("End");
-    expect(focused()).toBe("Bare bones");
     key("Home");
     expect(focused()).toBe("Signed");
     key("Escape");
@@ -694,7 +672,7 @@ describe("sample email preview", () => {
     expect(frame.srcdoc).toContain(
       ".kestrel-email{max-width:664px;margin:0 auto;padding:24px 32px 32px;box-sizing:border-box;",
     );
-    // The shell's base font and ink, which a template that names none (Bare bones) shows in.
+    // The shell's base font and ink, which a template that names none shows in.
     expect(frame.srcdoc).toContain(
       `font:16px/1.6 ${SANS_STACK};color:#18181b;word-break:break-word}`,
     );
