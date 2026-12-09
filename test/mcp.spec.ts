@@ -723,23 +723,23 @@ describe("a tool call runs its routes as the person, via Claude (SPEC §11, Who 
     expect(broken.text).toMatch(/\nFix: `email_template`\.$/);
     const identity = await callTool("update_template", { publication: { name: "N" } });
     expect(identity.text).toBe(
-      "`publication` isn't an argument update_template takes; it takes `email_template`, `remake`.",
+      "`publication` isn't an argument update_template takes; it takes `email_template`, `email_template_built_in`, `remake`.",
     );
   });
 
-  it("tells Claude a saved template stops following the built-in one, and follows it again on null (SPEC §9)", async () => {
+  it("tells Claude a saved template stops following a built-in one, and follows one again by name (SPEC §9)", async () => {
     const tool = (await listTools()).find((t) => t.name === "update_template")!;
-    expect(tool.description).toContain("Saving opts it out of upgrades; say so.");
+    expect(tool.description).toContain("Saving HTML opts it out of upgrades; say so.");
     const arg = (tool.inputSchema.properties as Record<string, { description: string }>)
-      .email_template;
-    expect(arg?.description).toContain("`null`, or the default's text, follows the default again.");
+      .email_template_built_in;
+    expect(arg?.description).toContain("Follow a built-in template, `signed` or `plain`");
     expect(await callOk("update_template", { email_template: tpl("v1") })).toMatchObject({
       saved: true,
-      follows_built_in: false,
+      follows_built_in: null,
     });
-    expect(await callOk("update_template", { email_template: null })).toMatchObject({
+    expect(await callOk("update_template", { email_template_built_in: "plain" })).toMatchObject({
       saved: true,
-      follows_built_in: true,
+      follows_built_in: "plain",
     });
   });
 

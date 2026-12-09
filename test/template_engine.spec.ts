@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { EMAIL_ONLY_CLOSE, EMAIL_ONLY_OPEN, omitEmailOnly } from "../src/render/template";
 import {
+  BUILT_IN_EMAIL_TEMPLATES,
+  builtInTemplateMatching,
   DEFAULT_EMAIL_TEMPLATE,
   type DeliveryContext,
   fillDeliveryTokens,
@@ -93,8 +95,27 @@ describe("fillDeliveryTokens (delivery pass)", () => {
 });
 
 describe("validateEmailTemplate", () => {
-  it("passes the built-in default with no errors or warnings", () => {
-    expect(validateEmailTemplate(DEFAULT_EMAIL_TEMPLATE)).toEqual({ errors: [], warnings: [] });
+  it("passes each built-in template with no errors or warnings", () => {
+    expect(BUILT_IN_EMAIL_TEMPLATES.signed).toBe(DEFAULT_EMAIL_TEMPLATE);
+    for (const [name, template] of Object.entries(BUILT_IN_EMAIL_TEMPLATES)) {
+      expect(validateEmailTemplate(template), name).toEqual({ errors: [], warnings: [] });
+    }
+  });
+
+  it("gives each built-in template the pull quote's grey bar, light and dark, and email-only inbox links", () => {
+    for (const [name, template] of Object.entries(BUILT_IN_EMAIL_TEMPLATES)) {
+      expect(template, name).toMatch(/\.email blockquote \{[^}]*border-left: 3px solid #d4d4d8;/);
+      expect(template, name).toMatch(
+        /\.email blockquote \{[^}]*border-left-color: #52525b !important;/,
+      );
+      expect(template, name).toContain("{{ if .IsEmail }}");
+    }
+  });
+
+  it("tells a saved template's built-in one by its text, and any edit apart (SPEC §9)", () => {
+    expect(builtInTemplateMatching(`${BUILT_IN_EMAIL_TEMPLATES.plain}\r\n`)).toBe("plain");
+    expect(builtInTemplateMatching(BUILT_IN_EMAIL_TEMPLATES.signed)).toBe("signed");
+    expect(builtInTemplateMatching(`${BUILT_IN_EMAIL_TEMPLATES.plain}<p></p>`)).toBeNull();
   });
 
   it("errors when the unsubscribe link or the body is missing", () => {

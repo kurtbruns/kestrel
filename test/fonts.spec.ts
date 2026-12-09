@@ -8,7 +8,7 @@ import { confirmationEmail } from "../src/emails/system";
 import { getConfig } from "../src/env";
 import { serverErrorPage, unavailablePage } from "../src/lib/page";
 import { render } from "../src/render/render";
-import { DEFAULT_EMAIL_TEMPLATE, defaultBranding } from "../src/render/template_engine";
+import { BUILT_IN_EMAIL_TEMPLATES, defaultBranding } from "../src/render/template_engine";
 import { freeze } from "../src/send/schedule";
 import { sweep } from "../src/send/sweep";
 import { resetDatabase, seedConfirmed, sendingWorks } from "./support/fixtures";
@@ -16,7 +16,7 @@ import { AUTH, base } from "./support/http";
 
 // One serif across the publication (SPEC §5, DESIGN §2): every surface the Worker writes names
 // exactly the stack in shared/fonts.ts, so a page, the post it shows, and the email that post
-// went out as can't drift apart. The editor's starting templates, its subscribe embed, and its
+// went out as can't drift apart. The editor's subscribe embed and its
 // stylesheet are held to the same in client/settings/fonts.spec.ts.
 
 /** Every serif stack `text` names is the app's, and it names at least one. */
@@ -61,8 +61,11 @@ describe("the app's serif", () => {
     expectOnlyTheAppSerif(await unavailablePage().text(), "unavailable page");
   });
 
-  it("is the one the built-in template names, and so every email rendered from it (I5)", async () => {
-    expectOnlyTheAppSerif(DEFAULT_EMAIL_TEMPLATE, "built-in template");
+  it("is the one each built-in template names, teaching the rule it follows, and so every email rendered from one (I5)", async () => {
+    for (const [name, template] of Object.entries(BUILT_IN_EMAIL_TEMPLATES)) {
+      expectOnlyTheAppSerif(template, `built-in template ${name}`);
+      expect(template, name).toContain("Name only fonts your readers already have");
+    }
     const { html } = await render(
       {
         post: { subject: "Kestrels", unlisted_token: "tok" } as never,

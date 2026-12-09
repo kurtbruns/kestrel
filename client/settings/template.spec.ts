@@ -20,12 +20,7 @@ import {
   unmount,
 } from "../test/support";
 import { timeAt } from "../time_zone";
-import {
-  EMAIL_TEMPLATE_EXAMPLES,
-  mountSampleEmailPreview,
-  renderTemplate,
-  sampleEmailHtml,
-} from "./template";
+import { mountSampleEmailPreview, renderTemplate, sampleEmailHtml } from "./template";
 
 const TEMPLATE = `<style>.email{color:#111}</style>\n<div class="email">{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a></div>`;
 
@@ -38,33 +33,22 @@ const response = (over: Partial<Omit<SettingsResponse, "settings">> = {}): Setti
 const bar = () => $("#savebar");
 const editor = () => $<HTMLTextAreaElement>("#tplEditor");
 
-describe("starting templates", () => {
+describe("the sample email", () => {
   // The footer's address line in a filled template, or undefined when there is none.
   const addressLine = (filled: string) => {
     const doc = new DOMParser().parseFromString(filled, "text/html");
     return doc.querySelector(".footer .address")?.textContent;
   };
   const id = { name: "Birds Weekly", tagline: "", logoUrl: "", address: "" };
+  const FOOTED =
+    '<div>{{ .Post.Body }}<div class="footer">{{ if .IsEmail }}<a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a><div class="address">{{ .Publication.Address }}</div>{{ end }}</div></div>';
 
-  it("offers Signed and Plain, each printing the address once set and nothing while blank", () => {
-    expect(Object.values(EMAIL_TEMPLATE_EXAMPLES).map((ex) => ex.label)).toEqual([
-      "Signed",
-      "Plain",
-    ]);
-    for (const ex of Object.values(EMAIL_TEMPLATE_EXAMPLES)) {
-      // A blank address previews as blank, never as a placeholder the email won't have.
-      expect(addressLine(sampleEmailHtml(ex.html, id))).toBe("");
-      expect(addressLine(sampleEmailHtml(ex.html, { ...id, address: "PO Box 1142" }))).toBe(
-        "PO Box 1142",
-      );
-    }
-  });
-
-  it("sets a quote off with the built-in template's grey bar, light and dark", () => {
-    for (const ex of Object.values(EMAIL_TEMPLATE_EXAMPLES)) {
-      expect(ex.html).toMatch(/\.email blockquote \{[^}]*border-left: 3px solid #d4d4d8;/);
-      expect(ex.html).toMatch(/\.email blockquote \{[^}]*border-left-color: #52525b !important;/);
-    }
+  it("prints the address once set and nothing while blank", () => {
+    // A blank address previews as blank, never as a placeholder the email won't have.
+    expect(addressLine(sampleEmailHtml(FOOTED, id))).toBe("");
+    expect(addressLine(sampleEmailHtml(FOOTED, { ...id, address: "PO Box 1142" }))).toBe(
+      "PO Box 1142",
+    );
   });
 
   it("fills the sample with a post's plain markup, so only the template styles it", () => {
@@ -77,13 +61,10 @@ describe("starting templates", () => {
     expect(prose.filter((el) => el.hasAttribute("style"))).toEqual([]);
   });
 
-  it("marks each footer's inbox links as email-only, and the sample (the email) shows them with no tags", () => {
-    for (const ex of Object.values(EMAIL_TEMPLATE_EXAMPLES)) {
-      expect(ex.html).toContain("{{ if .IsEmail }}");
-      const filled = sampleEmailHtml(ex.html, id);
-      expect(filled).toContain(">Unsubscribe</a>");
-      expect(filled).not.toContain("{{");
-    }
+  it("is the email, so an email-only region shows, with no tags left", () => {
+    const filled = sampleEmailHtml(FOOTED, id);
+    expect(filled).toContain(">Unsubscribe</a>");
+    expect(filled).not.toContain("{{");
   });
 });
 
@@ -160,63 +141,76 @@ describe("template view", () => {
     expect(appState.appConfig?.settings.email_template).toBe(stored);
   });
 
-  it("says the template follows the built-in one, which Kestrel's releases improve, and offers no reset (SPEC §9)", async () => {
-    const builtIn = response().settings.email_template_default;
-    await open([
-      {
-        path: "/api/settings",
-        reply: () =>
-          settingsResponse({
-            settings: { email_template: builtIn, email_template_is_default: true },
-          }),
+  const chipText = () => $("#tplSourceChip").textContent;
+  const followingSigned = () => {
+    const base = response().settings;
+    return settingsResponse({
+      settings: {
+        email_template: base.email_template_built_ins.signed,
+        email_template_is_built_in: true,
       },
-    ]);
-    expect($("#tplSourceText").textContent).toBe(
-      "Built-in template. New releases of Kestrel improve it, and your emails get each change. Saving a change of your own stops that.",
-    );
+    });
+  };
+
+  it("names the built-in template followed, which Kestrel's releases update, and offers no reset (SPEC §9)", async () => {
+    const { signed, plain } = response().settings.email_template_built_ins;
+    await open([{ path: "/api/settings", reply: followingSigned }]);
+    expect(chipText()).toBe("Built-in · Signed");
+    expect($("#tplSourceText").textContent).toBe("Updates with each Kestrel release.");
     expect($("#tplReset").hidden).toBe(true);
-    typeInto(editor(), `${builtIn}<p>mine</p>`);
+
+    // The line follows the editor's text: an edit is the publisher's own from the first
+    // character, and the other built-in template's text is that template.
+    typeInto(editor(), `${signed}<p>mine</p>`);
+    expect(chipText()).toBe("Custom");
     expect($("#tplSourceText").textContent).toBe(
-      "Built-in template, with unsaved changes. Saving them makes it your own, which new releases of Kestrel don’t change.",
+      "Saving makes this your own template, which Kestrel releases don’t change.",
     );
+    expect($("#tplReset").hidden).toBe(false);
+    expect($("#tplReset").textContent).toBe("Reset to Signed");
+    typeInto(editor(), `${plain}\r\n`);
+    expect(chipText()).toBe("Built-in · Plain");
+    expect($("#tplReset").hidden).toBe(true);
   });
 
-  it("says a template of the publisher's own stays as it is, and resets to the built-in one through the save bar (SPEC §9)", async () => {
-    const builtIn = response().settings.email_template_default;
+  it("says a template of the publisher's own stays as it is, and resets to the built-in one last followed through the save bar (SPEC §9)", async () => {
+    const plain = response().settings.email_template_built_ins.plain;
+    const own = () => settingsResponse({ settings: { email_template_built_in: "plain" } });
     await open([
-      { path: "/api/settings", reply: () => response() },
+      { path: "/api/settings", reply: own },
       {
         method: "PUT",
         path: "/api/settings",
         reply: () => ({
           settings: {
-            ...response().settings,
-            email_template: builtIn,
-            email_template_is_default: true,
+            ...own().settings,
+            email_template: plain,
+            email_template_is_built_in: true,
           },
           warnings: [],
           remade: [],
         }),
       },
     ]);
+    expect(chipText()).toBe("Custom");
     expect($("#tplSourceText").textContent).toBe(
-      "Your own template. New releases of Kestrel don’t change it.",
+      "Your own template. Kestrel releases don’t change it.",
     );
     expect($("#tplReset").hidden).toBe(false);
+    expect($("#tplReset").textContent).toBe("Reset to Plain");
 
     $("#tplReset").click();
-    expect(editor().value).toBe(builtIn);
+    expect(editor().value).toBe(plain);
     expect(bar().classList.contains("show")).toBe(true);
     expect($("#tplReset").hidden).toBe(true);
-    expect($("#tplSourceText").textContent).toBe(
-      "Built-in template, not saved yet. Save to use it again, and your emails get each change new releases of Kestrel make to it.",
-    );
+    expect(chipText()).toBe("Built-in · Plain");
 
     $("#savebarSave").click();
     await vi.advanceTimersByTimeAsync(0);
-    expect(fake.calls.find((c) => c.method === "PUT")?.json()).toEqual({ email_template: builtIn });
+    expect(fake.calls.find((c) => c.method === "PUT")?.json()).toEqual({ email_template: plain });
     expect(bar().classList.contains("show")).toBe(false);
-    expect($("#tplSourceText").textContent).toMatch(/^Built-in template\. New releases/);
+    expect(chipText()).toBe("Built-in · Plain");
+    expect($("#tplSourceText").textContent).toBe("Updates with each Kestrel release.");
     expect(fake.unhandled).toEqual([]);
   });
 
@@ -226,9 +220,20 @@ describe("template view", () => {
     $("#savebarDiscard").click();
     expect(editor().value).toBe(TEMPLATE);
     expect($("#tplReset").hidden).toBe(false);
-    expect($("#tplSourceText").textContent).toBe(
-      "Your own template. New releases of Kestrel don’t change it.",
-    );
+    expect(chipText()).toBe("Custom");
+  });
+
+  it("marks the built-in template in use in the menu, and none on a template of the publisher's own", async () => {
+    const marked = () => {
+      $("#tplExamplesBtn").click();
+      const d = $$(".menu .menu-item-desc").map((n) => n.textContent ?? "");
+      $(".menu-overlay").click();
+      return d.map((t) => t.startsWith("In use. "));
+    };
+    await open([{ path: "/api/settings", reply: followingSigned }]);
+    expect(marked()).toEqual([true, false]);
+    await open();
+    expect(marked()).toEqual([false, false]);
   });
 
   it("links the mailing-address warning to the docs section, in a new tab, and no other warning", async () => {
@@ -414,7 +419,7 @@ describe("template view", () => {
     expect($("#toasts").textContent).toBe(""); // the bar says it; no toast over it
   });
 
-  it("loads an example from the menu, closes it on an outside click, and discards back to the baseline", async () => {
+  it("loads a built-in template from the menu, closes it on an outside click, and discards back to the baseline", async () => {
     await open();
     const btn = $("#tplExamplesBtn");
     btn.click();
@@ -426,15 +431,14 @@ describe("template view", () => {
     btn.click();
     $$<HTMLButtonElement>(".menu-item")[1]?.click();
     expect(document.querySelector(".menu")).toBeNull();
-    expect(editor().value).toBe(EMAIL_TEMPLATE_EXAMPLES.plain.html);
-    expect(editor().value).not.toContain("signoff");
+    expect(editor().value).toBe(response().settings.email_template_built_ins.plain);
     expect(bar().classList.contains("show")).toBe(true);
     $("#savebarDiscard").click();
     expect(editor().value).toBe(TEMPLATE);
     expect(bar().classList.contains("show")).toBe(false);
   });
 
-  it("the example menu is a menu for the keyboard: first item focused, arrows move, Escape returns to the button (DESIGN §11)", async () => {
+  it("the built-in templates menu is a menu for the keyboard: first item focused, arrows move, Escape returns to the button (DESIGN §11)", async () => {
     await open();
     const btn = $("#tplExamplesBtn");
     expect(btn.getAttribute("aria-haspopup")).toBe("menu");

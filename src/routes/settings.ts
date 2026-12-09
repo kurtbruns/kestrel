@@ -29,6 +29,7 @@ import { fromHeader } from "../../shared/publication";
 import {
   ADDRESS_NOT_PRINTED,
   type AlertTestResponse,
+  BUILT_IN_TEMPLATE_NAMES,
   type DeploymentView,
   type InUseView,
   type LogoResponse,
@@ -62,6 +63,7 @@ import { type AppEnv, type Config, onFreePlanLimits } from "../env";
 import {
   fieldError,
   type JsonObject,
+  oneOf,
   optBoolean,
   optObject,
   optString,
@@ -79,11 +81,11 @@ import { getNotifier, notifiesFake } from "../notify/channel";
 import { sampleNotification } from "../notify/compose";
 import { requireConnectedProvider } from "../providers";
 import {
-  DEFAULT_EMAIL_TEMPLATE,
-  followsBuiltInTemplate,
+  BUILT_IN_EMAIL_TEMPLATES,
+  builtInTemplateMatching,
+  followedBuiltInTemplate,
   type IdentityField,
   identityFieldsInUse,
-  matchesBuiltInTemplate,
   resolveBranding,
   resolveEmailTemplate,
   validateEmailTemplate,
@@ -153,15 +155,17 @@ function publicationView(settings: AppSettings, cfg: Config): PublicationView {
 }
 
 function settingsView(settings: AppSettings, cfg: Config): SettingsView {
+  const followed = followedBuiltInTemplate(settings);
   return {
     test_recipients: settings.testRecipients,
     publication: publicationView(settings, cfg),
     // Reflect the RESOLVED template, so a client always receives a concrete template to show
-    // and edit, plus whether it follows the built-in one and that one's text, so a client can
-    // say which it is and offer the way back (SPEC §9).
-    email_template: resolveEmailTemplate(settings.emailTemplate),
-    email_template_is_default: followsBuiltInTemplate(settings.emailTemplate),
-    email_template_default: DEFAULT_EMAIL_TEMPLATE,
+    // and edit, plus whether it follows a built-in one, which, and each one's text, so a
+    // client can say which it is and offer the way back (SPEC §9).
+    email_template: resolveEmailTemplate(settings),
+    email_template_is_built_in: followed !== null,
+    email_template_built_in: followed ?? settings.emailTemplateBuiltIn,
+    email_template_built_ins: BUILT_IN_EMAIL_TEMPLATES,
     // The confirmation email: the resolved (effective) copy a client shows and edits,
     // plus the built-in default so "Reset to default" needs no hardcoded copy client-side.
     confirmation_email: resolveConfirmationEmail(settings),
@@ -307,19 +311,23 @@ export async function update(c: RequestContext): Promise<Response> {
   const body = await readJsonObject(c);
   const patch = readPatch(body);
   const ack = readAck(body);
-  // A template that is the built-in one's text follows the built-in template, as null does,
-  // rather than freezing a copy that no upgrade would reach (SPEC §9).
-  if (typeof patch.email_template === "string" && matchesBuiltInTemplate(patch.email_template)) {
-    patch.email_template = null;
+  // A template that is a built-in one's text follows that built-in template, as naming it
+  // does, rather than freezing a copy that no upgrade would reach (SPEC §9).
+  if (patch.email_template !== undefined && patch.email_template_built_in === undefined) {
+    const builtIn = builtInTemplateMatching(patch.email_template);
+    if (builtIn) {
+      delete patch.email_template;
+      patch.email_template_built_in = builtIn;
+    }
   }
   // Structural template validation: a missing unsubscribe (or body) is an error and
   // rejects the write — no email may ship without a way to leave (I2). Other issues
   // are warnings, returned so the client can surface them without blocking. An empty
   // template is rejected like any other invalid one (it's missing both required
   // variables), so clearing the editor and saving reports the error rather than
-  // silently resetting: following the built-in template is asked for by name, with null.
+  // silently resetting: a built-in template is followed by name.
   let warnings: string[] = [];
-  if (typeof patch.email_template === "string") {
+  if (patch.email_template !== undefined && patch.email_template_built_in === undefined) {
     const v = validateEmailTemplate(patch.email_template);
     if (v.errors.length > 0) {
       throw fieldError("email_template", v.errors.join(" "));
@@ -331,6 +339,15 @@ export async function update(c: RequestContext): Promise<Response> {
   // the field; any other Error is still a 400 rather than a 500). The read
   // stays outside the catch: a database failure is a 500, never reported as a bad request.
   const current = await getSettings(c.env.DB);
+  // A saved copy of a built-in template's text, from before one could be followed by name,
+  // is stored by name on the next save of anything, so a later release's change to that
+  // template reaches it (SPEC §9). The email is the same, so this re-makes nothing.
+  if (patch.email_template === undefined && patch.email_template_built_in === undefined) {
+    const copyOf = current.emailTemplate.trim() ? followedBuiltInTemplate(current) : null;
+    if (copyOf) {
+      patch.email_template_built_in = copyOf;
+    }
+  }
   try {
     refuseOwnOrigin(applyPatch(current, patch), patch, c.config);
   } catch (e) {
@@ -508,9 +525,12 @@ function readPatch(o: JsonObject): SettingsPatch {
     }
     patch.publication = pub;
   }
-  const emailTemplate = optStringOrNull(o, "email_template");
+  const emailTemplate = optString(o, "email_template");
   if (emailTemplate !== undefined) {
     patch.email_template = emailTemplate;
+  }
+  if (o.email_template_built_in !== undefined) {
+    patch.email_template_built_in = oneOf(o, "email_template_built_in", BUILT_IN_TEMPLATE_NAMES);
   }
   const ceBody = optObject(o, "confirmation_email");
   if (ceBody !== undefined) {

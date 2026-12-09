@@ -83,8 +83,13 @@ export interface PublicationView {
 export const ADDRESS_NOT_PRINTED =
   "You’ve added a mailing address in Settings, but this template doesn’t include the {{ .Publication.Address }} field. If you send promotional email, add it to the footer. If you’ve written your address into the template yourself, or don’t need to provide one, you can ignore this or remove the address in Settings.";
 
+/** The built-in email templates, by the name a publication follows one under (SPEC §9):
+ *  `signed` ends each post with the publication's sign-off, `plain` has the post and footer. */
+export const BUILT_IN_TEMPLATE_NAMES = ["signed", "plain"] as const;
+export type BuiltInTemplate = (typeof BUILT_IN_TEMPLATE_NAMES)[number];
+
 /**
- * Whether a template is the built-in one's text (SPEC §9), so saving it follows the built-in
+ * Whether a template is a built-in one's text (SPEC §9), so saving it follows that built-in
  * template rather than freezing a copy. The same text, ignoring only line endings and
  * whitespace at either end, which a paste or a text box can change unseen; any other
  * difference is an edit of the publisher's own.
@@ -134,15 +139,18 @@ export interface HomeView {
 export interface SettingsView {
   test_recipients: string[];
   publication: PublicationView;
-  /** The template in effect: the publisher's own, or the built-in one while they follow it. */
+  /** The template in effect: the publisher's own, or the built-in one they follow. */
   email_template: string;
   /**
-   * Whether the template follows the built-in one (SPEC §9), which changes as Kestrel is
+   * Whether the template follows a built-in one (SPEC §9), which changes as Kestrel is
    * upgraded; false once a template of the publisher's own is saved, which never does.
    */
-  email_template_is_default: boolean;
-  /** The built-in template's text, as this release ships it. */
-  email_template_default: string;
+  email_template_is_built_in: boolean;
+  /** The built-in template followed, or, on a template of the publisher's own, the one they
+   *  last followed, which a reset goes back to. */
+  email_template_built_in: BuiltInTemplate;
+  /** Each built-in template's text, as this release ships it. */
+  email_template_built_ins: Record<BuiltInTemplate, string>;
   confirmation_email: ConfirmationEmailCopy;
   confirmation_email_default: ConfirmationEmailCopy;
   notifications: NotificationPrefs;
@@ -373,8 +381,10 @@ export interface SettingsResponse {
 export interface SettingsPatchBody {
   test_recipients?: string[];
   publication?: Partial<Pick<PublicationView, "name" | "tagline" | "website" | "address">>;
-  /** The template's HTML, or null to follow the built-in template again (SPEC §9). */
-  email_template?: string | null;
+  /** The template's HTML. A built-in template's own text follows that one (SPEC §9). */
+  email_template?: string;
+  /** Follow this built-in template, in place of any template saved (SPEC §9). Not with `email_template`. */
+  email_template_built_in?: BuiltInTemplate;
   confirmation_email?: Partial<ConfirmationEmailCopy>;
   notifications?: Partial<NotificationPrefs>;
   home?: Partial<HomeView>;

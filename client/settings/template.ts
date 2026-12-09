@@ -1,10 +1,12 @@
-// The email template page: the sample preview, the example menu, and the template
+// The email template page: the sample preview, the built-in templates menu, and the template
 // editor.
 
 import { emailLogoHtml } from "../../shared/email_logo";
-import { SANS_STACK, SERIF_STACK } from "../../shared/fonts";
+import { SANS_STACK } from "../../shared/fonts";
 import {
   ADDRESS_NOT_PRINTED,
+  BUILT_IN_TEMPLATE_NAMES,
+  type BuiltInTemplate,
   isBuiltInText,
   type SettingsPatchBody,
   type SettingsResponse,
@@ -101,215 +103,26 @@ const EMAIL_TEMPLATE_VARS: TemplateVarGroup[] = [
   },
 ];
 
-// Two starting points; the publisher edits the HTML freely from there. Identity sits
-// at the FOOT (a sign-off), so the email stays faithful to today's masthead-free top.
-// Both are authored with a <style> block + classes, clean to read and edit; the render
-// inlines those rules onto each element, since most mail clients drop the block. The
-// preview renders a template as-is in an isolated iframe, so a <style> block behaves
-// there as it would in a mail client or on the view-in-browser page.
-interface TemplateExample {
+// The built-in templates as the page names them. Their text is the server's
+// (`settings.email_template_built_ins`), so the editor offers exactly what a publication
+// that follows one sends, and a save of that text follows it (SPEC §9).
+interface BuiltInChoice {
   label: string;
-  /** The line under its name in the "Start from example" menu. */
+  /** The line under its name in the "Built-in templates" menu. */
   description: string;
-  html: string;
 }
-type ExampleKey = "signed" | "plain";
-export const EMAIL_TEMPLATE_EXAMPLES: Record<ExampleKey, TemplateExample> = {
+export const BUILT_IN_TEMPLATE_CHOICES: Record<BuiltInTemplate, BuiltInChoice> = {
   signed: {
     label: "Signed",
     description:
       "Your post, then your logo, name, and tagline as a sign-off. Your mailing address sits in the footer once you add one.",
-    html: `<style>
-  /* Name only fonts your readers already have, with a generic family (serif,
-     sans-serif) last: mail clients ignore web fonts, and a sent email keeps its
-     font names for good. */
-  .email {
-    font: 16px/1.6 ${SANS_STACK};
-    color: #18181b;
-  }
-  .email h1,
-  .email h2,
-  .email h3 {
-    font-family: ${SERIF_STACK};
-    line-height: 1.2;
-  }
-  .email a {
-    color: #3355cc;
-  }
-  .email blockquote {
-    margin: 20px 0;
-    padding: 0 0 0 16px;
-    border-left: 3px solid #d4d4d8;
-    color: #52525b;
-  }
-  .email .rule {
-    border: 0;
-    border-top: 1px solid #e4e4e7;
-    margin: 28px 0;
-  }
-  .signoff td {
-    vertical-align: middle;
-  }
-  .signoff .logo {
-    display: block;
-    border-radius: 9px;
-    margin-right: 14px;
-  }
-  .signoff .name {
-    font: 600 17px/1.2 ${SERIF_STACK};
-  }
-  .signoff .tagline {
-    font-size: 13px;
-    color: #52525b;
-    margin-top: 2px;
-  }
-  .footer {
-    margin-top: 22px;
-    font-size: 12px;
-    line-height: 1.7;
-    color: #8a8a93;
-  }
-  .footer a {
-    color: #8a8a93;
-    text-decoration: underline;
-  }
-  .footer .address {
-    margin-top: 6px;
-  }
-  @media (prefers-color-scheme: dark) {
-    .email {
-      color: #ededed !important;
-    }
-    .email a {
-      color: #93c5fd !important;
-    }
-    .email blockquote {
-      border-left-color: #52525b !important;
-      color: #a1a1aa !important;
-    }
-    .email .rule {
-      border-color: #2e2e33 !important;
-    }
-    .signoff .name {
-      color: #ededed !important;
-    }
-    .signoff .tagline {
-      color: #a1a1aa !important;
-    }
-    .footer {
-      color: #a1a1aa !important;
-    }
-    .footer a {
-      color: #a1a1aa !important;
-    }
-  }
-</style>
-
-<div class="email">
-  {{ .Post.Body }}
-
-  <hr class="rule" />
-
-  <table class="signoff" role="presentation" cellpadding="0" cellspacing="0">
-    <tr>
-      <td class="logo-cell">{{ .Publication.Logo }}</td>
-      <td>
-        <div class="name">{{ .Publication.Name }}</div>
-        <div class="tagline">{{ .Publication.Tagline }}</div>
-      </td>
-    </tr>
-  </table>
-
-  <div class="footer">
-    Powered by Kestrel{{ if .IsEmail }} ·
-    <a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a> ·
-    <a href="{{ .Email.ViewInBrowserURL }}">View in browser</a>
-    <div class="address">{{ .Publication.Address }}</div>{{ end }}
-  </div>
-</div>`,
   },
   plain: {
     label: "Plain",
     description:
       "Just your post and the footer links. Your mailing address sits in the footer once you add one.",
-    html: `<style>
-  /* Name only fonts your readers already have, with a generic family (serif,
-     sans-serif) last: mail clients ignore web fonts, and a sent email keeps its
-     font names for good. */
-  .email {
-    font: 16px/1.6 ${SANS_STACK};
-    color: #18181b;
-  }
-  .email h1,
-  .email h2,
-  .email h3 {
-    font-family: ${SERIF_STACK};
-    line-height: 1.2;
-  }
-  .email a {
-    color: #3355cc;
-  }
-  .email blockquote {
-    margin: 20px 0;
-    padding: 0 0 0 16px;
-    border-left: 3px solid #d4d4d8;
-    color: #52525b;
-  }
-  .email .rule {
-    border: 0;
-    border-top: 1px solid #e4e4e7;
-    margin: 28px 0;
-  }
-  .footer {
-    font-size: 12px;
-    line-height: 1.7;
-    color: #8a8a93;
-  }
-  .footer a {
-    color: #8a8a93;
-    text-decoration: underline;
-  }
-  .footer .address {
-    margin-top: 6px;
-  }
-  @media (prefers-color-scheme: dark) {
-    .email {
-      color: #ededed !important;
-    }
-    .email a {
-      color: #93c5fd !important;
-    }
-    .email blockquote {
-      border-left-color: #52525b !important;
-      color: #a1a1aa !important;
-    }
-    .email .rule {
-      border-color: #2e2e33 !important;
-    }
-    .footer {
-      color: #a1a1aa !important;
-    }
-    .footer a {
-      color: #a1a1aa !important;
-    }
-  }
-</style>
-
-<div class="email">
-  {{ .Post.Body }}
-
-  <hr class="rule" />
-
-  <div class="footer">
-    Powered by Kestrel{{ if .IsEmail }} ·
-    <a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a> ·
-    <a href="{{ .Email.ViewInBrowserURL }}">View in browser</a>
-    <div class="address">{{ .Publication.Address }}</div>{{ end }}
-  </div>
-</div>`,
   },
 };
-const isExampleKey = (k: string): k is ExampleKey => Object.hasOwn(EMAIL_TEMPLATE_EXAMPLES, k);
 
 // Sample post body for the preview: representative prose inside a called-out slot, so it's
 // unmistakable where a real post's rendered Markdown lands. The prose is the plain markup the
@@ -517,8 +330,13 @@ export async function renderTemplate(
   let templateBaseline = s.email_template || "";
   // Whether the saved template follows the built-in one, which changes as Kestrel is
   // upgraded (SPEC §9); the server's answer after each save replaces it.
-  let followsBuiltIn = s.email_template_is_default;
-  const builtIn = s.email_template_default;
+  // The built-in template the saved settings follow, or null on a template of the
+  // publisher's own, and the one a reset goes back to: the one followed, or last followed.
+  let followed: BuiltInTemplate | null = s.email_template_is_built_in
+    ? s.email_template_built_in
+    : null;
+  let resetTo = s.email_template_built_in;
+  const builtIns = s.email_template_built_ins;
   const defaultRecipients = Array.isArray(s.test_recipients) ? s.test_recipients : [];
   // Standing: whether scheduled posts are using this template (SPEC §9, DESIGN §8).
   setHtml($("#tplInUse"), inUseChip(data.in_use));
@@ -554,12 +372,12 @@ export async function renderTemplate(
       <div class="set-card-pad">
         <div class="set-tpl-block">
           <div class="set-tpl-source" id="tplSource">
-            <p class="set-tpl-source-text" id="tplSourceText" aria-live="polite"></p>
-            <button type="button" class="ghost" id="tplReset" hidden>Reset to built-in</button>
+            <p class="set-tpl-source-text" aria-live="polite"><span id="tplSourceChip"></span><span id="tplSourceText"></span></p>
+            <button type="button" class="ghost" id="tplReset" hidden></button>
           </div>
           <div class="set-tpl-editor-head">
             <div class="set-tpl-tools">
-              <button type="button" class="ghost set-menu-btn" id="tplExamplesBtn" aria-haspopup="menu" aria-expanded="false"><span>Start from example</span><span class="set-menu-caret"></span></button>
+              <button type="button" class="ghost set-menu-btn" id="tplExamplesBtn" aria-haspopup="menu" aria-expanded="false"><span>Built-in templates</span><span class="set-menu-caret"></span></button>
               <button type="button" class="set-icon-btn" id="tplLineNums" aria-pressed="false" title="Show line numbers" aria-label="Show line numbers">${icon("lines")}</button>
               <button type="button" class="ghost" id="tplCopyAll" title="Copy the whole template to the clipboard" aria-label="Copy the whole template">${copyFace()}</button>
             </div>
@@ -644,32 +462,42 @@ export async function renderTemplate(
   const guard = guardUnsaved(isDirty, signal);
   const bar = savebar.attach({ onSave: onSaveTemplate, onDiscard: revertTemplate }, signal);
 
-  // Which template the page holds: the built-in one, which upgrades improve, or the
-  // publisher's own, which they don't, with Reset to built-in on the latter. Reset only
-  // fills the editor; the save bar saves it, and the server, finding the built-in text,
-  // follows the built-in template again rather than keeping a copy.
+  // Which template the editor holds, said by one rule that follows the editor's text: a
+  // built-in template's own text is that built-in template, which upgrades improve, and
+  // anything else is the publisher's own, which they don't. Reset is offered exactly when
+  // the text is no built-in template's, and only fills the editor; the save bar saves it,
+  // and the server, finding a built-in template's text, follows it rather than keeping a
+  // copy (SPEC §9).
+  const sourceChip = $("#tplSourceChip");
   const sourceText = $("#tplSourceText");
   const resetBtn = $<HTMLButtonElement>("#tplReset");
+  const heldBuiltIn = (): BuiltInTemplate | null =>
+    BUILT_IN_TEMPLATE_NAMES.find((n) => isBuiltInText(tplEditor.value, builtIns[n])) ?? null;
   const paintSource = () => {
-    const holdsBuiltIn = isBuiltInText(tplEditor.value, builtIn);
-    let line: Html;
-    if (followsBuiltIn && !isDirty()) {
-      line = html`<strong>Built-in template.</strong> New releases of Kestrel improve it, and your emails get each change. Saving a change of your own stops that.`;
-    } else if (followsBuiltIn) {
-      line = html`<strong>Built-in template, with unsaved changes.</strong> Saving them makes it your own, which new releases of Kestrel don’t change.`;
-    } else if (holdsBuiltIn) {
-      line = html`<strong>Built-in template, not saved yet.</strong> Save to use it again, and your emails get each change new releases of Kestrel make to it.`;
+    const held = heldBuiltIn();
+    if (held) {
+      setHtml(
+        sourceChip,
+        html`<span class="set-chip builtin">Built-in · ${BUILT_IN_TEMPLATE_CHOICES[held].label}</span>`,
+      );
+      sourceText.textContent = "Updates with each Kestrel release.";
     } else {
-      line = html`<strong>Your own template.</strong> New releases of Kestrel don’t change it.`;
+      setHtml(sourceChip, html`<span class="set-chip editable">Custom</span>`);
+      sourceText.textContent = followed
+        ? "Saving makes this your own template, which Kestrel releases don’t change."
+        : "Your own template. Kestrel releases don’t change it.";
     }
-    setHtml(sourceText, line);
-    resetBtn.hidden = followsBuiltIn || holdsBuiltIn;
+    resetBtn.hidden = held !== null;
+    resetBtn.textContent = `Reset to ${BUILT_IN_TEMPLATE_CHOICES[resetTo].label}`;
   };
-  resetBtn.onclick = () => {
-    tplEditor.value = builtIn;
+  const loadBuiltIn = (name: BuiltInTemplate) => {
+    tplEditor.value = builtIns[name];
     showWarnings([]);
     preview.repaint();
     refreshDirty();
+  };
+  resetBtn.onclick = () => {
+    loadBuiltIn(resetTo);
     tplEditor.focus();
   };
 
@@ -736,7 +564,8 @@ export async function renderTemplate(
     }
     // The server may follow the built-in template instead of storing the text: reflect it.
     templateBaseline = r.settings.email_template;
-    followsBuiltIn = r.settings.email_template_is_default;
+    followed = r.settings.email_template_is_built_in ? r.settings.email_template_built_in : null;
+    resetTo = r.settings.email_template_built_in;
     tplEditor.value = templateBaseline;
     // The cached config the sidebar reads: this page's own response, with the saved half.
     appState.appConfig = { ...data, settings: r.settings };
@@ -766,28 +595,23 @@ export async function renderTemplate(
     }
   }
 
-  const loadExample = (key: string) => {
-    const ex = EMAIL_TEMPLATE_EXAMPLES[isExampleKey(key) ? key : "signed"];
-    tplEditor.value = ex.html;
-    showWarnings([]);
-    preview.repaint();
-    refreshDirty();
-  };
   tplEditor.addEventListener("input", () => {
     preview.repaint();
     refreshDirty();
   });
-  // Examples: a "Start from example" dropdown menu (a compact, secondary action —
-  // loading one is destructive, so it isn't a permanent fixture on the page). The shared
-  // menu gives it the keyboard and focus a menu owes (DESIGN §11) and closes with the page.
+  // The built-in templates: a dropdown menu (a compact, secondary action, since loading one
+  // replaces the editor's text, so it isn't a permanent fixture on the page). The shared menu
+  // gives it the keyboard and focus a menu owes (DESIGN §11) and closes with the page. The
+  // one the saved settings follow says so.
   const exBtn = $<HTMLButtonElement>("#tplExamplesBtn");
   exBtn.onclick = () =>
     openMenu(
       exBtn,
-      Object.entries(EMAIL_TEMPLATE_EXAMPLES).map(([key, ex]) => ({
-        label: ex.label,
-        description: ex.description,
-        onClick: () => loadExample(key),
+      BUILT_IN_TEMPLATE_NAMES.map((name) => ({
+        label: BUILT_IN_TEMPLATE_CHOICES[name].label,
+        description:
+          (name === followed ? "In use. " : "") + BUILT_IN_TEMPLATE_CHOICES[name].description,
+        onClick: () => loadBuiltIn(name),
       })),
       signal,
       { align: "start" },

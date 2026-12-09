@@ -892,19 +892,25 @@ const SETTINGS_FIELDS: ReferenceField[] = [
     name: "settings.email_template",
     type: "string",
     description:
-      "The email template in effect, as HTML: the publisher's own, or the built-in template's text while they follow it.",
+      "The email template in effect, as HTML: the publisher's own, or the text of the built-in template they follow.",
   },
   {
-    name: "settings.email_template_is_default",
+    name: "settings.email_template_is_built_in",
     type: "boolean",
     description:
-      "Whether the template follows Kestrel's built-in one, so it changes when Kestrel is upgraded. False once the publisher saves a template of their own, which stays as it is until they change it or follow the built-in one again.",
+      "Whether the template follows one of Kestrel's built-in ones, so it changes when Kestrel is upgraded. False once the publisher saves a template of their own, which stays as it is until they change it or follow a built-in one again.",
   },
   {
-    name: "settings.email_template_default",
+    name: "settings.email_template_built_in",
     type: "string",
     description:
-      "The built-in template's text, as this release of Kestrel ships it: what a publisher who follows it sends.",
+      "The built-in template followed, `signed` or `plain`. On a template of the publisher's own, the one they last followed, which a reset goes back to.",
+  },
+  {
+    name: "settings.email_template_built_ins",
+    type: "object",
+    description:
+      "Each built-in template's text by name (`signed`, `plain`), as this release of Kestrel ships it: what a publisher who follows it sends.",
   },
   {
     name: "settings.time_zone",
@@ -1229,8 +1235,9 @@ export const OBJECTS: Record<ObjectKey, Omit<ReferenceObject, "key">> = {
     example: {
       settings: {
         email_template: "…",
-        email_template_is_default: true,
-        email_template_default: "…",
+        email_template_is_built_in: true,
+        email_template_built_in: "signed",
+        email_template_built_ins: { signed: "…", plain: "…" },
         publication: { name: "Marsh Lane" },
         time_zone: "America/New_York",
         time_zone_label: "Eastern Time",

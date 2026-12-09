@@ -48,8 +48,9 @@ async function getSettings() {
         };
         home: { show_posts: boolean };
         email_template: string;
-        email_template_is_default: boolean;
-        email_template_default: string;
+        email_template_is_built_in: boolean;
+        email_template_built_in: "signed" | "plain";
+        email_template_built_ins: { signed: string; plain: string };
         confirmation_email: {
           subject: string;
           body: string;
@@ -404,57 +405,103 @@ describe("email template (wired to the render path)", () => {
     expect(warnings).toMatch(/made\.up/);
   });
 
-  /** The template as the settings row stores it: blank while it follows the built-in one. */
+  /** The template as the settings row stores it: blank while it follows a built-in one. */
   async function storedTemplate(): Promise<string> {
     const row = await env.DB.prepare("SELECT data FROM settings").first<{ data: string }>();
     return (JSON.parse(row?.data ?? "{}") as { emailTemplate?: string }).emailTemplate ?? "";
   }
 
-  it("follows the built-in template while none is saved, and says so (SPEC §9)", async () => {
-    const { body } = await getSettings();
-    expect(body.settings.email_template_is_default).toBe(true);
-    expect(body.settings.email_template).toBe(body.settings.email_template_default);
-    expect(body.settings.email_template_default).toContain("Powered by Kestrel");
+  it("follows the signed built-in template while none is saved, and says so (SPEC §9)", async () => {
+    const { settings } = (await getSettings()).body;
+    expect(settings.email_template_is_built_in).toBe(true);
+    expect(settings.email_template_built_in).toBe("signed");
+    expect(settings.email_template).toBe(settings.email_template_built_ins.signed);
+    expect(settings.email_template_built_ins.signed).toContain('class="signoff"');
+    expect(settings.email_template_built_ins.plain).not.toContain('class="signoff"');
+    expect(settings.email_template_built_ins.plain).toContain("Powered by Kestrel");
   });
 
-  it("stops following the built-in template once one of the publisher's own is saved (SPEC §9)", async () => {
+  it("stops following a built-in template once one of the publisher's own is saved, keeping the one to go back to (SPEC §9)", async () => {
+    await putSettings({ email_template_built_in: "plain" });
     expect((await putSettings({ email_template: withUnsub() })).status).toBe(200);
-    const { body } = await getSettings();
-    expect(body.settings.email_template_is_default).toBe(false);
-    expect(body.settings.email_template).toBe(withUnsub());
-    expect(body.settings.email_template_default).toContain("Powered by Kestrel");
+    const { settings } = (await getSettings()).body;
+    expect(settings.email_template_is_built_in).toBe(false);
+    expect(settings.email_template_built_in).toBe("plain");
+    expect(settings.email_template).toBe(withUnsub());
   });
 
-  it("follows the built-in template again on a save of null, storing no copy of it (SPEC §9)", async () => {
+  it("follows a built-in template by name, storing no copy of it (SPEC §9)", async () => {
     await putSettings({ email_template: withUnsub() });
-    const res = await putSettings({ email_template: null });
+    const res = await putSettings({ email_template_built_in: "plain" });
     expect(res.status).toBe(200);
     const saved = (await res.json()) as {
-      settings: { email_template: string; email_template_is_default: boolean };
+      settings: {
+        email_template: string;
+        email_template_is_built_in: boolean;
+        email_template_built_in: string;
+        email_template_built_ins: { plain: string };
+      };
       warnings: string[];
     };
-    expect(saved.settings.email_template_is_default).toBe(true);
+    expect(saved.settings.email_template_is_built_in).toBe(true);
+    expect(saved.settings.email_template_built_in).toBe("plain");
+    expect(saved.settings.email_template).toBe(saved.settings.email_template_built_ins.plain);
     expect(saved.warnings).toEqual([]);
     expect(await storedTemplate()).toBe("");
-    const { body } = await getSettings();
-    expect(body.settings.email_template).toBe(body.settings.email_template_default);
   });
 
-  it("follows the built-in template when a save is its text, whatever its line endings and outer whitespace (SPEC §9)", async () => {
-    const builtIn = (await getSettings()).body.settings.email_template_default;
-    await putSettings({ email_template: withUnsub() });
-    const res = await putSettings({ email_template: `\n${builtIn.replace(/\n/g, "\r\n")}  \n` });
-    expect(res.status).toBe(200);
-    expect(await storedTemplate()).toBe("");
-    expect((await getSettings()).body.settings.email_template_is_default).toBe(true);
+  it("follows the built-in template a save is the text of, whatever its line endings and outer whitespace (SPEC §9)", async () => {
+    const builtIns = (await getSettings()).body.settings.email_template_built_ins;
+    for (const name of ["plain", "signed"] as const) {
+      await putSettings({ email_template: withUnsub() });
+      const res = await putSettings({
+        email_template: `\n${builtIns[name].replace(/\n/g, "\r\n")}  \n`,
+      });
+      expect(res.status, name).toBe(200);
+      expect(await storedTemplate(), name).toBe("");
+      const { settings } = (await getSettings()).body;
+      expect(settings.email_template_is_built_in, name).toBe(true);
+      expect(settings.email_template_built_in, name).toBe(name);
+    }
   });
 
-  it("keeps a one-character change to the built-in template as the publisher's own (SPEC §9)", async () => {
-    const builtIn = (await getSettings()).body.settings.email_template_default;
+  it("keeps a one-character change to a built-in template as the publisher's own (SPEC §9)", async () => {
+    const builtIn = (await getSettings()).body.settings.email_template_built_ins.signed;
     const edited = builtIn.replace("Powered by Kestrel", "Powered by Kestrel!");
     expect((await putSettings({ email_template: edited })).status).toBe(200);
     expect(await storedTemplate()).toBe(edited);
-    expect((await getSettings()).body.settings.email_template_is_default).toBe(false);
+    expect((await getSettings()).body.settings.email_template_is_built_in).toBe(false);
+  });
+
+  it("counts a copy of a built-in template saved earlier as following it, and stores it by name on the next save of anything (SPEC §9)", async () => {
+    const plain = (await getSettings()).body.settings.email_template_built_ins.plain;
+    // As a release before built-in templates could be followed by name stored it: the text.
+    await env.DB.prepare("UPDATE settings SET data = json_set(data, '$.emailTemplate', ?)")
+      .bind(`${plain}\n`)
+      .run();
+    const { settings } = (await getSettings()).body;
+    expect(settings.email_template_is_built_in).toBe(true);
+    expect(settings.email_template_built_in).toBe("plain");
+    expect(await storedTemplate()).toBe(`${plain}\n`);
+
+    expect((await putSettings({ test_recipients: ["me@example.com"] })).status).toBe(200);
+    expect(await storedTemplate()).toBe("");
+    const after = (await getSettings()).body.settings;
+    expect(after.email_template_is_built_in).toBe(true);
+    expect(after.email_template_built_in).toBe("plain");
+  });
+
+  it("refuses a built-in template it doesn't have, and one named beside a template, naming the field (SPEC §9)", async () => {
+    const unknown = await putSettings({ email_template_built_in: "fancy" });
+    expect(unknown.status).toBe(400);
+    expect(await unknown.json()).toMatchObject({ field: "email_template_built_in" });
+    const both = await putSettings({
+      email_template: withUnsub(),
+      email_template_built_in: "plain",
+    });
+    expect(both.status).toBe(400);
+    expect(await both.json()).toMatchObject({ field: "email_template_built_in" });
+    expect((await getSettings()).body.settings.email_template_built_in).toBe("signed");
   });
 
   it("rejects an empty template (400) instead of silently resetting to the default", async () => {

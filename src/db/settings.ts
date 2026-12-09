@@ -19,6 +19,8 @@
 
 import { isValidEmail, normalizeEmail } from "../../shared/email";
 import {
+  BUILT_IN_TEMPLATE_NAMES,
+  type BuiltInTemplate,
   type ConfirmationEmailCopy,
   MAX_NOTIFY_ADDRESSES,
   type NotificationPrefs,
@@ -112,6 +114,11 @@ export interface AppSettings {
    * Stored as text (no schema), validated for the required variables by the route.
    */
   emailTemplate: string;
+  /**
+   * The built-in template followed while `emailTemplate` is "" (SPEC §9), and kept once a
+   * template of the publisher's own is saved, as the one a reset goes back to.
+   */
+  emailTemplateBuiltIn: BuiltInTemplate;
   /** Editable wording of the double opt-in confirmation email (SPEC §7). */
   confirmationEmail: StoredConfirmationEmail;
   /**
@@ -182,6 +189,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   testRecipients: [],
   publication: { name: "", tagline: "", website: "", address: "", logo: null },
   emailTemplate: "",
+  emailTemplateBuiltIn: "signed",
   confirmationEmail: storedConfirmation(DEFAULT_CONFIRMATION_EMAIL),
   notifications: { to: [] },
   home: { showPosts: true },
@@ -206,6 +214,10 @@ const MAX_CE_REASSURANCE = 400;
  * patch reaches the store. The logo is set through the dedicated upload route, not here.
  */
 export type SettingsPatch = Omit<SettingsPatchBody, "remake">;
+
+function isBuiltInTemplate(v: unknown): v is BuiltInTemplate {
+  return typeof v === "string" && (BUILT_IN_TEMPLATE_NAMES as readonly string[]).includes(v);
+}
 
 function coercePublication(raw: unknown): PublicationSettings {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -261,6 +273,10 @@ function coerce(raw: unknown): AppSettings {
     publication: coercePublication(o.publication),
     emailTemplate:
       typeof o.emailTemplate === "string" ? o.emailTemplate.slice(0, MAX_TEMPLATE) : "",
+    // A row from before there were two follows the signed one, the only built-in it knew.
+    emailTemplateBuiltIn: isBuiltInTemplate(o.emailTemplateBuiltIn)
+      ? o.emailTemplateBuiltIn
+      : "signed",
     // A row that predates this feature has no `confirmationEmail` key at all — that's
     // "never configured", so it gets the full built-in copy (reassurance included), NOT
     // a blank-reassurance row. Only once the key exists (the operator saved copy) does a
@@ -562,9 +578,22 @@ export function applyPatch(current: AppSettings, patch: SettingsPatch): AppSetti
       );
     }
   }
-  if (patch.email_template === null) {
-    // Follow the built-in template again: stored blank, it resolves to whichever built-in
-    // template the running release ships (SPEC §9).
+  if (patch.email_template_built_in !== undefined) {
+    // Follow a built-in template: the saved one is dropped, so the name resolves to whichever
+    // text the running release ships (SPEC §9).
+    if (!isBuiltInTemplate(patch.email_template_built_in)) {
+      throw new SettingsFieldError(
+        "email_template_built_in",
+        `email_template_built_in must be ${BUILT_IN_TEMPLATE_NAMES.map((n) => `'${n}'`).join(" or ")}.`,
+      );
+    }
+    if (patch.email_template !== undefined) {
+      throw new SettingsFieldError(
+        "email_template_built_in",
+        "Send email_template or email_template_built_in, not both: a template is either your own or a built-in one.",
+      );
+    }
+    next.emailTemplateBuiltIn = patch.email_template_built_in;
     next.emailTemplate = "";
   } else if (patch.email_template !== undefined) {
     // Structural validation (required variables, warnings) is the route's job; here

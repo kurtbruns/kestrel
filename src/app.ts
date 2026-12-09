@@ -677,9 +677,19 @@ export function createRouter({
         },
         {
           name: "email_template",
-          type: "string | null",
+          type: "string",
           description:
-            "The email template's HTML. One missing the unsubscribe link or the body is a 400. `null`, or the default's text, follows the default again.",
+            "The email template's HTML, which becomes the publisher's own. One missing the unsubscribe link or the body is a 400. A built-in template's own text follows that one instead.",
+        },
+        {
+          name: "email_template_built_in",
+          type: "string",
+          values: [
+            { value: "signed", description: "The post, then the publication's sign-off." },
+            { value: "plain", description: "The post and the footer links alone." },
+          ],
+          description:
+            "Follow a built-in template, `signed` or `plain`, in place of any template saved. Not with `email_template`.",
         },
         {
           name: "confirmation_email.subject",

@@ -27,7 +27,12 @@ import { initWasm, inline } from "@css-inline/css-inline-wasm";
 import wasmModule from "@css-inline/css-inline-wasm/index_bg.wasm";
 import { SANS_STACK, SERIF_STACK } from "../../shared/fonts";
 import { senderName } from "../../shared/publication";
-import { type IdentityField, isBuiltInText } from "../../shared/settings";
+import {
+  BUILT_IN_TEMPLATE_NAMES,
+  type BuiltInTemplate,
+  type IdentityField,
+  isBuiltInText,
+} from "../../shared/settings";
 import type { AppSettings } from "../db/settings";
 import { publicationLogoUrl } from "../db/settings";
 import type { Config } from "../env";
@@ -417,7 +422,7 @@ export interface EmailBranding {
 export function resolveBranding(settings: AppSettings, config: Config): EmailBranding {
   const p = settings.publication;
   return {
-    template: resolveEmailTemplate(settings.emailTemplate),
+    template: resolveEmailTemplate(settings),
     name: p.name,
     tagline: p.tagline,
     logoUrl: publicationLogoUrl(config.mediaPublicBase, p.logo),
@@ -426,19 +431,35 @@ export function resolveBranding(settings: AppSettings, config: Config): EmailBra
   };
 }
 
-/** The template a stored one stands for: a blank one follows the built-in template (SPEC §9). */
-export function resolveEmailTemplate(stored: string): string {
-  return followsBuiltInTemplate(stored) ? DEFAULT_EMAIL_TEMPLATE : stored;
+/** What of the stored settings names the template in effect. */
+type StoredTemplate = Pick<AppSettings, "emailTemplate" | "emailTemplateBuiltIn">;
+
+/** The template stored settings stand for: the publisher's own, or the built-in template
+ *  they follow, as the running release ships it (SPEC §9). */
+export function resolveEmailTemplate(stored: StoredTemplate): string {
+  const followed = followedBuiltInTemplate(stored);
+  return followed ? BUILT_IN_EMAIL_TEMPLATES[followed] : stored.emailTemplate;
 }
 
-/** Whether a stored template follows the built-in one rather than being the publisher's own. */
-export function followsBuiltInTemplate(stored: string): boolean {
-  return !stored.trim();
+/**
+ * The built-in template the stored settings follow, or null on a template of the publisher's
+ * own. None saved follows the one named. So does a saved copy of a built-in template's text,
+ * which a save made before a built-in template could be followed by name: it is the same
+ * email, and the next save of any setting stores it by name (SPEC §9).
+ */
+export function followedBuiltInTemplate(stored: StoredTemplate): BuiltInTemplate | null {
+  return stored.emailTemplate.trim()
+    ? builtInTemplateMatching(stored.emailTemplate)
+    : stored.emailTemplateBuiltIn;
 }
 
-/** Whether a template a client saves is the built-in one's text (`isBuiltInText`). */
-export function matchesBuiltInTemplate(template: string): boolean {
-  return isBuiltInText(template, DEFAULT_EMAIL_TEMPLATE);
+/** The built-in template a saved template's text is (`isBuiltInText`), or null for the
+ *  publisher's own. */
+export function builtInTemplateMatching(template: string): BuiltInTemplate | null {
+  return (
+    BUILT_IN_TEMPLATE_NAMES.find((n) => isBuiltInText(template, BUILT_IN_EMAIL_TEMPLATES[n])) ??
+    null
+  );
 }
 
 /** Neutral branding (the default template, empty identity) — for tests and the dev
@@ -568,3 +589,87 @@ export const DEFAULT_EMAIL_TEMPLATE = `<style>
     <div class="address">{{ .Publication.Address }}</div>{{ end }}
   </div>
 </div>`;
+
+/** The other built-in template: the post and the same footer, with no sign-off. Followed by
+ *  name like the signed one, so a publisher on it gets each release's changes too (SPEC §9). */
+export const PLAIN_EMAIL_TEMPLATE = `<style>
+  /* Name only fonts your readers already have, with a generic family (serif,
+     sans-serif) last: mail clients ignore web fonts, and a sent email keeps its
+     font names for good. */
+  .email {
+    font: 16px/1.6 ${SANS_STACK};
+    color: #18181b;
+  }
+  .email h1,
+  .email h2,
+  .email h3 {
+    font-family: ${SERIF_STACK};
+    line-height: 1.2;
+  }
+  .email a {
+    color: #3355cc;
+  }
+  .email blockquote {
+    margin: 20px 0;
+    padding: 0 0 0 16px;
+    border-left: 3px solid #d4d4d8;
+    color: #52525b;
+  }
+  .email .rule {
+    border: 0;
+    border-top: 1px solid #e4e4e7;
+    margin: 28px 0;
+  }
+  .footer {
+    font-size: 12px;
+    line-height: 1.7;
+    color: #8a8a93;
+  }
+  .footer a {
+    color: #8a8a93;
+    text-decoration: underline;
+  }
+  .footer .address {
+    margin-top: 6px;
+  }
+  @media (prefers-color-scheme: dark) {
+    .email {
+      color: #ededed !important;
+    }
+    .email a {
+      color: #93c5fd !important;
+    }
+    .email blockquote {
+      border-left-color: #52525b !important;
+      color: #a1a1aa !important;
+    }
+    .email .rule {
+      border-color: #2e2e33 !important;
+    }
+    .footer {
+      color: #a1a1aa !important;
+    }
+    .footer a {
+      color: #a1a1aa !important;
+    }
+  }
+</style>
+
+<div class="email">
+  {{ .Post.Body }}
+
+  <hr class="rule" />
+
+  <div class="footer">
+    Powered by Kestrel{{ if .IsEmail }} ·
+    <a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a> ·
+    <a href="{{ .Email.ViewInBrowserURL }}">View in browser</a>
+    <div class="address">{{ .Publication.Address }}</div>{{ end }}
+  </div>
+</div>`;
+
+/** The built-in templates by name. A publication follows one until it saves its own (SPEC §9). */
+export const BUILT_IN_EMAIL_TEMPLATES: Record<BuiltInTemplate, string> = {
+  signed: DEFAULT_EMAIL_TEMPLATE,
+  plain: PLAIN_EMAIL_TEMPLATE,
+};
