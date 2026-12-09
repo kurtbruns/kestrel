@@ -19,6 +19,7 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 - The Publishing docs have a page for running Kestrel behind a website you already have, **Use Kestrel as your website's mailing list**: the website address, the embedded form, Where readers land, and optionally the latest-posts switch and email-only posts, as numbered steps, with a check of what a reader sees and which pages stay Kestrel's.
 - The Template page says whether you use Kestrel's built-in template, which new releases improve, or your own, which they don't change, and **Reset to built-in** goes back to following the built-in one (SPEC §9). Through the API, `PUT /api/settings` takes `email_template: null` to do the same, a save of the built-in text follows it rather than keeping a copy, and `GET /api/settings` carries `email_template_is_default` and the built-in text, `email_template_default`; Claude's `update_template` says that saving a change stops the updates.
+- **Start from example** on the Template page offers **Bare bones**, a third starting template: your post as a plain email, with no fonts, colors, or rules of its own, then the footer links.
 
 ### Changed
 

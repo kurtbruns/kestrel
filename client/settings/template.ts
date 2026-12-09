@@ -101,23 +101,21 @@ const EMAIL_TEMPLATE_VARS: TemplateVarGroup[] = [
   },
 ];
 
-// Two starting points; the publisher edits the HTML freely from there. Identity sits
+// Three starting points; the publisher edits the HTML freely from there. Identity sits
 // at the FOOT (a sign-off), so the email stays faithful to today's masthead-free top.
-// The example templates are authored with a <style> block + classes — clean to read
-// and edit. A real send can't rely on a <style> block (Gmail/Outlook strip or ignore
-// it), so the real engine (a later step) would INLINE these rules at render time:
-// author with a stylesheet, inline on the way out — the standard email pattern, and
-// what src/render/template.ts already does by hand (inline base + a <style> block
-// only for what inline can't express, like dark mode). The preview renders the
-// template as-is in an isolated iframe, so a <style> block behaves exactly as a mail
-// client — or the view-in-browser page — would show it.
+// Signed and Plain are authored with a <style> block + classes, clean to read and edit;
+// the render inlines those rules onto each element, since most mail clients drop the
+// block. Bare bones styles only its dark-mode text and links, so it reads as a plain
+// email in the shell's base font. The preview renders a template as-is in an isolated
+// iframe, so a <style> block behaves there as it would in a mail client or on the
+// view-in-browser page.
 interface TemplateExample {
   label: string;
   /** The line under its name in the "Start from example" menu. */
   description: string;
   html: string;
 }
-type ExampleKey = "signed" | "plain";
+type ExampleKey = "signed" | "plain" | "bare";
 export const EMAIL_TEMPLATE_EXAMPLES: Record<ExampleKey, TemplateExample> = {
   signed: {
     label: "Signed",
@@ -312,6 +310,34 @@ export const EMAIL_TEMPLATE_EXAMPLES: Record<ExampleKey, TemplateExample> = {
   </div>
 </div>`,
   },
+  bare: {
+    label: "Bare bones",
+    description:
+      "Your post as a plain email: no fonts, colors, or rules of its own, just the footer links. Your mailing address sits in the footer once you add one.",
+    html: `<style>
+  @media (prefers-color-scheme: dark) {
+    .email {
+      color: #ededed !important;
+    }
+    .email a {
+      color: #93c5fd !important;
+    }
+  }
+</style>
+
+<div class="email">
+  {{ .Post.Body }}
+
+  <div class="footer">
+    <p>
+      Powered by Kestrel{{ if .IsEmail }} ·
+      <a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a> ·
+      <a href="{{ .Email.ViewInBrowserURL }}">View in browser</a>{{ end }}
+    </p>
+    {{ if .IsEmail }}<div class="address">{{ .Publication.Address }}</div>{{ end }}
+  </div>
+</div>`,
+  },
 };
 const isExampleKey = (k: string): k is ExampleKey => Object.hasOwn(EMAIL_TEMPLATE_EXAMPLES, k);
 
@@ -392,7 +418,8 @@ const TEMPLATE_FRAME_DOC =
   "<style>html,body{margin:0}body{background:#fff}" +
   "@media (prefers-color-scheme:dark){body{background:#18181b}}" +
   ".kestrel-email-outer{padding:8px 12px 48px}" +
-  ".kestrel-email{max-width:664px;margin:0 auto;padding:24px 32px 32px;box-sizing:border-box}" +
+  ".kestrel-email{max-width:664px;margin:0 auto;padding:24px 32px 32px;box-sizing:border-box;" +
+  `font:16px/1.6 ${SANS_STACK};color:#18181b;word-break:break-word}` +
   "@media (max-width:560px){.kestrel-email{padding-left:12px;padding-right:12px}}" +
   ".kestrel-email img{max-width:100%}</style></head>" +
   '<body><div class="kestrel-email-outer"><div class="kestrel-email"></div></div></body></html>';
