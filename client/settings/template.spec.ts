@@ -68,6 +68,16 @@ describe("starting templates", () => {
     }
   });
 
+  it("fills the sample with a post's plain markup, so only the template styles it", () => {
+    const doc = new DOMParser().parseFromString(
+      sampleEmailHtml("<div>{{ .Post.Body }}</div>", id),
+      "text/html",
+    );
+    const prose = [...doc.querySelectorAll("h2, p, blockquote")];
+    expect(prose.map((el) => el.tagName)).toEqual(["H2", "P"]);
+    expect(prose.filter((el) => el.hasAttribute("style"))).toEqual([]);
+  });
+
   it("leaves Bare bones unstyled in the light, giving only dark mode readable text and links", () => {
     const { html } = EMAIL_TEMPLATE_EXAMPLES.bare;
     const css = (html.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? "").replace(

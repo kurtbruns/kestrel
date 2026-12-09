@@ -23,6 +23,7 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 ### Changed
 
+- The Template page's sample email shows its placeholder post as plain markup, as a post's Markdown renders, so only the template styles it, and it no longer carries a quote.
 - The name at the top of a post's page, and of its web version, leads to the home page, where it led to the archive list. When the archive is served on another origin (`ARCHIVE_ORIGIN`), it still leads to the archive list there (SPEC §5).
 - Settings → Reader pages calls the home page **Home page**, where its outline read **Landing page**.
 - The masthead's button on the home page and the archive index reads **Subscribe**, where it read **Subscribe here →**. With a website set, the button comes first and the website sits in the far corner; on a narrow screen the button stays beside the name (SPEC §5).

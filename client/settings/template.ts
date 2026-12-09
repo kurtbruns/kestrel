@@ -315,6 +315,9 @@ export const EMAIL_TEMPLATE_EXAMPLES: Record<ExampleKey, TemplateExample> = {
     description:
       "Your post as a plain email: no fonts, colors, or rules of its own, just the footer links. Your mailing address sits in the footer once you add one.",
     html: `<style>
+  /* No fonts or colors of its own: the post shows as a plain email. Dark mode
+     is the one rule, so the text stays readable when a mail app darkens the
+     background. */
   @media (prefers-color-scheme: dark) {
     .email {
       color: #ededed !important;
@@ -341,17 +344,16 @@ export const EMAIL_TEMPLATE_EXAMPLES: Record<ExampleKey, TemplateExample> = {
 };
 const isExampleKey = (k: string): k is ExampleKey => Object.hasOwn(EMAIL_TEMPLATE_EXAMPLES, k);
 
-// Sample post body for the preview — representative prose inside a called-out slot,
-// so it's unmistakable where a real post's rendered Markdown lands. Its typography
-// comes from the template's own .email rules (the callout frame + label are a
-// preview device, not part of the email). In a real send {{ .Post.Body }} is the
-// rendered Markdown.
+// Sample post body for the preview: representative prose inside a called-out slot, so it's
+// unmistakable where a real post's rendered Markdown lands. The prose is the plain markup the
+// Markdown render makes, with no styles of its own, so each template's rules (or, for Bare
+// bones, the lack of them) show as they will in the email; only the callout frame and its
+// label are a preview device. In a real send {{ .Post.Body }} is the rendered Markdown.
 const EMAIL_TEMPLATE_SAMPLE_BODY =
-  '<div style="position:relative;border:1px dashed #93a7e6;border-radius:8px;padding:20px 14px 8px;margin:0 0 6px">' +
+  '<div style="position:relative;border:1px dashed #93a7e6;border-radius:8px;padding:4px 14px;margin:0 0 6px">' +
   "<span style=\"position:absolute;top:-8px;left:10px;font:650 10px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#3355cc;background:#fff;padding:0 6px\">Your post’s Markdown renders here</span>" +
-  '<h2 style="margin:0 0 10px">Lorem ipsum,</h2>' +
-  '<p style="margin:0">Dolor sit amet, consectetur adipiscing elit. Proin sed ex ipsum. Suspendisse vulputate nisi et odio dapibus, quis pellentesque felis sollicitudin. Proin vel cursus enim. Phasellus sollicitudin malesuada elementum. Suspendisse euismod eros turpis, ut mollis est imperdiet ut. Sed luctus accumsan erat, at eleifend purus eleifend quis.</p>' +
-  '<blockquote><p style="margin:0">Quisque vitae nibh at lorem pulvinar tincidunt, ut fringilla magna.</p></blockquote>' +
+  "<h2>Lorem ipsum,</h2>" +
+  "<p>Dolor sit amet, consectetur adipiscing elit. Proin sed ex ipsum. Suspendisse vulputate nisi et odio dapibus, quis pellentesque felis sollicitudin. Proin vel cursus enim. Phasellus sollicitudin malesuada elementum. Suspendisse euismod eros turpis, ut mollis est imperdiet ut. Sed luctus accumsan erat, at eleifend purus eleifend quis.</p>" +
   "</div>";
 
 // Fill logic-less {{ token }} placeholders from a flat context. {{ .Post.Body }} (the
