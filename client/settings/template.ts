@@ -115,15 +115,15 @@ const EMAIL_TEMPLATE_VARS: TemplateVarGroup[] = [
 // so it's unmistakable where a real post's rendered Markdown lands. Its typography
 // comes from the template's own rules (the callout frame + label are a
 // preview device, not part of the email). In a real send {{ .Post.Body }} is the
-// rendered Markdown. The label sits inside the frame with no background of its own, in a
-// blue that reads on a light page and a dark one: the page under it is the template's, and
-// the sample can't know which it is.
+// rendered Markdown. The frame is a fieldset and the label its legend, which breaks the
+// border where it sits with no background of its own: the page under it is the template's,
+// light or dark, and the sample can't know which. The blue reads on both.
 const EMAIL_TEMPLATE_SAMPLE_BODY =
-  '<div style="border:1px dashed #7d93e0;border-radius:8px;padding:10px 14px 16px;margin:0 0 6px">' +
-  "<span style=\"display:block;margin:0 0 10px;font:650 10px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#5b78e0\">Your post’s Markdown renders here</span>" +
+  '<fieldset style="min-width:0;border:1px dashed #7d93e0;border-radius:8px;padding:8px 14px 16px;margin:0 0 6px">' +
+  "<legend style=\"padding:0 6px;margin-left:-4px;font:650 10px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#5b78e0\">Your post’s Markdown renders here</legend>" +
   '<h2 style="margin:0 0 10px">Lorem ipsum,</h2>' +
   '<p style="margin:0">Dolor sit amet, consectetur adipiscing elit. Proin sed ex ipsum. Suspendisse vulputate nisi et odio dapibus, quis pellentesque felis sollicitudin. Proin vel cursus enim. Phasellus sollicitudin malesuada elementum. Suspendisse euismod eros turpis, ut mollis est imperdiet ut. Sed luctus accumsan erat, at eleifend purus eleifend quis.</p>' +
-  "</div>";
+  "</fieldset>";
 
 // Fill logic-less {{ token }} placeholders from a flat context. {{ .Post.Body }} (the
 // rendered Markdown) and {{ .Publication.Logo }} (built with its own escaping) are raw

@@ -22,7 +22,7 @@ import { AUTH, base, JSON_AUTH, readJson } from "./support/http";
 const NARROW_RULE =
   /@media \(max-width: 560px\) \{\s*\.email \{\s*padding-left: 12px !important;\s*padding-right: 12px !important;\s*\}\s*\}/;
 /** The outer cell, whose inline side padding (12px) stays at every width. */
-const OUTER_CELL = '<td class="outer" align="center" style="padding: 8px 12px 48px;">';
+const OUTER_CELL = '<td class="k-outer" align="center" style="padding: 8px 12px 48px;">';
 /** The inner cell whole: the rule's target, its inline side padding 32px. */
 const INNER_CELL =
   '<td class="email" style="padding: 24px 32px 32px;font: 16px/1.6 -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif;color: #18181b;word-break: break-word;">';
@@ -105,7 +105,7 @@ describe("the confirmation email's frame", () => {
       figures: ["background:#ffffff", "margin:0", "padding:0"],
     },
     {
-      post: /<td class="outer" align="center"[^>]*>/,
+      post: /<td class="k-outer" align="center"[^>]*>/,
       confirmation: /<td align="center"[^>]*>/,
       figures: ["padding:8px 12px 48px"],
     },

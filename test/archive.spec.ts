@@ -97,6 +97,14 @@ describe("archive / view-in-browser", () => {
       ),
     );
     expect(body).toContain(ARCHIVE_BAR_HEAD);
+    // Under the bar, the space the email keeps above and below itself is only a gap: the
+    // page takes it from the cell that offers it, which the email still carries inline.
+    expect(body).toContain('<td class="k-outer" align="center" style="padding: 8px 12px 48px;">');
+    expect(ARCHIVE_BAR_HEAD).toContain(
+      ".k-outer{padding-top:0!important;padding-bottom:0!important}",
+    );
+    // Only the gutter: no rule of the page's reaches the post inside it.
+    expect(ARCHIVE_BAR_HEAD).not.toContain("margin-top");
     // The masthead is the page of an email frozen for it, and no other's.
     expect(body).not.toContain("k-mast");
     expect(body).not.toContain(ARCHIVE_POST_HEAD);

@@ -37,7 +37,9 @@ const PAGE_CSS = `    /* Name only fonts your readers already have, with a gener
     .k-bg {
       background: #ffffff;
     }
-    .outer {
+    /* The space around the post. On the post's web page, whatever carries this class
+       loses its top and bottom padding, since the page has its own bar above the post. */
+    .k-outer {
       padding: 8px 12px 48px;
     }
     .column {
@@ -100,7 +102,7 @@ const SIGNOFF_DARK_CSS = `
 const SIGNOFF_HTML = `
         <table class="signoff" role="presentation" cellpadding="0" cellspacing="0">
           <tr>
-            <td class="logo-cell">{{ .Publication.Logo }}</td>
+            <td>{{ .Publication.Logo }}</td>
             <td>
               <div class="name">{{ .Publication.Name }}</div>
               <div class="tagline">{{ .Publication.Tagline }}</div>
@@ -169,7 +171,7 @@ ${PAGE_CSS}${signed ? SIGNOFF_CSS : ""}
 <body class="k-bg">
   <!-- Two tables hold the post in a centered column, which Outlook needs. -->
   <table class="k-bg" role="presentation" width="100%" cellpadding="0" cellspacing="0">
-    <tr><td class="outer" align="center">
+    <tr><td class="k-outer" align="center">
     <table class="k-bg column" role="presentation" width="664" cellpadding="0" cellspacing="0">
       <tr><td class="email">
         {{ .Post.Body }}

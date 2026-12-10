@@ -214,10 +214,17 @@ const BAR_HEIGHT = 48;
  * `.k-bg` is the hook a template offers for its page background (the built-ins put it on
  * the body and the column): on the hosted page it takes the reader ground, so a post sits
  * on the same background as the pages around it. The sent email keeps its own.
+ *
+ * `.k-outer` is the hook for the gutter a template leaves around the post (the built-ins put
+ * it on the cell around the column). The gutter belongs to where the email is shown: in a
+ * mail app it keeps the post off the app's edges, and under the bar it is only a gap, so
+ * the page takes its top and bottom padding away. Nothing inside the gutter is touched:
+ * the column's own padding and the post's margins are the template's on every surface.
  */
 export const ARCHIVE_BAR_HEAD =
   `<style>body.k-bg,body .k-bg{background:${READER_BG_LIGHT}!important}` +
   `html{padding-top:${BAR_HEIGHT}px!important}` +
+  `.k-outer{padding-top:0!important;padding-bottom:0!important}` +
   `.k-bar{position:absolute;top:0;left:0;right:0;height:${BAR_HEIGHT}px;box-sizing:border-box;margin:0;` +
   `background:${READER_BG_LIGHT}!important;border-bottom:1px solid #e4e4e7;` +
   `font:13px/${BAR_HEIGHT - 1}px ${SANS_INLINE};text-align:left}` +
