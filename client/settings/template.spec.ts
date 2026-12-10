@@ -194,19 +194,23 @@ describe("template view", () => {
   const SIGNED_EDITED = SIGNED.replace("</body>", '<p class="typed">Mine</p></body>');
 
   describe("the page", () => {
-    it("is one view, the editor beside its sample in one card, with the test button in the page head and no view toggle", async () => {
+    it("is one view, the editor beside its sample in one card, with the test button at the sample's foot and no view toggle", async () => {
       await open(routes(builtIn));
       expect(location.hash).toBe("#/template");
       expect($("#tplInUse").textContent).toContain("No posts scheduled");
-      // The page head: the title, the standing chip, then the test button, clear of the save bar.
+      // The page head is the title and the standing chip; the test button is the foot of the
+      // sample pane, the email it sends.
       expect([...$(".page-head-row").children].map((el) => el.id || el.tagName)).toEqual([
         "H1",
         "tplInUse",
-        "tplTest",
       ]);
-      const test = $<HTMLButtonElement>("#tplTest");
-      expect(test.className).toBe("secondary tpl-test");
-      expect(test.hidden).toBe(false);
+      expect(classes($(".set-tpl-sample").children)).toEqual([
+        "set-preview-bar",
+        "set-email-stage",
+        "tpl-sample-foot",
+      ]);
+      expect([...$(".tpl-sample-foot").children].map((el) => el.id)).toEqual(["tplTest"]);
+      expect($<HTMLButtonElement>("#tplTest").className).toBe("secondary");
       expect($("#tplTestLbl").textContent).toBe("Send test email");
       // No toggle anywhere, and nothing of a second view.
       for (const gone of [
@@ -230,7 +234,7 @@ describe("template view", () => {
         "tpl-pane-code",
       ]);
       expect(document.querySelector(".tpl-split .set-card")).toBeNull();
-      // The code pane: its header (the tools, then where the copy stands), the editor, the
+      // The code pane: its header (its title over where the copy stands, then the tools), the editor, the
       // last save's warnings, and the required pills at its foot.
       expect(classes($(".tpl-pane-code").children)).toEqual([
         "set-tpl-editor-head",
@@ -238,10 +242,14 @@ describe("template view", () => {
         "set-tpl-msgs",
         "set-tpl-required",
       ]);
-      expect([...$(".set-tpl-editor-head").children].map((el) => el.id || el.className)).toEqual([
+      expect(classes($(".set-tpl-editor-head").children)).toEqual([
+        "set-preview-titles",
         "set-tpl-tools",
-        "tplStatus",
       ]);
+      const titles = $(".set-tpl-editor-head .set-preview-titles");
+      expect(titles.children[0]?.textContent).toBe("Email template");
+      expect(titles.children[1]?.id).toBe("tplStatus");
+      expect(titles.children.length).toBe(2);
       expect([...$(".set-tpl-tools").children].map((el) => el.id)).toEqual([
         "tplName",
         "tplLineNums",
@@ -286,13 +294,12 @@ describe("template view", () => {
         },
       ]);
       expect($("#tplBody .error span").textContent).toMatch(/Database unavailable/);
-      expect($(".page-head-row").contains($("#tplTest"))).toBe(true);
-      expect($<HTMLButtonElement>("#tplTest").hidden).toBe(true);
+      expect(document.querySelector("#tplTest")).toBeNull();
       expect(document.querySelector("#tplEditor")).toBeNull();
       $("#tplBody [data-retry]").click();
       await vi.advanceTimersByTimeAsync(0);
       expect(reads).toBe(2);
-      expect($<HTMLButtonElement>("#tplTest").hidden).toBe(false);
+      expect($(".tpl-sample-foot").contains($("#tplTest"))).toBe(true);
       expect(editor().value).toBe(TEMPLATE);
     });
 

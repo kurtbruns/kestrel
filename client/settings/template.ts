@@ -288,7 +288,8 @@ interface TemplateSaved {
 }
 
 /** The sample email's pane: a header strip with its label and the width toggle, over the
- *  framed sample. */
+ *  framed sample, and a foot with the test button, since a test is how the sample is
+ *  checked in a real inbox. */
 const SAMPLE_PANE = html`
     <div class="set-preview set-tpl-sample">
       <div class="set-preview-bar">
@@ -302,6 +303,9 @@ const SAMPLE_PANE = html`
       </div>
       <div class="set-email-stage" id="tplStage">
         <iframe class="set-email-frame" id="tplPreview" title="Sample email preview" scrolling="no"></iframe>
+      </div>
+      <div class="tpl-sample-foot">
+        <button type="button" class="secondary" id="tplTest">${icon("send")}<span id="tplTestLbl">Send test email</span></button>
       </div>
     </div>`;
 
@@ -321,7 +325,7 @@ export async function renderTemplate(
   setTitle(signal, "Template");
   setHtml(
     root,
-    html`<div class="tpl-page"><div class="page-head"><div class="page-head-row"><h1>Email template</h1><span id="tplInUse"></span><button type="button" class="secondary tpl-test" id="tplTest" hidden>${icon("send")}<span id="tplTestLbl">Send test email</span></button></div><p class="set-lede set-page-lede">The template is the whole email: an HTML document with a <code>&lt;style&gt;</code> block and <code>{{ variables }}</code> Kestrel fills in. Your post’s Markdown is rendered into <code>{{ .Post.Body }}</code>.<span id="tplWait"></span></p></div><div id="tplBody" class="muted">Loading…</div></div>`,
+    html`<div class="tpl-page"><div class="page-head"><div class="page-head-row"><h1>Email template</h1><span id="tplInUse"></span></div><p class="set-lede set-page-lede">The template is the whole email: an HTML document with a <code>&lt;style&gt;</code> block and <code>{{ variables }}</code> Kestrel fills in. Your post’s Markdown is rendered into <code>{{ .Post.Body }}</code>.<span id="tplWait"></span></p></div><div id="tplBody" class="muted">Loading…</div></div>`,
   );
   const bodyEl = $("#tplBody", root);
   let data: SettingsResponse;
@@ -388,12 +392,12 @@ export async function renderTemplate(
       ${SAMPLE_PANE}
       <div class="tpl-pane-code">
         <div class="set-tpl-editor-head">
+          <span class="set-preview-titles"><span class="set-preview-lbl">Email template</span><span class="set-preview-dot" id="tplStatus"></span></span>
           <div class="set-tpl-tools">
             <button type="button" class="ghost set-menu-btn tpl-name" id="tplName" aria-haspopup="menu" aria-expanded="false" aria-label="Choose a template"><span id="tplNameLbl"></span><span class="set-menu-caret"></span></button>
             <button type="button" class="set-icon-btn" id="tplLineNums" aria-pressed="false" title="Show line numbers" aria-label="Show line numbers">${icon("lines")}</button>
             <button type="button" class="ghost" id="tplCopyAll" title="Copy the whole template to the clipboard" aria-label="Copy the whole template">${copyFace()}</button>
           </div>
-          <span class="set-preview-dot" id="tplStatus"></span>
         </div>
         <div class="set-tpl-editor-wrap" id="tplEditorWrap">
           <div class="set-tpl-stack">
@@ -446,13 +450,11 @@ export async function renderTemplate(
   }
 
   // A test always sends the SAVED template (what will ship, I5). When there is an unsaved
-  // change the button says so plainly: it saves first, then sends. It sits in the page
-  // head, clear of the save bar.
-  const testBtn = $<HTMLButtonElement>("#tplTest", root);
+  // change the button says so plainly: it saves first, then sends.
+  const testBtn = $<HTMLButtonElement>("#tplTest", bodyEl);
   testBtn.onclick = openTestDialog;
-  testBtn.hidden = false;
   function paintTestButton() {
-    $("#tplTestLbl", root).textContent = isDirty() ? "Save & send test" : "Send test email";
+    $("#tplTestLbl", bodyEl).textContent = isDirty() ? "Save & send test" : "Send test email";
     testBtn.title = isDirty()
       ? "Saves your changes first, then sends: a test always reflects the saved template that will ship."
       : "Sends a sample post through the saved template so you can see it in a real inbox.";

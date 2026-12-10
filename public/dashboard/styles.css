@@ -6389,21 +6389,22 @@ button.set-land-head:hover {
 .set-tpl-block {
   margin-top: 0;
 }
-/* The Template page (DESIGN §8): the test button at the right of the page head, clear of
-   the save bar; the template's name, the menu that loads a built-in, with where the copy
-   stands beside it; and one note under the card. */
-.tpl-test {
+/* The Template page (DESIGN §8): the template's name, the menu that loads a built-in; the
+   sample pane's foot, which holds the test button as the code pane's holds the required
+   variables; and one note under the card. */
+.tpl-sample-foot {
+  display: flex;
   flex: 0 0 auto;
-  margin-left: auto;
+  justify-content: flex-end;
+  padding: 8px 14px;
+  background: var(--sunken);
+  border-top: 1px solid var(--line);
 }
 .tpl-name {
   flex: 0 0 auto;
   font-size: 13px;
   font-weight: 650;
   color: var(--fg);
-}
-.tpl-split .set-preview-dot {
-  font-size: 12px;
 }
 .tpl-under {
   margin: 14px 0 16px;
