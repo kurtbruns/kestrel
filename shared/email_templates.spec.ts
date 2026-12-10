@@ -81,6 +81,21 @@ describe("the built-in email templates (SPEC §9)", () => {
     }
   });
 
+  it("open each built-in with a comment naming it and saying an edit stops its updates (SPEC §9)", () => {
+    for (const [name, label] of [
+      ["signed", "Signed"],
+      ["plain", "Plain"],
+      ["bare", "Bare bones"],
+    ] as const) {
+      expect(html(name).split("\n").slice(0, 4)).toEqual([
+        "<!doctype html>",
+        '<html lang="en">',
+        "<head>",
+        `  <!-- Kestrel's ${label} template. Updates automatically with Kestrel until you edit it. -->`,
+      ]);
+    }
+  });
+
   it("make Plain Signed without the sign-off, and nothing else", () => {
     const signed = html("signed");
     const plain = html("plain");
@@ -93,12 +108,13 @@ describe("the built-in email templates (SPEC §9)", () => {
       expect(signed, signOff).toContain(signOff);
       expect(plain, signOff).not.toContain(signOff);
     }
-    // Every line of Plain is a line of Signed, in the same order: Signed only adds.
+    // Every line of Plain is a line of Signed, in the same order: Signed only adds. The one
+    // line that differs is the comment naming which template it is.
     const lines = (template: string) =>
       template
         .split("\n")
         .map((line) => line.trim())
-        .filter((line) => line !== "");
+        .filter((line) => line !== "" && !line.startsWith("<!-- Kestrel's "));
     const signedLines = lines(signed);
     let at = 0;
     const missing = lines(plain).filter((line) => {

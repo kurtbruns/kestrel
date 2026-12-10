@@ -113,11 +113,22 @@ const SIGNOFF_HTML = `
         </table>
 `;
 
+/**
+ * The comment that opens each built-in: which one it is, and that it stops updating once
+ * edited (SPEC §9). It is the one place a client reading the HTML through the API
+ * learns that, and it stays in an edited copy as the record of where that copy came from,
+ * so it states the rule, which is true before an edit and after.
+ */
+function provenance(label: string): string {
+  return `<!-- Kestrel's ${label} template. Updates automatically with Kestrel until you edit it. -->`;
+}
+
 /** Signed, or Plain without the sign-off: the same document either way. */
 function columnTemplate(signed: boolean): string {
   return `<!doctype html>
 <html lang="en">
 <head>
+  ${provenance(signed ? "Signed" : "Plain")}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
@@ -190,6 +201,7 @@ ${signed ? SIGNOFF_HTML : ""}
 const BARE = `<!doctype html>
 <html lang="en">
 <head>
+  ${provenance("Bare bones")}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
