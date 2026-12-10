@@ -25,6 +25,7 @@
  * where their destination is set.
  */
 
+import { BUILT_IN_TEMPLATES } from "../../shared/email_templates";
 import { fromHeader } from "../../shared/publication";
 import {
   ADDRESS_NOT_PRINTED,
@@ -79,10 +80,10 @@ import { getNotifier, notifiesFake } from "../notify/channel";
 import { sampleNotification } from "../notify/compose";
 import { requireConnectedProvider } from "../providers";
 import {
-  DEFAULT_EMAIL_TEMPLATE,
   type IdentityField,
   identityFieldsInUse,
   resolveBranding,
+  resolveTemplate,
   validateEmailTemplate,
 } from "../render/template_engine";
 import type { Principal, RequestContext } from "../router";
@@ -153,9 +154,13 @@ function settingsView(settings: AppSettings, cfg: Config): SettingsView {
   return {
     test_recipients: settings.testRecipients,
     publication: publicationView(settings, cfg),
-    // Reflect the RESOLVED template — a blank stored value means "the built-in
-    // default", so a client always receives a concrete template to show and edit.
-    email_template: settings.emailTemplate.trim() ? settings.emailTemplate : DEFAULT_EMAIL_TEMPLATE,
+    // The template in use, resolved, so a client always receives the HTML that is sent;
+    // then which one that is, the custom template kept beside the built-ins, and the
+    // built-ins as this release ships them.
+    email_template: resolveTemplate(settings),
+    email_template_name: settings.emailTemplate.inUse,
+    email_template_custom: settings.emailTemplate.custom,
+    email_template_built_ins: BUILT_IN_TEMPLATES,
     // The confirmation email: the resolved (effective) copy a client shows and edits,
     // plus the built-in default so "Reset to default" needs no hardcoded copy client-side.
     confirmation_email: resolveConfirmationEmail(settings),
@@ -335,7 +340,9 @@ export async function update(c: RequestContext): Promise<Response> {
   // A template or identity save that leaves an address the template doesn't print says
   // so, whichever half of that pair the save changed.
   if (
-    (patch.email_template !== undefined || patch.publication !== undefined) &&
+    (patch.email_template !== undefined ||
+      patch.email_template_name !== undefined ||
+      patch.publication !== undefined) &&
     settings.publication.address.trim() &&
     !renderedIdentityFields(settings, c.config).includes("address")
   ) {
@@ -501,6 +508,10 @@ function readPatch(o: JsonObject): SettingsPatch {
   const emailTemplate = optString(o, "email_template");
   if (emailTemplate !== undefined) {
     patch.email_template = emailTemplate;
+  }
+  const emailTemplateName = optString(o, "email_template_name");
+  if (emailTemplateName !== undefined) {
+    patch.email_template_name = emailTemplateName;
   }
   const ceBody = optObject(o, "confirmation_email");
   if (ceBody !== undefined) {

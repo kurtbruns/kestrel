@@ -11,6 +11,7 @@ import { sendView } from "../test/send_server";
 import {
   $,
   $$,
+  customTemplate,
   type FakeApi,
   type FakeRoute,
   fakeApi,
@@ -201,13 +202,14 @@ describe("settings view", () => {
   });
 
   it("shows a sample email as readers open it, with the way to the Template page", async () => {
-    const signed = "<div>{{ .Post.Body }}<p>{{ .Publication.Name }}</p></div>";
+    const signed =
+      "<!doctype html><html><head></head><body>{{ .Post.Body }}<p>{{ .Publication.Name }}</p></body></html>";
     await open([
-      { path: "/api/settings", reply: () => response({ settings: { email_template: signed } }) },
+      { path: "/api/settings", reply: () => response({ settings: customTemplate(signed) }) },
     ]);
     const frame = $<HTMLIFrameElement>("#tplPreview");
     frame.dispatchEvent(new Event("load"));
-    const sample = () => frame.contentDocument?.querySelector(".kestrel-email")?.textContent;
+    const sample = () => frame.contentDocument?.body.textContent;
     expect(sample()).toContain("Birds Weekly");
     // The sample follows the name as it is typed.
     typeInto($<HTMLInputElement>("#setName"), "Owls Monthly");

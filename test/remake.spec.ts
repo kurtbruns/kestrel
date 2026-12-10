@@ -12,12 +12,13 @@ import { fetchWith } from "./support/worker_env";
 // A template or identity change re-makes every scheduled send at once, after the
 // client acknowledges them (SPEC §6, §9). One test per rule.
 
-/** A valid template whose footer carries `marker`, renders the name and (optionally) the
- *  address, but not the logo, so a test can tell which branding a frozen copy is on. */
+/** A valid template, a whole document, whose footer carries `marker`, renders the name and
+ *  (optionally) the address, but not the logo, so a test can tell which branding a frozen
+ *  copy is on. */
 const tpl = (marker: string, withAddress = false) =>
-  `<div>{{ .Post.Body }}<p class="foot">${marker} · {{ .Publication.Name }}${
+  `<html><body><div>{{ .Post.Body }}<p class="foot">${marker} · {{ .Publication.Name }}${
     withAddress ? " · {{ .Publication.Address }}" : ""
-  }</p><a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a></div>`;
+  }</p><a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a></div></body></html>`;
 
 async function putSettings(patch: unknown): Promise<Response> {
   return SELF.fetch(`${base}/api/settings`, {
@@ -171,7 +172,7 @@ describe("a template or identity change re-makes the scheduled emails", () => {
 
     // The logo: the template renders it (an <img> of the logo url is not in tpl(), so
     // switch to one that does), then upload without and with the acknowledgement.
-    const withLogo = `${tpl("v1")}<img src="{{ .Publication.LogoURL }}">`;
+    const withLogo = tpl("v1").replace("</div>", '<img src="{{ .Publication.LogoURL }}"></div>');
     expect((await putSettings({ email_template: withLogo, remake: [a.id] })).status).toBe(200);
     const fd = () => {
       const f = new FormData();
@@ -407,8 +408,7 @@ describe("a template or identity change re-makes the scheduled emails", () => {
   });
 
   it("a re-made copy carries its own render's warnings, which preview and test report (SPEC §5, §6)", async () => {
-    const noViewLink =
-      "Add {{ .Email.ViewInBrowserURL }} so readers can open the post in a browser.";
+    const noViewLink = "Add {{ .Post.Permalink }} so readers can open the post in a browser.";
     const postId = await makeDraft("Warned");
     const res = await SELF.fetch(`${base}/api/posts/${postId}/schedule`, {
       method: "POST",

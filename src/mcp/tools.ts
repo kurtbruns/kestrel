@@ -1246,7 +1246,7 @@ export const TOOL_DEFS: ToolDef[] = [
     name: "update_template",
     title: "Update the email template",
     description:
-      "Replace the email template's HTML. Read it first through kestrel_api_read of /api/settings (`settings.email_template`) and edit it as it stands. Only on the publisher's word. Save without `remake`: a save that would re-make scheduled sends is refused, listing them for the publisher (see `remake`). A template missing the unsubscribe link or the body is refused, naming the field. After a save, offer a send_test of a draft, which renders through the saved template (preview_post sends nothing), and of each send in `remade`. For the identity or addresses, use update_settings.",
+      "Replace the email template's HTML, which is the whole email: a complete HTML document from `<html>` down, with nothing wrapped around it. Read it first through kestrel_api_read of /api/settings (`settings.email_template`, the one in use) and edit it as it stands. Saving makes it the publisher's one custom template, in use, replacing any they had (`settings.email_template_custom`), so say so first when `settings.email_template_name` is a built-in's and a custom one exists. Only on the publisher's word. Save without `remake`: a save that would re-make scheduled sends is refused, listing them for the publisher (see `remake`). A template missing the unsubscribe link or the body is refused, naming the field. After a save, offer a send_test of a draft, which renders through the saved template (preview_post sends nothing), and of each send in `remade`. For the identity or addresses, use update_settings.",
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     routes: [SAVE_SETTINGS, TIME],
     args: {

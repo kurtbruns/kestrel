@@ -1,23 +1,29 @@
-/** The email shell. A filled, CSS-inlined template — which carries its own footer,
- *  unsubscribe link included — is dropped into one responsive column; this file adds
- *  only the document, the hidden preheader, and the inert archive anchors. The body
- *  holds an anchor comment the archive route swaps for a browser-only masthead
- *  (`archiveMasthead`) — invisible in every email, present only on the hosted page
- *  (I3). Styling lives in the template (inlined at render); the shell carries only its
- *  frame's: the column's padding and background. */
+/** What the render adds to a template, and what the post's page adds to the frozen email.
+ *  The template is the whole email (SPEC §9), so the render adds only the hidden preview
+ *  text, a doctype, charset and title where the template has none, and two inert anchor
+ *  comments (`finishDocument`). The post's page fills those anchors with browser-only
+ *  chrome, a bar above the email (`archiveBar`), which is invisible in every email and
+ *  present only on the hosted page (I3). An email frozen before templates were whole
+ *  documents carries the older masthead anchor instead, inside its column, and its page
+ *  keeps the masthead there (`archiveMasthead`). */
 import { inlineStack, SANS_STACK, SERIF_STACK } from "../../shared/fonts";
 import { escapeHtml, escapeHtmlAttr } from "../lib/html";
 
 // The per-recipient delivery sentinels (UNSUB_SENTINEL / SENTTO_SENTINEL) live with the
 // token engine that freezes and fills them — see render/template_engine.ts.
 
-/** Inert marker at the top of the content column. Emails render it as nothing
- *  (an HTML comment); the archive route replaces it with `archiveMasthead`, so
- *  the masthead is browser-only and the sent bytes stay masthead-free (I3, I5). */
+/** Inert marker at the start of the body. Emails render it as nothing (an HTML comment);
+ *  the archive route replaces it with `archiveBar`, so the bar is browser-only and the sent
+ *  bytes carry none of it (I3, I5). */
+export const ARCHIVE_BAR_ANCHOR = "<!--kestrel:bar-->";
+
+/** The marker an email frozen before the bar carries at the top of its content column,
+ *  which the archive route replaces with `archiveMasthead`. No new render writes it. */
 export const ARCHIVE_MASTHEAD_ANCHOR = "<!--kestrel:masthead-->";
 
 /** Inert marker in the <head>. Emails render it as nothing; the archive route
- *  replaces it with the hosted page's own styles (`ARCHIVE_POST_HEAD` in lib/page.ts),
+ *  replaces it with the hosted page's own styles (`ARCHIVE_BAR_HEAD` in lib/page.ts, or
+ *  `ARCHIVE_POST_HEAD` for an email frozen with the masthead anchor),
  *  so they reach only the hosted page, never a sent email (I3). */
 export const ARCHIVE_HEAD_ANCHOR = "<!--kestrel:head-->";
 
@@ -93,57 +99,70 @@ export function emailOnlyRegionsWhole(html: string): boolean {
  *  it, and the pages around it read as one publication. */
 const HEADING_FONT = SERIF_STACK;
 
-export interface LayoutInput {
-  subject: string;
-  preheader: string;
-  /** The filled + CSS-inlined email template — the whole visible body, footer included. */
-  bodyHtml: string;
-}
-
-/** The shell's base font, spelled as every email already sent spells it (I3). */
-const FONT = inlineStack(SANS_STACK);
-
-export function emailLayout(i: LayoutInput): string {
-  const preheader = i.preheader
+/** The inbox preview text, hidden in the email's body. */
+function preheaderHtml(preheader: string): string {
+  return preheader
     ? `<span style="display:none!important;opacity:0;color:transparent;height:0;width:0;overflow:hidden;">${escapeHtml(
-        i.preheader,
+        preheader,
       )}</span>`
     : "";
-  // The shell advertises light+dark and darkens only its own frame (the outer
-  // background) in dark mode; the template owns the content's dark colors via its own
-  // `@media` block. Both @media blocks survive CSS inlining (only non-at-rules inline)
-  // and are consolidated into <head>; their dark overrides use !important to beat the
-  // inlined light styles — the standard email dark-mode technique. The body cell sets
-  // a base font/color as a fallback for content the template doesn't wrap.
-  //
-  // The side padding is 44px inline (12px outer, 32px inner), which every client shows,
-  // so a client that drops <style> keeps the wide look rather than losing its margins. The
-  // narrow rule brings the inner cell to 12px, 24px a side in all, where the reader pages'
-  // own text sits, and at the width where they reflow (lib/page.ts), past any phone held
-  // upright. Lower inline values would reach every client, but move every wide display too.
-  // The Template page's sample email copies these figures (client/settings/template.ts).
-  return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
-<title>${escapeHtml(i.subject)}</title>${ARCHIVE_HEAD_ANCHOR}
-<style>@media (prefers-color-scheme: dark) { .k-bg { background: #18181b !important; } }
-@media (max-width:560px) { .k-pad { padding-left:12px !important; padding-right:12px !important; } }</style>
-</head>
-<body class="k-bg" style="margin:0;padding:0;background:#ffffff;">
-${preheader}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="k-bg" style="background:#ffffff;"><tr><td align="center" style="padding:8px 12px 48px;">
-<table role="presentation" width="664" cellpadding="0" cellspacing="0" class="k-bg" style="max-width:664px;width:100%;background:#ffffff;">
-<tr><td class="k-pad" style="padding:24px 32px 32px;font-family:${FONT};font-size:16px;line-height:1.6;color:#18181b;word-break:break-word;">
-${ARCHIVE_MASTHEAD_ANCHOR}${i.bodyHtml}
-</td></tr>
-</table>
-</td></tr></table>
-</body></html>`;
 }
 
-/** Browser-only masthead for the hosted archive page: the publication name
- *  (linked back to the post index) and the publish date, sitting above the
- *  frozen content. Never appears in an email — the archive route injects it in
+export interface DocumentAdditions {
+  subject: string;
+  preheader: string;
+}
+
+/**
+ * The filled, CSS-inlined template made into the email that is sent. The template is the
+ * whole document, so this adds only what no template can carry or may leave out: a doctype,
+ * charset and title when it has none, the hidden preview text at the start of the body, and
+ * the two inert anchors the post's page fills. Nothing visible, and no viewport or
+ * color-scheme declaration: a fixed-width email relies on having no viewport tag, and
+ * declaring dark support for a template with no dark colors stops mail apps adapting it.
+ *
+ * It reads the inliner's output, not the template's text: the inliner parses as a browser
+ * does and writes back one `<head>` and one `<body>`, whatever the template spelled.
+ */
+export function finishDocument(inlined: string, add: DocumentAdditions): string {
+  const headOpen = /<head\b[^>]*>/i.exec(inlined);
+  const headClose = headOpen ? inlined.indexOf("</head>", headOpen.index) : -1;
+  const bodyOpen = headClose < 0 ? null : /<body\b[^>]*>/i.exec(inlined.slice(headClose));
+  if (!headOpen || headClose < 0 || !bodyOpen) {
+    // Not a document the inliner wrote. Send it whole inside one, so the preview text and
+    // the page's anchors still have a place.
+    return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(
+      add.subject,
+    )}</title>${ARCHIVE_HEAD_ANCHOR}</head><body>${ARCHIVE_BAR_ANCHOR}${preheaderHtml(
+      add.preheader,
+    )}${inlined}</body></html>`;
+  }
+  const headStart = headOpen.index + headOpen[0].length;
+  const head = inlined.slice(headStart, headClose);
+  const bodyStart = headClose + bodyOpen.index + bodyOpen[0].length;
+  const charset = /<meta\b[^>]*\bcharset\b/i.test(head) ? "" : '<meta charset="utf-8">';
+  const title = /<title[\s>]/i.test(head) ? "" : `<title>${escapeHtml(add.subject)}</title>`;
+  const doctype = /^\s*<!doctype/i.test(inlined) ? "" : "<!doctype html>";
+  return (
+    doctype +
+    inlined.slice(0, headStart) +
+    charset +
+    head +
+    title +
+    ARCHIVE_HEAD_ANCHOR +
+    inlined.slice(headClose, bodyStart) +
+    ARCHIVE_BAR_ANCHOR +
+    preheaderHtml(add.preheader) +
+    inlined.slice(bodyStart)
+  );
+}
+
+/** The masthead's sans, spelled as every email already sent spells it (I3). */
+const FONT = inlineStack(SANS_STACK);
+
+/** Browser-only masthead for the hosted page of an email frozen with
+ *  `ARCHIVE_MASTHEAD_ANCHOR`: the publication name (linked back to the post index) and the
+ *  publish date, sitting above the frozen content inside its column. Never appears in an email — the archive route injects it in
  *  place of `ARCHIVE_MASTHEAD_ANCHOR`. Because it's browser-only (not email
  *  content), its colors are a plain stylesheet rule keyed off `.k-mast`, themed
  *  light/dark in `ARCHIVE_POST_HEAD` (lib/page.ts) — no inline color, so no
@@ -167,5 +186,25 @@ export function archiveMasthead(opts: {
     `<a href="${url}" style="text-decoration:none;font-weight:600;font-size:15px;font-family:${HEADING_FONT};"><span style="font-family:${FONT};font-weight:500;">&larr;</span>&nbsp;${name}</a>` +
     `<span style="white-space:nowrap;">${date}</span>` +
     `</div>`
+  );
+}
+
+/** The bar above an email on its hosted page: the publication's name, leading back, and the
+ *  date. It is the page's, not the email's, so it takes nothing from the template: its
+ *  colors, position and height are all `ARCHIVE_BAR_HEAD`'s (lib/page.ts), and its contents
+ *  sit on the measure the built-in templates' column has. */
+export function archiveBar(opts: {
+  name: string;
+  dateLabel: string;
+  /** Where the name leads: the home page, or the archive list (`leadsHome` says which). */
+  homeUrl: string;
+  leadsHome: boolean;
+}): string {
+  const name = escapeHtml(opts.name || (opts.leadsHome ? "Home" : "Archive"));
+  return (
+    `<div class="k-bar"><div class="k-bar-in">` +
+    `<a class="k-bar-home" href="${escapeHtmlAttr(opts.homeUrl)}"><span class="k-bar-arrow">&larr;</span>&nbsp;${name}</a>` +
+    `<span class="k-bar-date">${escapeHtml(opts.dateLabel)}</span>` +
+    `</div></div>`
   );
 }

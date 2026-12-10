@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { BUILT_IN_TEMPLATES, frameLegacyTemplate } from "../shared/email_templates";
 import type { ImageRow } from "../src/db/images";
 import type { PostRow, RevisionRow } from "../src/db/posts";
 import { DEFAULT_SETTINGS } from "../src/db/settings";
 import type { Config } from "../src/env";
 import {
+  ARCHIVE_BAR_ANCHOR,
+  ARCHIVE_HEAD_ANCHOR,
+  ARCHIVE_MASTHEAD_ANCHOR,
+  EMAIL_ONLY_OPEN,
   omitEmailOnly,
   render,
   SENTTO_SENTINEL,
@@ -14,6 +19,7 @@ import { emailOnlyRegionsWhole } from "../src/render/template";
 import {
   DEFAULT_EMAIL_TEMPLATE,
   defaultBranding,
+  NO_HTML_ELEMENT,
   resolveBranding,
 } from "../src/render/template_engine";
 
@@ -450,9 +456,9 @@ describe("render (the single render path)", async () => {
   it("fills the template with the publication identity + a custom template's markup", async () => {
     const branding = {
       template:
-        '<div class="email">{{ .Post.Body }}<footer>{{ .Publication.Name }} · ' +
+        '<html><body><div class="email">{{ .Post.Body }}<footer>{{ .Publication.Name }} · ' +
         '<a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a> · ' +
-        '<a href="{{ .Email.ViewInBrowserURL }}">View in browser</a></footer></div>',
+        '<a href="{{ .Email.ViewInBrowserURL }}">View in browser</a></footer></div></body></html>',
       name: "Field Notes",
       tagline: "Notes on keeping a small newsletter",
       logoUrl: "https://media.example/branding/logo?v=1",
@@ -541,6 +547,141 @@ describe("render (the single render path)", async () => {
     expect(result.html).toContain(UNSUB_SENTINEL);
     expect(result.warnings.join(" ")).toMatch(
       /^The email template can’t be used, so this shows the default template\. Every email must carry an unsubscribe link\./,
+    );
+  });
+});
+
+// The template is the whole email (SPEC §9): the render adds the hidden preview text, the
+// page's two inert anchors, and a doctype, charset and title only where there is none.
+describe("the template is the whole email (SPEC §9)", () => {
+  const input = { post: post(), revision: revision("# Hi\n\nbody"), images: [] };
+  const withTemplate = (template: string) =>
+    render(input, config, { ...defaultBranding(), template });
+  const PREHEADER =
+    '<span style="display:none!important;opacity:0;color:transparent;height:0;width:0;overflow:hidden;">Hi body</span>';
+  const count = (html: string, what: RegExp) => [...html.matchAll(what)].length;
+
+  it.each(BUILT_IN_TEMPLATES.map((t) => [t.name, t.html] as const))(
+    "renders the built-in %s template as itself, warning of nothing, its email-only regions whole",
+    async (name, html) => {
+      const result = await withTemplate(html);
+      expect(result.warnings).toEqual([]);
+      expect(emailOnlyRegionsWhole(result.html)).toBe(true);
+      expect(result.html).toContain(`${EMAIL_ONLY_OPEN}`);
+      expect(result.html).toContain(`href="${UNSUB_SENTINEL}"`);
+      expect(omitEmailOnly(result.html)).toContain("body</p>");
+      expect(omitEmailOnly(result.html)).not.toContain(UNSUB_SENTINEL);
+      // Its own markup, not the default's: only Signed signs off, and Bare has no column.
+      expect(result.html.includes('class="signoff"')).toBe(name === "signed");
+      expect(result.html.includes('width="664"')).toBe(name !== "bare");
+      expect(count(result.html, /<title>This week in cats<\/title>/g)).toBe(1);
+    },
+  );
+
+  it("sends a template saved as a fragment as the email it was, once the old frame is written around it", async () => {
+    const fragment = [
+      "<style>",
+      "  .email a { color: #3355cc; }",
+      "  @media (prefers-color-scheme: dark) { .email { color: #ededed !important; } }",
+      "</style>",
+      '<div class="email">',
+      "  {{ .Post.Body }}",
+      '  <div class="footer">Powered by Kestrel{{ if .IsEmail }} · <a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a>{{ end }}</div>',
+      "</div>",
+    ].join("\n");
+    const result = await withTemplate(frameLegacyTemplate(fragment));
+    expect(result.warnings).toEqual([
+      "Add {{ .Post.Permalink }} so readers can open the post in a browser.",
+    ]);
+    // The frame every fragment was sent inside, spelled as it was.
+    expect(result.html).toContain(
+      '<body class="k-bg" style="margin:0;padding:0;background:#ffffff;">',
+    );
+    expect(result.html).toMatch(
+      /<table [^>]*width="664"[^>]*style="max-width:664px;width:100%;background:#ffffff;">/,
+    );
+    expect(result.html).toMatch(/<td class="k-pad" style="padding:24px 32px 32px;font-family:/);
+    expect(result.html).toMatch(/@media \(max-width:560px\) \{\s*\.k-pad \{/);
+    expect(count(result.html, /<title>This week in cats<\/title>/g)).toBe(1);
+    expect(count(result.html, /<title/g)).toBe(1);
+    expect(result.html).toContain(`<!--kestrel:bar-->${PREHEADER}`);
+    // The fragment's own content and styles, inside the frame.
+    expect(result.html).toMatch(/<div class="email">\s*<h1>Hi<\/h1>/);
+    expect(result.html).toMatch(
+      /<a href="%%UNSUBSCRIBE_URL%%" style="color: #3355cc;?">Unsubscribe<\/a>/,
+    );
+    expect(emailOnlyRegionsWhole(result.html)).toBe(true);
+    // No new render writes the masthead anchor: the page gets the bar instead.
+    expect(result.html).not.toContain(ARCHIVE_MASTHEAD_ANCHOR);
+  });
+
+  it("fills {{ .Post.Permalink }} with the post's unlisted link and {{ .Publication.BaseURL }} with the app's address", async () => {
+    const result = await withTemplate(
+      '<html><body>{{ .Post.Body }}<a id="u" href="{{ .Email.UnsubscribeURL }}">u</a>' +
+        '<a id="p" href="{{ .Post.Permalink }}">p</a><a id="v" href="{{ .Email.ViewInBrowserURL }}">v</a>' +
+        '<a id="h" href="{{ .Publication.BaseURL }}">h</a></body></html>',
+    );
+    expect(result.warnings).toEqual([]);
+    const link = "https://app.example/email/01234567-89abcdef-01234567-89abcdef";
+    expect(result.html).toContain(`<a id="p" href="${link}">p</a>`);
+    expect(result.html).toContain(`<a id="v" href="${link}">v</a>`);
+    expect(result.html).toContain('<a id="h" href="https://app.example/">h</a>');
+  });
+
+  it("gives a template with no title and no charset both, and the two anchors", async () => {
+    const result = await withTemplate(
+      '<html><head><style>p { color: #111111; }</style></head><body><main>{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">u</a><a href="{{ .Post.Permalink }}">v</a></main></body></html>',
+    );
+    expect(result.warnings).toEqual([]);
+    expect(result.html).toMatch(/^<!doctype html><html><head><meta charset="utf-8">/);
+    expect(result.html).toContain(
+      `<title>This week in cats</title>${ARCHIVE_HEAD_ANCHOR}</head><body>${ARCHIVE_BAR_ANCHOR}${PREHEADER}<main>`,
+    );
+    expect(count(result.html, /<!doctype/gi)).toBe(1);
+    expect(count(result.html, /kestrel:head/g)).toBe(1);
+    expect(count(result.html, /kestrel:bar/g)).toBe(1);
+  });
+
+  it("gives a template that has a doctype, a charset and a title no second one", async () => {
+    const result = await withTemplate(
+      '<!doctype html><html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><title>Mine</title></head><body>{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">u</a><a href="{{ .Post.Permalink }}">v</a></body></html>',
+    );
+    expect(result.warnings).toEqual([]);
+    expect(count(result.html, /<!doctype/gi)).toBe(1);
+    expect(count(result.html, /charset/g)).toBe(1);
+    expect(count(result.html, /<title/g)).toBe(1);
+    expect(result.html).toContain("<title>Mine</title>");
+    expect(result.html).toContain(
+      `${ARCHIVE_HEAD_ANCHOR}</head><body>${ARCHIVE_BAR_ANCHOR}${PREHEADER}`,
+    );
+  });
+
+  it("escapes the subject into the title it adds", async () => {
+    const subject = "Cats & <dogs>";
+    const result = await render(
+      { post: post({ subject }), revision: revision("body", { subject }), images: [] },
+      config,
+      {
+        ...defaultBranding(),
+        template:
+          '<html><body>{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">u</a></body></html>',
+      },
+    );
+    expect(result.html).toContain("<title>Cats &amp; &lt;dogs&gt;</title>");
+  });
+
+  it("renders a template with no <html> element to a document, preview text first in its body, and warns (SPEC §9)", async () => {
+    const result = await withTemplate(
+      '<div>{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">x</a></div>',
+    );
+    expect(result.warnings).toEqual([
+      "Add {{ .Post.Permalink }} so readers can open the post in a browser.",
+      NO_HTML_ELEMENT,
+    ]);
+    // The template as written, with nothing around it: no column, padding, or font.
+    expect(result.html).toBe(
+      `<!doctype html><html><head><meta charset="utf-8"><title>This week in cats</title>${ARCHIVE_HEAD_ANCHOR}</head>` +
+        `<body>${ARCHIVE_BAR_ANCHOR}${PREHEADER}<div><h1>Hi</h1>\n<p>body</p>\n<a href="${UNSUB_SENTINEL}">x</a></div></body></html>`,
     );
   });
 });

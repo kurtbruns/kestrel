@@ -1,6 +1,7 @@
 import { SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { frameLegacyTemplate } from "../shared/email_templates";
 import * as sends from "../src/db/sends";
 import { DEFAULT_CONFIRMATION_EMAIL } from "../src/db/settings";
 import { confirmationEmail } from "../src/emails/system";
@@ -12,21 +13,27 @@ import { sweep } from "../src/send/sweep";
 import { dueSend, frozenSend, resetDatabase, seedConfirmed } from "./support/fixtures";
 import { AUTH, base, JSON_AUTH, readJson } from "./support/http";
 
-// An email's side padding on a narrow display: what the render produces, every path that
-// carries it, what it leaves alone, and the confirmation email's frame, which copies a
-// post's. Each string is written out rather than imported from the shell, so moving a number
-// or dropping the rule here fails.
+// An email's side padding on a narrow display: what the render of the built-in template
+// produces, every path that carries it, what it leaves alone, and the confirmation email's
+// frame, which has a post's figures. Each string is written out rather than imported from the
+// template, so moving a number or dropping the rule here fails.
 
-/** The rule as the final HTML must carry it, outside any inlined style. */
+/** The built-in template's rule as the final HTML must carry it, outside any inlined style. */
 const NARROW_RULE =
-  "@media (max-width:560px) { .k-pad { padding-left:12px !important; padding-right:12px !important; } }";
+  /@media \(max-width: 560px\) \{\s*\.email \{\s*padding-left: 12px !important;\s*padding-right: 12px !important;\s*\}\s*\}/;
 /** The outer cell, whose inline side padding (12px) stays at every width. */
-const OUTER_CELL = '<td align="center" style="padding:8px 12px 48px;">';
-/** The inner cell whole: the rule's target, its inline values today's 32px. */
+const OUTER_CELL = '<td class="outer" align="center" style="padding: 8px 12px 48px;">';
+/** The inner cell whole: the rule's target, its inline side padding 32px. */
 const INNER_CELL =
+  '<td class="email" style="padding: 24px 32px 32px;font: 16px/1.6 -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif;color: #18181b;word-break: break-word;">';
+
+/** The same three in the frame a template saved as a fragment is given (SPEC §9), spelled as
+ *  every email sent inside that frame spelled them. */
+const LEGACY_NARROW_RULE =
+  /@media \(max-width:560px\) \{\s*\.k-pad \{\s*padding-left:12px !important;\s*padding-right:12px !important;\s*\}\s*\}/;
+const LEGACY_OUTER_CELL = '<td align="center" style="padding:8px 12px 48px;">';
+const LEGACY_INNER_CELL =
   '<td class="k-pad" style="padding:24px 32px 32px;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#18181b;word-break:break-word;">';
-/** The same cell in a copy frozen before the rule. */
-const OLDER_INNER_CELL = INNER_CELL.replace(' class="k-pad"', "");
 
 const config = { mediaPublicBase: "https://media.example" } as Config;
 
@@ -43,7 +50,7 @@ const renderPost = (template?: string) =>
 
 /** A copy as a release before the rule froze it. */
 const beforeTheRule = (html: string): string => {
-  const older = html.replace(NARROW_RULE, "").replace(' class="k-pad"', "");
+  const older = html.replace(NARROW_RULE, "");
   expect(older).not.toBe(html);
   return older;
 };
@@ -78,19 +85,43 @@ beforeEach(async () => {
 });
 
 describe("the confirmation email's frame", () => {
-  /** A post's frame, each piece as its final HTML must carry it. */
-  const POST_FRAME = [
-    '<body class="k-bg" style="margin:0;padding:0;background:#ffffff;">',
-    '<table class="k-bg" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;">',
-    OUTER_CELL,
-    '<table class="k-bg" role="presentation" width="664" cellpadding="0" cellspacing="0" style="max-width:664px;width:100%;background:#ffffff;">',
-    INNER_CELL,
-    NARROW_RULE,
+  /** An element's inline style as its declarations, spacing aside, in a fixed order: the
+   *  built-in template's are written by the inliner and the confirmation email's by hand. */
+  const declarations = (html: string, openTag: RegExp): string[] => {
+    const style = /\bstyle="([^"]*)"/.exec(openTag.exec(html)?.[0] ?? "")?.[1] ?? "";
+    return style
+      .split(";")
+      .map((d) => d.trim().replace(/\s*:\s*/, ":"))
+      .filter((d) => d !== "")
+      .sort();
+  };
+  /** The frame's four elements, in a post under the built-in template and in the confirmation
+   *  email, and the figures both must carry: a change to a post's frame fails here until the
+   *  confirmation email follows it. */
+  const FRAME: { post: RegExp; confirmation: RegExp; figures: string[] }[] = [
+    {
+      post: /<body class="k-bg"[^>]*>/,
+      confirmation: /<body class="k-sys-bg"[^>]*>/,
+      figures: ["background:#ffffff", "margin:0", "padding:0"],
+    },
+    {
+      post: /<td class="outer" align="center"[^>]*>/,
+      confirmation: /<td align="center"[^>]*>/,
+      figures: ["padding:8px 12px 48px"],
+    },
+    {
+      post: /<table class="k-bg column"[^>]*\bwidth="664"[^>]*>/,
+      confirmation: /<table class="k-sys-bg"[^>]*\bwidth="664"[^>]*>/,
+      figures: ["background:#ffffff", "max-width:664px", "width:100%"],
+    },
+    {
+      post: /<td class="email"[^>]*>/,
+      confirmation: /<td class="k-sys-body"[^>]*>/,
+      figures: ["color:#18181b", "padding:24px 32px 32px", "word-break:break-word"],
+    },
   ];
-  /** The same piece under this email's own class names, and otherwise the same bytes, so a
-   *  change to a post's frame fails here until the confirmation email follows it. */
-  const inConfirmation = (piece: string) =>
-    piece.replace('class="k-bg"', 'class="k-sys-bg"').replace("k-pad", "k-sys-body");
+  const CONFIRMATION_NARROW_RULE =
+    "@media (max-width:560px) { .k-sys-body { padding-left:12px !important; padding-right:12px !important; } }";
   const confirmation = () =>
     confirmationEmail(`${base}/confirm?token=abc123`, DEFAULT_CONFIRMATION_EMAIL, {
       name: "",
@@ -101,12 +132,16 @@ describe("the confirmation email's frame", () => {
   it("has a post's page, column, padding, and narrow rule, with no card", async () => {
     const html = confirmation();
     const post = (await renderPost()).html;
-    for (const piece of POST_FRAME) {
-      expect(post).toContain(piece);
-      expect(html).toContain(inConfirmation(piece));
+    for (const { post: inPost, confirmation: inConfirmation, figures } of FRAME) {
+      expect(declarations(post, inPost), String(inPost)).toEqual(expect.arrayContaining(figures));
+      expect(declarations(html, inConfirmation), String(inConfirmation)).toEqual(
+        expect.arrayContaining(figures),
+      );
     }
+    expect(post).toMatch(NARROW_RULE);
+    expect(html).toContain(CONFIRMATION_NARROW_RULE);
     // The page's one color in dark, as a post has.
-    expect(post).toContain(".k-bg { background: #18181b !important; }");
+    expect(post).toMatch(/\.k-bg \{\s*background: #18181b !important;\s*\}/);
     expect(html).toContain(".k-sys-bg { background:#18181b !important; }");
     // None of the card or its gray page is left.
     for (const gone of ["k-sys-card", "#f4f4f5", "#232327", "border-radius:8px"]) {
@@ -116,10 +151,9 @@ describe("the confirmation email's frame", () => {
 
   it("carries the narrow rule in its head, on one cell", () => {
     const html = confirmation();
-    const rule = inConfirmation(NARROW_RULE);
     // The rule lands in the head, where a client that keeps <style> reads it.
-    expect(html.indexOf(rule)).toBeGreaterThan(html.indexOf("<head>"));
-    expect(html.indexOf(rule)).toBeLessThan(html.indexOf("</head>"));
+    expect(html.indexOf(CONFIRMATION_NARROW_RULE)).toBeGreaterThan(html.indexOf("<head>"));
+    expect(html.indexOf(CONFIRMATION_NARROW_RULE)).toBeLessThan(html.indexOf("</head>"));
     // The class that takes the rule is on that one cell. The masthead's name and the body
     // copy take other classes, so nothing else moves.
     expect(html.split('class="k-sys-body"').length - 1).toBe(1);
@@ -130,24 +164,38 @@ describe("the email's side padding on a narrow display", () => {
   it("carries a rule through the inliner that brings the padding to 24px a side, over today's inline values", async () => {
     const { html } = await renderPost();
     // The rule lands in the head, where a client that keeps <style> reads it…
-    expect(html.indexOf(NARROW_RULE)).toBeGreaterThan(html.indexOf("<head>"));
-    expect(html.indexOf(NARROW_RULE)).toBeLessThan(html.indexOf("</head>"));
+    expect(html.search(NARROW_RULE)).toBeGreaterThan(html.indexOf("<head>"));
+    expect(html.search(NARROW_RULE)).toBeLessThan(html.indexOf("</head>"));
     // …and a client that drops <style> shows the inline values as they were: 44px a side.
     expect(html).toContain(OUTER_CELL);
     expect(html).toContain(INNER_CELL);
     // The rule's class is on that one cell and nothing else.
-    expect(html.split('class="k-pad"').length - 1).toBe(1);
+    expect(html.split('class="email"').length - 1).toBe(1);
     // The dark rule sits beside it, unchanged.
-    expect(html).toContain("@media (prefers-color-scheme: dark) { .k-bg");
+    expect(html).toMatch(/@media \(prefers-color-scheme: dark\) \{\s*\.k-bg \{/);
   });
 
-  it("reaches a saved template, which is only what goes inside the shell", async () => {
+  it("is the built-in template's own: a custom template is sent as written, with nothing put around it (SPEC §9)", async () => {
     const saved =
       '<div style="padding:0 5px">{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">Leave</a></div>';
     const { html } = await renderPost(saved);
-    expect(html).toContain(NARROW_RULE);
-    expect(html).toContain(OUTER_CELL);
-    expect(html).toContain(INNER_CELL);
+    // No column, padding, font, or rule: only the head a document needs, the page's two
+    // inert anchors, and the hidden preview text.
+    expect(html).toBe(
+      '<!doctype html><html><head><meta charset="utf-8"><title>Subject</title><!--kestrel:head--></head>' +
+        '<body><!--kestrel:bar--><span style="display:none!important;opacity:0;color:transparent;height:0;width:0;overflow:hidden;">Hi body</span>' +
+        '<div style="padding:0 5px"><h1>Hi</h1>\n<p>body</p>\n<a href="%%UNSUBSCRIBE_URL%%">Leave</a></div></body></html>',
+    );
+  });
+
+  it("still reaches a template saved as a fragment, inside the frame it was always sent in (SPEC §9)", async () => {
+    const saved =
+      '<div style="padding:0 5px">{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">Leave</a></div>';
+    const { html } = await renderPost(frameLegacyTemplate(saved));
+    expect(html.search(LEGACY_NARROW_RULE)).toBeGreaterThan(html.indexOf("<head>"));
+    expect(html.search(LEGACY_NARROW_RULE)).toBeLessThan(html.indexOf("</head>"));
+    expect(html).toContain(LEGACY_OUTER_CELL);
+    expect(html).toContain(LEGACY_INNER_CELL);
     // The template's own spacing is the publisher's, and stays.
     expect(html).toContain('<div style="padding:0 5px">');
   });
@@ -157,9 +205,9 @@ describe("the email's side padding on a narrow display", () => {
     for (const path of [`/api/posts/${id}/preview`, `/api/posts/${id}/web`]) {
       const page = await SELF.fetch(`${base}${path}`, { headers: AUTH });
       expect(page.status).toBe(200);
-      expect(await page.text()).toContain(NARROW_RULE);
+      expect(await page.text()).toMatch(NARROW_RULE);
     }
-    expect(await postTest(id, "post-test@example.com")).toContain(NARROW_RULE);
+    expect(await postTest(id, "post-test@example.com")).toMatch(NARROW_RULE);
 
     const res = await SELF.fetch(`${base}/api/settings/template/test`, {
       method: "POST",
@@ -168,16 +216,16 @@ describe("the email's side padding on a narrow display", () => {
     });
     expect(res.status).toBe(200);
     const sample = fakeOutbox().find((m) => m.to === "template-test@example.com");
-    expect(sample?.html).toContain(NARROW_RULE);
+    expect(sample?.html).toMatch(NARROW_RULE);
   });
 
   it("is frozen with a send and delivered as frozen (I3)", async () => {
     await seedConfirmed("reader@example.com");
     const send = await dueSend();
-    expect(send.rendered_html).toContain(NARROW_RULE);
+    expect(send.rendered_html).toMatch(NARROW_RULE);
     await sweep(env);
     const delivered = fakeOutbox().find((m) => m.to === "reader@example.com");
-    expect(delivered?.html).toContain(NARROW_RULE);
+    expect(delivered?.html).toMatch(NARROW_RULE);
     expect(delivered?.html).toContain(INNER_CELL);
   });
 
@@ -189,33 +237,29 @@ describe("the email's side padding on a narrow display", () => {
       .run();
 
     // Nothing but a freeze moves it: a preview and a test of the scheduled post are the
-    // frozen copy, under the shell this code would render today.
+    // frozen copy, not what this code would render today.
     const preview = await SELF.fetch(`${base}/api/posts/${send.post_id}/preview`, {
       headers: AUTH,
     });
     expect(preview.status).toBe(200);
     const previewed = await preview.text();
-    expect(previewed).toContain(OLDER_INNER_CELL);
-    expect(previewed).not.toContain(NARROW_RULE);
+    expect(previewed).toContain(INNER_CELL);
+    expect(previewed).not.toMatch(NARROW_RULE);
     const tested = await postTest(send.post_id, "frozen-test@example.com");
-    expect(tested).toContain(OLDER_INNER_CELL);
-    expect(tested).not.toContain(NARROW_RULE);
+    expect(tested).toContain(INNER_CELL);
+    expect(tested).not.toMatch(NARROW_RULE);
     const stillFrozen = await sends.getSend(env.DB, send.id);
     expect(stillFrozen?.rendered_html).toBe(older);
 
-    // A confirmed template save is the deliberate act that re-makes it.
+    // A confirmed template change is the deliberate act that re-makes it.
     const saved = await SELF.fetch(`${base}/api/settings`, {
       method: "PUT",
       headers: JSON_AUTH,
-      body: JSON.stringify({
-        email_template:
-          '<div>{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">Leave</a></div>',
-        remake: [send.id],
-      }),
+      body: JSON.stringify({ email_template_name: "plain", remake: [send.id] }),
     });
     expect(saved.status).toBe(200);
     const remade = await sends.getSend(env.DB, send.id);
-    expect(remade?.rendered_html).toContain(NARROW_RULE);
+    expect(remade?.rendered_html).toMatch(NARROW_RULE);
   });
 
   it("leaves a send frozen before it alone when it fires, and on its page (I3)", async () => {
@@ -229,12 +273,12 @@ describe("the email's side padding on a narrow display", () => {
     await sweep(env);
 
     const delivered = fakeOutbox().find((m) => m.to === "reader@example.com");
-    expect(delivered?.html).toContain(OLDER_INNER_CELL);
-    expect(delivered?.html).not.toContain(NARROW_RULE);
+    expect(delivered?.html).toContain(INNER_CELL);
+    expect(delivered?.html).not.toMatch(NARROW_RULE);
     const page = await SELF.fetch(`${base}/api/posts/${send.post_id}/web`, { headers: AUTH });
     expect(page.status).toBe(200);
     const served = await page.text();
-    expect(served).toContain(OLDER_INNER_CELL);
-    expect(served).not.toContain(NARROW_RULE);
+    expect(served).toContain(INNER_CELL);
+    expect(served).not.toMatch(NARROW_RULE);
   });
 });

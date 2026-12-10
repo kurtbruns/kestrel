@@ -6384,6 +6384,89 @@ button.set-land-head:hover {
 .set-tpl-block {
   margin-top: 0;
 }
+/* The Template page (DESIGN §8). The template's name on the sample's header is the menu
+   that picks one, so it reads as the sample's title, with its standing beside it. */
+.tpl-pick {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.tpl-name {
+  margin-left: -8px;
+  padding: 2px 8px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--fg);
+}
+/* Under the sample: what the page is for, and the way into the editor. */
+.tpl-under {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.tpl-under .field-hint {
+  margin: 0;
+  max-width: 62ch;
+}
+.tpl-under button {
+  flex: 0 0 auto;
+}
+@media (max-width: 640px) {
+  .tpl-under {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+/* The editor, in place of the page: the way back and which template this is, then the code
+   beside its live sample. One column where the pane is too narrow for two. */
+.tpl-edit-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.tpl-edit-head button {
+  flex: 0 0 auto;
+}
+.tpl-edit-titles {
+  min-width: 0;
+}
+.tpl-edit-titles h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fg);
+}
+.tpl-edit-titles .field-hint {
+  margin: 2px 0 0;
+}
+.tpl-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 16px;
+}
+.tpl-split > * {
+  margin: 0;
+}
+.tpl-split .set-tpl-editor-wrap {
+  height: 560px;
+}
+@media (max-width: 1180px) {
+  .tpl-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tpl-split .set-tpl-editor-wrap {
+    height: 420px;
+  }
+}
 .set-tpl-editor-head {
   display: flex;
   align-items: center;
@@ -6677,6 +6760,15 @@ button.set-land-head:hover {
   min-height: 240px;
   border: 0;
   background: #ffffff;
+}
+/* A template that sets no background of its own shows on the mail app's. In dark mode
+   that is dark for an email that declares dark support (Bare bones) and stays white for
+   one that doesn't: the browser paints a document whose color scheme differs from the
+   frame's on an opaque canvas of its own, so only the declared-dark case reaches this. */
+@media (prefers-color-scheme: dark) {
+  .set-email-frame {
+    background: #1c1c1e;
+  }
 }
 
 /* --- Template page: sample-email header actions, dropdown, variables --- */

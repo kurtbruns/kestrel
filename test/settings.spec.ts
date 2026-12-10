@@ -2,6 +2,11 @@ import { createExecutionContext, SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  BUILT_IN_TEMPLATES,
+  type BuiltInTemplate,
+  frameLegacyTemplate,
+} from "../shared/email_templates";
+import {
   BRANDING_LOGO_KEY,
   DEFAULT_CONFIRMATION_EMAIL,
   setPublicationLogo,
@@ -9,6 +14,7 @@ import {
 } from "../src/db/settings";
 import { confirmationEmail } from "../src/emails/system";
 import { type AppEnv, getConfig } from "../src/env";
+import { NO_HTML_ELEMENT } from "../src/render/template_engine";
 import type { RequestContext } from "../src/router";
 import * as settingsRoutes from "../src/routes/settings";
 import { SES_DEPLOY } from "./support/deploy";
@@ -48,6 +54,9 @@ async function getSettings() {
         };
         home: { show_posts: boolean };
         email_template: string;
+        email_template_name: string;
+        email_template_custom: string;
+        email_template_built_ins: BuiltInTemplate[];
         confirmation_email: {
           subject: string;
           body: string;
@@ -339,20 +348,102 @@ describe("publication identity", () => {
 
 describe("email template (wired to the render path)", () => {
   const withUnsub = (extra = "") =>
-    `<div>{{ .Post.Body }}${extra}<a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a></div>`;
+    `<html><body><div>{{ .Post.Body }}${extra}<a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a></div></body></html>`;
 
-  it("returns a concrete default template even when none is stored", async () => {
+  const SIGNED = BUILT_IN_TEMPLATES.find((t) => t.name === "signed")!.html;
+  const PLAIN = BUILT_IN_TEMPLATES.find((t) => t.name === "plain")!.html;
+  const templateOf = async () => {
+    const s = (await getSettings()).body.settings;
+    return [s.email_template_name, s.email_template, s.email_template_custom];
+  };
+  const errorOf = async (res: Response) => {
+    const body = (await res.json()) as { error: string; field?: string };
+    return [res.status, body.error, body.field];
+  };
+
+  it("returns the Signed built-in as the template in use when none is stored, beside every built-in (SPEC §9)", async () => {
     const { body } = await getSettings();
-    expect(body.settings.email_template).toContain("{{ .Post.Body }}");
-    expect(body.settings.email_template).toContain("{{ .Email.UnsubscribeURL }}");
+    expect(body.settings.email_template).toBe(SIGNED);
+    expect(body.settings.email_template_name).toBe("signed");
+    expect(body.settings.email_template_custom).toBe("");
+    expect(body.settings.email_template_built_ins).toEqual(BUILT_IN_TEMPLATES);
+    expect(body.settings.email_template_built_ins.map((t) => t.name)).toEqual([
+      "signed",
+      "plain",
+      "bare",
+    ]);
   });
 
-  it("persists a valid template and reflects it back", async () => {
+  it("persists a valid template as the custom one, in use, and reflects it back", async () => {
     const tpl = withUnsub(`<a href="{{ .Email.ViewInBrowserURL }}">View</a>`);
     const put = await putSettings({ email_template: tpl });
     expect(put.status).toBe(200);
     expect(((await put.json()) as { warnings: string[] }).warnings).toEqual([]);
-    expect((await getSettings()).body.settings.email_template).toBe(tpl);
+    expect(await templateOf()).toEqual(["custom", tpl, tpl]);
+  });
+
+  it("switches to a built-in by name, keeping the custom template, and back to it (SPEC §9)", async () => {
+    const custom = withUnsub(`<a href="{{ .Post.Permalink }}">View</a>`);
+    expect((await putSettings({ email_template: custom })).status).toBe(200);
+
+    expect((await putSettings({ email_template_name: "plain" })).status).toBe(200);
+    expect(await templateOf()).toEqual(["plain", PLAIN, custom]);
+    // A built-in is stored by name, never as text, so a release's change to it reaches
+    // the publication.
+    const row = await env.DB.prepare("SELECT data FROM settings WHERE id = 1").first<{
+      data: string;
+    }>();
+    expect(JSON.parse(row?.data ?? "{}").emailTemplate).toEqual({ inUse: "plain", custom });
+
+    expect((await putSettings({ email_template_name: "custom" })).status).toBe(200);
+    expect(await templateOf()).toEqual(["custom", custom, custom]);
+  });
+
+  it("sends a post as the built-in the publication switched to", async () => {
+    expect((await putSettings({ email_template_name: "bare" })).status).toBe(200);
+    const send = await frozenSend(Date.now() + 3_600_000);
+    // Bare bones has no column and no sign-off; the default has both.
+    expect(send.rendered_html).not.toContain('width="664"');
+    expect(send.rendered_html).not.toContain('class="signoff"');
+    expect(send.rendered_html).toContain(">Unsubscribe</a>");
+  });
+
+  it("takes new custom text together with the name custom, and with no other name", async () => {
+    const custom = withUnsub(`<a href="{{ .Post.Permalink }}">View</a>`);
+    const both = await putSettings({ email_template: custom, email_template_name: "custom" });
+    expect(both.status).toBe(200);
+    expect(await templateOf()).toEqual(["custom", custom, custom]);
+
+    const other = withUnsub(`<a href="{{ .Post.Permalink }}">Other</a>`);
+    expect(
+      await errorOf(await putSettings({ email_template: other, email_template_name: "plain" })),
+    ).toEqual([400, "bad_request", "email_template_name"]);
+    // The refused save changed neither the template in use nor the custom one.
+    expect(await templateOf()).toEqual(["custom", custom, custom]);
+  });
+
+  it("refuses the name custom while no custom template is saved, and a name that is no template's", async () => {
+    expect(await errorOf(await putSettings({ email_template_name: "custom" }))).toEqual([
+      400,
+      "bad_request",
+      "email_template_name",
+    ]);
+    expect(await errorOf(await putSettings({ email_template_name: "fancy" }))).toEqual([
+      400,
+      "bad_request",
+      "email_template_name",
+    ]);
+    expect(await templateOf()).toEqual(["signed", SIGNED, ""]);
+  });
+
+  it("asks about scheduled sends before switching templates, as a template save does (SPEC §6)", async () => {
+    const send = await frozenSend(Date.now() + 3_600_000);
+    const asked = await putSettings({ email_template_name: "plain" });
+    expect(await errorOf(asked)).toEqual([409, "remake_required", undefined]);
+    expect(await templateOf()).toEqual(["signed", SIGNED, ""]);
+    const ok = await putSettings({ email_template_name: "plain", remake: [send.id] });
+    expect(ok.status).toBe(200);
+    expect(await templateOf()).toEqual(["plain", PLAIN, ""]);
   });
 
   it("rejects a template with no unsubscribe link (400) — every email must be leavable", async () => {
@@ -394,12 +485,35 @@ describe("email template (wired to the render path)", () => {
     expect(html).not.toContain(font);
   });
 
-  it("warns (but allows) a missing view-in-browser link and unknown variables", async () => {
+  it("warns (but allows) a missing link to the post's page and unknown variables", async () => {
     const res = await putSettings({ email_template: withUnsub("{{ made.up }}") });
     expect(res.status).toBe(200);
-    const warnings = ((await res.json()) as { warnings: string[] }).warnings.join(" ");
-    expect(warnings).toMatch(/view.?in.?browser/i);
-    expect(warnings).toMatch(/made\.up/);
+    expect(((await res.json()) as { warnings: string[] }).warnings).toEqual([
+      "Add {{ .Post.Permalink }} so readers can open the post in a browser.",
+      "{{ made.up }} is not a known variable and will render empty.",
+    ]);
+  });
+
+  it("warns (but allows) a template with no <html> element, which is sent as written (SPEC §9)", async () => {
+    const fragment =
+      '<div>{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a><a href="{{ .Post.Permalink }}">View</a></div>';
+    const res = await putSettings({ email_template: fragment });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { warnings: string[] }).warnings).toEqual([NO_HTML_ELEMENT]);
+    // Saved as written: only a row from before templates were whole documents is framed.
+    expect(await templateOf()).toEqual(["custom", fragment, fragment]);
+  });
+
+  it("rejects a template whose unsubscribe link is only in its <head> (400, I2)", async () => {
+    const res = await putSettings({
+      email_template:
+        '<html><head><meta name="u" content="{{ .Email.UnsubscribeURL }}"></head><body>{{ .Post.Body }}</body></html>',
+    });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { message?: string }).message ?? "").toContain(
+      "The unsubscribe link must be in the template’s <body>, not its <head>.",
+    );
+    expect(await templateOf()).toEqual(["signed", SIGNED, ""]);
   });
 
   it("rejects an empty template (400) instead of silently resetting to the default", async () => {
@@ -844,10 +958,16 @@ describe("the stored settings keep their own shape while the wire is snake_case 
       .run();
     const { res, body } = await getSettings();
     expect(res.status).toBe(200);
+    // The template was a fragment every render put inside one fixed frame, so it reads back
+    // as the custom template with that frame written around it: the email it always sent.
+    const framed = frameLegacyTemplate(STORED_1_12.emailTemplate);
+    expect(framed).toContain(`\n${STORED_1_12.emailTemplate}\n</td></tr>`);
     expect(body.settings).toMatchObject({
       test_recipients: ["me@example.com"],
       publication: { name: "Field Notes", tagline: "Birding", address: "1 Marsh Lane" },
-      email_template: STORED_1_12.emailTemplate,
+      email_template: framed,
+      email_template_name: "custom",
+      email_template_custom: framed,
       confirmation_email: {
         subject: "Please confirm",
         body: "Tap below.",
@@ -855,6 +975,35 @@ describe("the stored settings keep their own shape while the wire is snake_case 
         reassurance: "",
       },
     });
+    // Read the same way every time, and a save that touches something else keeps it.
+    expect((await putSettings({ test_recipients: ["you@example.com"] })).status).toBe(200);
+    const after = (await getSettings()).body.settings;
+    expect([after.email_template_name, after.email_template_custom]).toEqual(["custom", framed]);
+  });
+
+  it("reads a row whose template was blank, the built-in then, as following Signed (SPEC §9)", async () => {
+    await env.DB.prepare("UPDATE settings SET data = ?, updated_at = 1 WHERE id = 1")
+      .bind(JSON.stringify({ ...STORED_1_12, emailTemplate: "" }))
+      .run();
+    const { res, body } = await getSettings();
+    expect(res.status).toBe(200);
+    expect(body.settings).toMatchObject({
+      publication: { name: "Field Notes" },
+      email_template: BUILT_IN_TEMPLATES.find((t) => t.name === "signed")!.html,
+      email_template_name: "signed",
+      email_template_custom: "",
+    });
+  });
+
+  it("sends a post under a legacy row's template inside the frame it was always sent in", async () => {
+    await env.DB.prepare("UPDATE settings SET data = ?, updated_at = 1 WHERE id = 1")
+      .bind(JSON.stringify(STORED_1_12))
+      .run();
+    const send = await frozenSend(Date.now() + 3_600_000);
+    expect(send.rendered_html).toMatch(
+      /<td class="k-pad" style="padding:24px 32px 32px;[^"]*">\s*<div>/,
+    );
+    expect(send.rendered_html).toContain("</a> stored</div>");
   });
 
   it("writes a save under the stored keys, so a release rolled back still reads it", async () => {

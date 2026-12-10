@@ -200,7 +200,7 @@ export async function setRow(
 /** A minimal valid email template that carries `marker`, so two saves differ and a re-made
  *  send's email shows which it had. */
 export const tpl = (marker: string): string =>
-  `<div>{{ .Post.Body }}<p>${marker} · {{ .Publication.Name }}</p><a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a></div>`;
+  `<html><body><div>{{ .Post.Body }}<p>${marker} · {{ .Publication.Name }}</p><a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a></div></body></html>`;
 
 /** The send every seeded delivery belongs to, so a spec can read its counters. */
 export const SEEDED_SEND_ID = "s-receipts";

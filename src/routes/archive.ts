@@ -5,7 +5,7 @@
  * the reviewed, delivered copy (I3), with edits that leave the content untouched and
  * only fill reserved anchors: the per-recipient unsubscribe sentinel becomes a generic
  * manage-subscription link (a public page has no single recipient), the inert
- * anchors become browser-only chrome (masthead + the display font and reader ground)
+ * anchors become browser-only chrome (the bar above the email and the reader ground)
  * that never ships in an email, and the template's email-only regions are left out.
  */
 
@@ -17,6 +17,7 @@ import type { Config } from "../env";
 import { archiveAnswers } from "../lib/archive_address";
 import { describeHead, type PageDescription, postDescription } from "../lib/describe";
 import {
+  ARCHIVE_BAR_HEAD,
   ARCHIVE_POST_HEAD,
   archiveDevDashboardChrome,
   archiveIndexPage,
@@ -27,8 +28,10 @@ import {
 } from "../lib/page";
 import { POST_PAGE_SECURITY_HEADERS } from "../lib/page_headers";
 import {
+  ARCHIVE_BAR_ANCHOR,
   ARCHIVE_HEAD_ANCHOR,
   ARCHIVE_MASTHEAD_ANCHOR,
+  archiveBar,
   archiveMasthead,
   archiveUrl,
   omitEmailOnly,
@@ -113,11 +116,13 @@ export async function archiveIndex(c: RequestContext): Promise<Response> {
 /** A frozen email as its post page shows it (SPEC §5, I3). Four edits, all at reserved
  *  markers, none touching the reviewed content: the per-recipient slots filled for no one
  *  (the generic unsubscribe link, and an empty sent-to address so none leaks), the
- *  template's email-only regions left out, the browser-only masthead (plus, in local dev
- *  only, the "Open dashboard" pill), and the hosted-page <head> chrome (the reader
- *  ground, the logo as the tab icon, and the description and link-preview tags), which
- *  never ships in an email. The public post page and the publisher's web version both
- *  build from this, so the web version is the page. */
+ *  template's email-only regions left out, the browser-only bar above the email (plus, in
+ *  local dev only, the "Open dashboard" pill), and the hosted-page <head> chrome (the bar's
+ *  styles, the reader ground, the logo as the tab icon, and the description and
+ *  link-preview tags), which never ships in an email. An email frozen before the bar carries
+ *  the masthead anchor inside its column, and keeps its masthead there. The public post
+ *  page and the publisher's web version both build from this, so the web version is the
+ *  page. */
 export function webVersion(
   html: string,
   opts: {
@@ -131,14 +136,17 @@ export function webVersion(
     describe?: PageDescription;
   },
 ): string {
-  const masthead = archiveMasthead({
+  const chrome = {
     name: opts.identity.name,
     dateLabel: formatPublishedDate(opts.dateMs, opts.identity),
     // The home page, or the archive list when the archive is on another origin, so an
     // apex-hosted post stays on the apex instead of jumping to the app subdomain.
     homeUrl: postHomeUrl(opts.config),
     leadsHome: opts.config.archiveOrigin === opts.config.appOrigin,
-  });
+  };
+  // Which anchor the email was frozen with says which page it gets: no later render can
+  // change a sent email's bytes, so its page keeps the chrome those bytes were made for.
+  const inColumn = html.includes(ARCHIVE_MASTHEAD_ANCHOR);
   const dev = archiveDevDashboardChrome(opts.devDashboardUrl);
   // Same delivery resolver as a real send, one phase later — then swap the inert anchors.
   return fillDeliveryTokens(
@@ -146,11 +154,11 @@ export function webVersion(
     { ".Email.UnsubscribeURL": `${opts.config.appOrigin}/unsubscribe`, ".Email.SentTo": "" },
     "html",
   )
-    .split(ARCHIVE_MASTHEAD_ANCHOR)
-    .join(masthead + dev.masthead)
+    .split(inColumn ? ARCHIVE_MASTHEAD_ANCHOR : ARCHIVE_BAR_ANCHOR)
+    .join((inColumn ? archiveMasthead(chrome) : archiveBar(chrome)) + dev.masthead)
     .split(ARCHIVE_HEAD_ANCHOR)
     .join(
-      ARCHIVE_POST_HEAD +
+      (inColumn ? ARCHIVE_POST_HEAD : ARCHIVE_BAR_HEAD) +
         (opts.describe ? describeHead(opts.describe) : "") +
         readerIconLink(opts.identity.logoUrl) +
         dev.head,

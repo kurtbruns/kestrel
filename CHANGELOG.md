@@ -13,6 +13,8 @@ To move a running instance from one version to another, follow [Upgrade to a new
 ### Added
 
 - A publication can name its own website: **Settings → Publication identity → Website** (`publication.website` in the API). The reader pages then link it from the far corner of their masthead, by its host, a post's own page excepted, so a newsletter on a subdomain has a way back to the main site. Only an `http` or `https` address is kept, and it is no part of any email (SPEC §5, §9).
+- The **Template** page is the sample email, and the template's name on it is a menu: pick a built-in template (Signed, Plain, or the new Bare bones, which has no styling at all) to see your email in it, then save. **Edit template**, under the sample, opens the HTML beside a live sample, and saving an edit makes it your one **Custom** template, which stays in the menu when you use a built-in. In the API, `email_template_name` reads and sets which is in use, beside `email_template_custom` and `email_template_built_ins`.
+- A template can link the publication's home page with `{{ .Publication.BaseURL }}` and the post's own page with `{{ .Post.Permalink }}`, the same link as `{{ .Email.ViewInBrowserURL }}`, which keeps working.
 - You can send readers to pages on your website after they subscribe and after they confirm, in place of Kestrel's "check your inbox" and "you're subscribed" pages: **Settings → Ways to subscribe → Where readers land**, or ask Claude to set them. Nothing about the reader is added to the address, and an empty field keeps Kestrel's page (SPEC §7).
 
 - **Settings → Reader pages** has a switch, **Show latest posts on the home page** (`home.show_posts` in the API, which Claude can set too), on until you turn it off. Off, the home page is the subscribe form alone, for a publication whose posts are read on its own website, and says what the subscribe page says while signups aren't open or are paused. Only the home page changes: every post keeps its address and the archive still lists them. Turning it either way shows the home page in the preview below it, and while it is off, **Home, no posts yet** leaves the list of pages, since it would show the same page (SPEC §5, §9).
@@ -24,6 +26,11 @@ To move a running instance from one version to another, follow [Upgrade to a new
 - The name at the top of a post's page, and of its web version, leads to the home page, where it led to the archive list. When the archive is served on another origin (`ARCHIVE_ORIGIN`), it still leads to the archive list there (SPEC §5).
 - Settings → Reader pages calls the home page **Home page**, where its outline read **Landing page**.
 - The masthead's button on the home page and the archive index reads **Subscribe**, where it read **Subscribe here →**. With a website set, the button comes first and the website sits in the far corner; on a narrow screen the button stays beside the name (SPEC §5).
+
+### Breaking
+
+- The email template is the whole email, an HTML document from `<html>` down, and Kestrel no longer wraps a page and a column around it, so a template sets its own background, width, and margins and what you read in it is what is sent (SPEC §9). Kestrel still adds the hidden preview text, and a doctype, character set, and title where a template has none. A template you saved before is converted once, by writing the old wrapper around it, so its emails look as they did; it becomes your Custom template. A publication that never changed its template uses the built-in Signed, and gets later fixes to it. A template whose `{{ .Post.Body }}` or `{{ .Email.UnsubscribeURL }}` sits only in its `<head>` is refused. In the API, `email_template` reads as the whole document in use, a built-in's included, and writing it saves a custom template and puts it in use; a client that sent a fragment should send a whole document.
+- A post's page shows the publication's name and the date in a bar of Kestrel's own across the top of the page, above the email, where they sat as a masthead inside the email's column. The bar keeps its own colors whatever the template looks like. Posts already sent keep the masthead.
 
 ## [1.28.0] - 2026-12-02
 

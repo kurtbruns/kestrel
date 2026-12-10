@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BUILT_IN_TEMPLATES } from "../shared/email_templates";
 import { EMAIL_ONLY_CLOSE, EMAIL_ONLY_OPEN, omitEmailOnly } from "../src/render/template";
 import {
   DEFAULT_EMAIL_TEMPLATE,
@@ -7,6 +8,7 @@ import {
   fillEmailTemplate,
   identityFieldsInUse,
   inlineEmailCss,
+  NO_HTML_ELEMENT,
   onceUntilRejected,
   type RenderContext,
   SENTTO_SENTINEL,
@@ -19,13 +21,21 @@ import {
 const ctx: RenderContext = {
   ".Post.Body": "<h1>Hi</h1><p>body & more</p>",
   ".Post.Subject": "Subject",
+  ".Post.Permalink": "https://app.example/email/token",
   ".Publication.Name": 'Ben & "Co"',
   ".Publication.Tagline": "tag",
   ".Publication.LogoURL": "https://media.example/logo?v=1",
   ".Publication.Logo": '<img class="logo" src="https://media.example/logo?v=1" alt="" />',
   ".Publication.Address": "1 Main St",
+  ".Publication.BaseURL": "https://app.example/",
   ".Email.ViewInBrowserURL": "https://arc.example/archive/x",
 };
+
+// A template's content with every variable an email needs and the link to its page, and the
+// same as a whole document: a template with no <html> element carries a warning of its own.
+const base =
+  '{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">u</a><a href="{{ .Email.ViewInBrowserURL }}">v</a>';
+const doc = (content: string) => `<html><body>${content}</body></html>`;
 
 describe("fillEmailTemplate (render pass)", () => {
   it("inserts post.body raw and escapes every other render-phase value", () => {
@@ -97,6 +107,17 @@ describe("validateEmailTemplate", () => {
     expect(validateEmailTemplate(DEFAULT_EMAIL_TEMPLATE)).toEqual({ errors: [], warnings: [] });
   });
 
+  it.each(BUILT_IN_TEMPLATES.map((t) => [t.name, t.html] as const))(
+    "passes the built-in %s template with no errors or warnings",
+    (_name, html) => {
+      expect(validateEmailTemplate(html)).toEqual({ errors: [], warnings: [] });
+    },
+  );
+
+  it("has Signed as the default template", () => {
+    expect(DEFAULT_EMAIL_TEMPLATE).toBe(BUILT_IN_TEMPLATES.find((t) => t.name === "signed")?.html);
+  });
+
   it("errors when the unsubscribe link or the body is missing", () => {
     expect(validateEmailTemplate("<div>{{ .Post.Body }}</div>").errors.join(" ")).toMatch(
       /unsubscribe/i,
@@ -106,15 +127,67 @@ describe("validateEmailTemplate", () => {
     ).toMatch(/\.Post\.Body/);
   });
 
-  it("warns on a missing view-in-browser link, unknown variables, and <script>", () => {
+  it("warns on a missing link to the post's page, unknown variables, and <script>", () => {
     const v = validateEmailTemplate(
-      '{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">u</a>{{ mystery }}<script>x</script>',
+      doc(
+        '{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">u</a>{{ mystery }}<script>x</script>',
+      ),
     );
-    expect(v.errors).toEqual([]);
-    const w = v.warnings.join(" ");
-    expect(w).toMatch(/view.?in.?browser/i);
-    expect(w).toMatch(/mystery/);
-    expect(w).toMatch(/script/i);
+    expect(v).toEqual({
+      errors: [],
+      warnings: [
+        "Add {{ .Post.Permalink }} so readers can open the post in a browser.",
+        "{{ mystery }} is not a known variable and will render empty.",
+        "A <script> tag won’t run in email and may get the message filtered.",
+      ],
+    });
+  });
+
+  it("takes either name of the link to the post's page, and fills both with the same address (SPEC §9)", () => {
+    const linked = (variable: string) =>
+      doc(
+        `{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">u</a><a href="{{ ${variable} }}">v</a>`,
+      );
+    expect(validateEmailTemplate(linked(".Post.Permalink"))).toEqual({ errors: [], warnings: [] });
+    expect(validateEmailTemplate(linked(".Email.ViewInBrowserURL"))).toEqual({
+      errors: [],
+      warnings: [],
+    });
+    expect(
+      validateEmailTemplate(doc(`${base}<a href="{{ .Publication.BaseURL }}">home</a>`)),
+    ).toEqual({ errors: [], warnings: [] });
+    expect(
+      fillEmailTemplate(
+        '<a href="{{ .Post.Permalink }}">p</a><a href="{{ .Publication.BaseURL }}">h</a>',
+        ctx,
+      ),
+    ).toBe('<a href="https://app.example/email/token">p</a><a href="https://app.example/">h</a>');
+  });
+
+  it("refuses a required variable that is only in the <head>, where no reader sees it (I2)", () => {
+    const unsubInHead = validateEmailTemplate(
+      '<html><head><meta name="u" content="{{ .Email.UnsubscribeURL }}"></head><body>{{ .Post.Body }}<a href="{{ .Post.Permalink }}">v</a></body></html>',
+    );
+    expect(unsubInHead.errors).toEqual([
+      "The unsubscribe link must be in the template’s <body>, not its <head>. Move {{ .Email.UnsubscribeURL }} there.",
+    ]);
+    const bodyInHead = validateEmailTemplate(
+      '<html><head><title>{{ .Post.Body }}</title></head><body><a href="{{ .Email.UnsubscribeURL }}">u</a><a href="{{ .Post.Permalink }}">v</a></body></html>',
+    );
+    expect(bodyInHead.errors).toEqual([
+      "{{ .Post.Body }} must be in the template’s <body>, not its <head>.",
+    ]);
+    // In the head and in the body too is fine.
+    expect(
+      validateEmailTemplate(
+        '<html><head><meta name="u" content="{{ .Email.UnsubscribeURL }}"></head><body>{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">u</a><a href="{{ .Post.Permalink }}">v</a></body></html>',
+      ),
+    ).toEqual({ errors: [], warnings: [] });
+  });
+
+  it("warns that a template with no <html> element is sent as written, and allows it (SPEC §9)", () => {
+    expect(validateEmailTemplate(base)).toEqual({ errors: [], warnings: [NO_HTML_ELEMENT] });
+    expect(validateEmailTemplate(doc(base))).toEqual({ errors: [], warnings: [] });
   });
 
   it("treats a pre-rename placeholder as an unknown variable, with no alias", () => {
@@ -128,36 +201,36 @@ describe("validateEmailTemplate", () => {
   });
 
   it("warns that a linked stylesheet is left out, whatever its rel's case or quoting", () => {
-    const base =
-      '{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">u</a><a href="{{ .Email.ViewInBrowserURL }}">v</a>';
     const warning =
       'A <link rel="stylesheet"> is left out of the email: put its CSS in the template’s <style> block instead.';
     expect(
-      validateEmailTemplate(`<link rel="stylesheet" href="https://f.example/a.css">${base}`)
+      validateEmailTemplate(doc(`<link rel="stylesheet" href="https://f.example/a.css">${base}`))
         .warnings,
     ).toEqual([warning]);
-    expect(validateEmailTemplate(`<LINK href=/a.css REL=Stylesheet>${base}`).warnings).toEqual([
-      warning,
-    ]);
-    expect(validateEmailTemplate(`<link rel="icon" href="/i.png">${base}`).warnings).toEqual([]);
+    expect(validateEmailTemplate(doc(`<LINK href=/a.css REL=Stylesheet>${base}`)).warnings).toEqual(
+      [warning],
+    );
+    expect(validateEmailTemplate(doc(`<link rel="icon" href="/i.png">${base}`)).warnings).toEqual(
+      [],
+    );
   });
 
   it("warns on an <img> whose src is the bare logo URL, which is broken while no logo is set", () => {
-    const base =
-      '{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">u</a><a href="{{ .Email.ViewInBrowserURL }}">v</a>';
-    const warned = validateEmailTemplate(`${base}<img alt="" src="{{ .Publication.LogoURL }}">`);
-    expect(warned.warnings.join(" ")).toMatch(/\.Publication\.Logo \}\}/);
+    const warned = validateEmailTemplate(
+      doc(`${base}<img alt="" src="{{ .Publication.LogoURL }}">`),
+    );
+    expect(warned.warnings).toEqual([
+      "An <img> whose src is {{ .Publication.LogoURL }} shows as a broken image while no logo is set. Use {{ .Publication.Logo }}, which renders the image only when there is one.",
+    ]);
     // The logo URL used elsewhere, and the logo token itself, are fine.
     expect(
-      validateEmailTemplate(`${base}<a href="{{ .Publication.LogoURL }}">logo</a>`).warnings,
+      validateEmailTemplate(doc(`${base}<a href="{{ .Publication.LogoURL }}">logo</a>`)).warnings,
     ).toEqual([]);
-    expect(validateEmailTemplate(`${base}{{ .Publication.Logo }}`).warnings).toEqual([]);
+    expect(validateEmailTemplate(doc(`${base}{{ .Publication.Logo }}`)).warnings).toEqual([]);
   });
 });
 
 describe("email-only regions ({{ if .IsEmail }} … {{ end }})", () => {
-  const base =
-    '{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">u</a><a href="{{ .Email.ViewInBrowserURL }}">v</a>';
   const errorsOf = (tpl: string) => validateEmailTemplate(tpl).errors.join(" ");
 
   it("keeps the region's content between inert markers, filled like the rest", () => {
@@ -177,7 +250,9 @@ describe("email-only regions ({{ if .IsEmail }} … {{ end }})", () => {
   it("accepts a region, even one holding the only unsubscribe link, and doesn't read {{ end }} as a variable", () => {
     expect(
       validateEmailTemplate(
-        '{{ .Post.Body }}{{ if .IsEmail }}<a href="{{ .Email.UnsubscribeURL }}">u</a><a href="{{ .Email.ViewInBrowserURL }}">v</a>{{ end }}',
+        doc(
+          '{{ .Post.Body }}{{ if .IsEmail }}<a href="{{ .Email.UnsubscribeURL }}">u</a><a href="{{ .Email.ViewInBrowserURL }}">v</a>{{ end }}',
+        ),
       ),
     ).toEqual({ errors: [], warnings: [] });
   });

@@ -5,9 +5,19 @@
 // send server over it is `send_server.ts`. Imported by specs only; never part of the bundle.
 
 import { vi } from "vitest";
+import {
+  BUILT_IN_TEMPLATES,
+  builtInTemplateHtml,
+  isEmailTemplateName,
+} from "../../shared/email_templates";
 import type { ProviderStatusView } from "../../shared/provider";
 import type { SendActorsRow, SendSummary } from "../../shared/sends";
-import type { DeploymentView, SettingsResponse, SettingsView } from "../../shared/settings";
+import type {
+  DeploymentView,
+  SettingsPatchBody,
+  SettingsResponse,
+  SettingsView,
+} from "../../shared/settings";
 import { unmount } from "../lifecycle";
 import { appState } from "../state";
 
@@ -270,6 +280,47 @@ export function providerStatus(over: Partial<ProviderStatusView> = {}): Provider
   };
 }
 
+/** A whole-document template the server would take, for a publication with its own. */
+export const CUSTOM_TEMPLATE =
+  '<!doctype html><html><head><title>{{ .Post.Subject }}</title></head><body>{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">out</a></body></html>';
+
+/** The settings fields of a publication whose own template, `html`, is the one in use. */
+export function customTemplate(
+  html: string = CUSTOM_TEMPLATE,
+): Pick<SettingsView, "email_template" | "email_template_name" | "email_template_custom"> {
+  return { email_template: html, email_template_name: "custom", email_template_custom: html };
+}
+
+/**
+ * PUT /api/settings' answer on the template, as the server stores it: `email_template` text
+ * becomes the custom template, in use; `email_template_name` switches to a built-in or to the
+ * custom template kept.
+ */
+export function templateAfterPut(
+  s: SettingsView,
+  body: SettingsPatchBody,
+): Pick<SettingsView, "email_template" | "email_template_name" | "email_template_custom"> {
+  if (body.email_template !== undefined) {
+    return customTemplate(body.email_template);
+  }
+  const name = body.email_template_name;
+  if (name === undefined) {
+    return {
+      email_template: s.email_template,
+      email_template_name: s.email_template_name,
+      email_template_custom: s.email_template_custom,
+    };
+  }
+  if (!isEmailTemplateName(name)) {
+    throw new Error(`templateAfterPut: no template named ${name}`);
+  }
+  return {
+    email_template: name === "custom" ? s.email_template_custom : builtInTemplateHtml(name),
+    email_template_name: name,
+    email_template_custom: s.email_template_custom,
+  };
+}
+
 export function settingsResponse(
   over: {
     settings?: Partial<SettingsView>;
@@ -282,7 +333,12 @@ export function settingsResponse(
       test_recipients: [],
       publication: { name: "Birds Weekly", tagline: "", website: "", address: "", logo_url: "" },
       home: { show_posts: true },
-      email_template: '<div>{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">out</a></div>',
+      // A publication that has picked nothing: it follows the built-in Signed, with no
+      // custom template (customTemplate() for one that has its own).
+      email_template: builtInTemplateHtml("signed"),
+      email_template_name: "signed",
+      email_template_custom: "",
+      email_template_built_ins: BUILT_IN_TEMPLATES,
       confirmation_email: { subject: "", body: "", button_label: "", reassurance: "" },
       confirmation_email_default: {
         subject: "Confirm your subscription",

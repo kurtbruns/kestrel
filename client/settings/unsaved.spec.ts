@@ -10,6 +10,7 @@ import {
   resetShell,
   settingsResponse,
   settle,
+  templateAfterPut,
   typeInto,
   unmount,
 } from "../test/support";
@@ -46,7 +47,7 @@ function saved(body: SettingsPatchBody): { settings: SettingsView; warnings: [];
       publication: { ...s.publication, ...body.publication },
       confirmation_email: { ...s.confirmation_email, ...body.confirmation_email },
       test_recipients: body.test_recipients ?? s.test_recipients,
-      email_template: body.email_template ?? s.email_template,
+      ...templateAfterPut(s, body),
     },
     warnings: [],
     remade: [],
@@ -284,9 +285,25 @@ describe("leaving a page with unsaved edits", () => {
   describe("Template", () => {
     const editor = () => $<HTMLTextAreaElement>("#tplEditor");
     const edit = () => typeInto(editor(), `${editor().value}<p>signed</p>`);
+    /** The Template page, with the editor opened on the template in use. */
+    async function openEditor(write: FakeRoute = put, more: FakeRoute[] = []) {
+      await open("#/template", write, more);
+      $("#tplEdit").click();
+    }
+    /** Pick the template called `label` from the name menu, which is an unsaved change. */
+    function pick(label: string) {
+      $("#tplName").click();
+      const item = [...document.querySelectorAll<HTMLElement>(".menu-item")].find(
+        (b) => b.querySelector(".menu-item-name")?.textContent === label,
+      );
+      if (!item) {
+        throw new Error(`no template called ${label} in the menu`);
+      }
+      item.click();
+    }
 
     it("asks before leaving with an edit, keeps the page and the edit on No, and leaves on Yes", async () => {
-      await open("#/template");
+      await openEditor();
       edit();
       const edited = editor().value;
       await at("#/subscribers");
@@ -300,15 +317,50 @@ describe("leaving a page with unsaved edits", () => {
       expect(fake.unhandled).toEqual([]);
     });
 
-    it("leaves a clean page unasked", async () => {
+    it("leaves a clean page unasked, from the sample and from the editor", async () => {
       await open("#/template");
+      await at("#/subscribers");
+      expect(confirm).not.toHaveBeenCalled();
+      expect(h1()).toBe("Subscribers");
+      await at("#/template");
+      $("#tplEdit").click();
+      expect(editor().value).toBe(settingsResponse().settings.email_template);
       await at("#/subscribers");
       expect(confirm).not.toHaveBeenCalled();
       expect(h1()).toBe("Subscribers");
     });
 
-    it("has the browser warn on unload only while an edit is unsaved", async () => {
+    it("counts a template picked and not saved as an edit, until Discard", async () => {
       await open("#/template");
+      pick("Plain");
+      expect(unloadCancelled()).toBe(true);
+      await at("#/subscribers");
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(location.hash).toBe("#/template");
+      expect($("#tplNameLbl").textContent).toBe("Plain");
+      $("#savebarDiscard").click();
+      expect($("#tplNameLbl").textContent).toBe("Signed");
+      expect(unloadCancelled()).toBe(false);
+      await at("#/subscribers");
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(h1()).toBe("Subscribers");
+      expect(fake.unhandled).toEqual([]);
+    });
+
+    it("saves a picked template on ⌘S, by name", async () => {
+      await open("#/template");
+      pick("Plain");
+      pressSave();
+      await settle();
+      expect(fake.calls.filter((c) => c.method === "PUT").map((c) => c.json())).toEqual([
+        { email_template_name: "plain" },
+      ]);
+      expect(bar().classList.contains("show")).toBe(false);
+      expect(unloadCancelled()).toBe(false);
+    });
+
+    it("has the browser warn on unload only while an edit is unsaved", async () => {
+      await openEditor();
       expect(unloadCancelled()).toBe(false);
       edit();
       expect(unloadCancelled()).toBe(true);
@@ -317,7 +369,7 @@ describe("leaving a page with unsaved edits", () => {
     });
 
     it("is clean after Save changes or Discard, so a leave doesn't ask", async () => {
-      await open("#/template");
+      await openEditor();
       edit();
       $("#savebarSave").click();
       await settle();
@@ -330,7 +382,7 @@ describe("leaving a page with unsaved edits", () => {
     });
 
     it("saves on ⌘S exactly as Save changes does, and does nothing on a clean page", async () => {
-      await open("#/template");
+      await openEditor();
       pressSave();
       expect(fake.calls.filter((c) => c.method === "PUT")).toHaveLength(0);
       edit();
@@ -346,7 +398,7 @@ describe("leaving a page with unsaved edits", () => {
 
     it("waits for a save under way instead of asking, then goes where the reader was going", async () => {
       const held = heldPut((req) => saved(req.json() as SettingsPatchBody));
-      await open("#/template", held.route);
+      await openEditor(held.route);
       edit();
       $("#savebarSave").click();
       await settle();
@@ -375,7 +427,7 @@ describe("leaving a page with unsaved edits", () => {
           recipients: ["me@b.c"],
         }),
       };
-      await open("#/template", held.route, [test]);
+      await openEditor(held.route, [test]);
       edit();
       $("#tplTest").click();
       typeInto($<HTMLTextAreaElement>("#tplTestTo"), "me@b.c");

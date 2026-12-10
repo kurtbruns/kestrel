@@ -556,7 +556,7 @@ describe("web version (GET /api/posts/:id/web)", () => {
     expect((await SELF.fetch(`${base}/api/posts/${id}/web`)).status).toBe(401);
   });
 
-  it("shows a draft the way its post page will: masthead in, email-only parts out", async () => {
+  it("shows a draft the way its post page will: bar in, email-only parts out", async () => {
     const id = await draftWithImage("Web Draft");
     const res = await SELF.fetch(`${base}/api/posts/${id}/web`, { headers: AUTH });
     expect(res.status).toBe(200);
@@ -566,7 +566,8 @@ describe("web version (GET /api/posts/:id/web)", () => {
     const html = await res.text();
     expect(html).toContain(">Hi</h1>");
     expect(html).toContain(`/media/posts/${id}/cat.png`);
-    expect(html).toContain('class="k-mast"');
+    expect(html).toMatch(/<body\b[^>]*><div class="k-bar"><div class="k-bar-in">/);
+    expect(html).not.toContain("kestrel:bar");
     expect(html).toContain(`font-family:${SERIF_STACK};`);
     expect(html).not.toContain('<link rel="stylesheet"');
     // The template's email-only footer is left out, as on the post page.
@@ -600,7 +601,7 @@ describe("web version (GET /api/posts/:id/web)", () => {
       const before = await (
         await SELF.fetch(`${base}/api/posts/${id}/web`, { headers: AUTH })
       ).text();
-      expect(before).toContain('class="k-mast"');
+      expect(before).toContain('class="k-bar"');
 
       await env.DB.prepare("UPDATE sends SET fire_at = ? WHERE id = ?")
         .bind(Date.now() - 1000, scheduled.send.id)
