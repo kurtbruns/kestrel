@@ -23,6 +23,7 @@ import {
   DEFAULT_TEMPLATE_NAME,
   type EmailTemplateName,
   frameLegacyTemplate,
+  isBuiltInTemplateName,
   isEmailTemplateName,
 } from "../../shared/email_templates";
 import {
@@ -108,10 +109,9 @@ export interface StoredSubscribe {
 
 /** Editable, non-secret preferences. Extend here (not the schema) to add one. */
 /**
- * The email template as settings hold it (SPEC §9): which one is in use, and the
- * publisher's own. A built-in is held by name, never as text, so a release's change to it
- * reaches every publication following it. `custom` is kept while a built-in is in use, so
- * going back to one loses nothing; "" until a custom template is first saved.
+ * The email template as settings hold it (SPEC §9). There is one: a built-in, held by name
+ * and never as text, so a release's change to it reaches every publication following it, or
+ * the publisher's own text in `custom`, which is "" while a built-in is in use.
  */
 export interface StoredEmailTemplate {
   inUse: EmailTemplateName;
@@ -282,8 +282,12 @@ function coerceEmailTemplate(raw: unknown): StoredEmailTemplate {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const custom = typeof o.custom === "string" ? o.custom : "";
   const inUse = isEmailTemplateName(o.inUse) ? o.inUse : DEFAULT_TEMPLATE_NAME;
-  // "Custom" with no custom text names nothing to send.
-  return { inUse: inUse === "custom" && !custom.trim() ? DEFAULT_TEMPLATE_NAME : inUse, custom };
+  // There is one template: text is held only while it is the one in use, and "custom" with
+  // no text names nothing to send.
+  if (inUse !== "custom") {
+    return { inUse, custom: "" };
+  }
+  return custom.trim() ? { inUse, custom } : { inUse: DEFAULT_TEMPLATE_NAME, custom: "" };
 }
 
 /** Merge a stored (possibly partial / legacy) blob onto the defaults. */
@@ -596,33 +600,25 @@ export function applyPatch(current: AppSettings, patch: SettingsPatch): AppSetti
     }
   }
   if (patch.email_template_name !== undefined) {
-    if (!isEmailTemplateName(patch.email_template_name)) {
+    // A name switches to a built-in, and the publisher's own template, if they had one, goes:
+    // there is one template (SPEC §9). Their own is saved as text, never switched to by name.
+    if (!isBuiltInTemplateName(patch.email_template_name)) {
       throw new SettingsFieldError(
         "email_template_name",
-        `The template’s name must be one of ${[...BUILT_IN_TEMPLATES.map((t) => t.name), "custom"].join(", ")}.`,
+        `The template’s name must be one of ${BUILT_IN_TEMPLATES.map((t) => t.name).join(", ")}. To use a template of your own, save its HTML in \`email_template\`.`,
       );
     }
-    if (patch.email_template !== undefined && patch.email_template_name !== "custom") {
+    if (patch.email_template !== undefined) {
       throw new SettingsFieldError(
         "email_template_name",
-        "Saving `email_template` makes it the custom template in use, so send it alone or with the name `custom`.",
+        "Send `email_template_name` to use a built-in template or `email_template` to save your own, not both.",
       );
     }
-    if (
-      patch.email_template_name === "custom" &&
-      patch.email_template === undefined &&
-      !next.emailTemplate.custom.trim()
-    ) {
-      throw new SettingsFieldError(
-        "email_template_name",
-        "There is no custom template yet. Save one in `email_template` first.",
-      );
-    }
-    next.emailTemplate = { ...next.emailTemplate, inUse: patch.email_template_name };
+    next.emailTemplate = { inUse: patch.email_template_name, custom: "" };
   }
   if (patch.email_template !== undefined) {
     // Structural validation (required variables, warnings) is the route's job; here
-    // we only enforce the type + storage cap. The text becomes the custom template, in use.
+    // we only enforce the type + storage cap.
     if (typeof patch.email_template !== "string") {
       throw new SettingsFieldError("email_template", "The email template must be text.");
     }
@@ -632,7 +628,18 @@ export function applyPatch(current: AppSettings, patch: SettingsPatch): AppSetti
         `The email template must be ${MAX_TEMPLATE.toLocaleString("en-US")} characters or fewer. Shorten it, then save.`,
       );
     }
-    next.emailTemplate = { inUse: "custom", custom: patch.email_template };
+    // Text that is a built-in word for word is that built-in, so a client that reads the
+    // template and writes it back unchanged keeps following it and its later fixes. Any
+    // other text is the publisher's own; blank is the default.
+    const text = patch.email_template;
+    const builtIn = BUILT_IN_TEMPLATES.find((t) => t.html === text);
+    if (builtIn) {
+      next.emailTemplate = { inUse: builtIn.name, custom: "" };
+    } else if (text.trim()) {
+      next.emailTemplate = { inUse: "custom", custom: text };
+    } else {
+      next.emailTemplate = { inUse: DEFAULT_TEMPLATE_NAME, custom: "" };
+    }
   }
   if (patch.confirmation_email !== undefined) {
     // Words only: trim + cap each field. A blank stays blank here and resolves to the

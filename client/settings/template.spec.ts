@@ -46,12 +46,6 @@ const custom = (over: Over = {}): SettingsResponse =>
 /** A publication that follows the built-in Signed and has no template of its own. */
 const builtIn = (over: Over = {}): SettingsResponse =>
   settingsResponse({ settings: { test_recipients: RECIPIENTS }, ...over });
-/** A publication that follows Signed with a template of its own kept beside it. */
-const keptCustom = (over: Over = {}): SettingsResponse =>
-  settingsResponse({
-    settings: { test_recipients: RECIPIENTS, email_template_custom: TEMPLATE },
-    ...over,
-  });
 
 /** A write of the template answered as the server stores it, over `base`. */
 function stored(base: SettingsResponse, body: unknown, warnings: string[] = []) {
@@ -367,7 +361,7 @@ describe("template view", () => {
       expect(document.querySelector(".modal")).toBeNull();
       expect(readings()).toEqual([
         "Signed, edited",
-        "Not saved yet. Saving makes this your custom template, replacing the one you have.",
+        "Not saved yet. Saving replaces your custom template with this one.",
       ]);
       expect(barShown()).toBe(true);
       expect($("#tplTestLbl").textContent).toBe("Save & send test");
@@ -469,17 +463,27 @@ describe("template view", () => {
       expect(barShown()).toBe(false);
     });
 
-    it("lists the custom template first while it is the one in use", async () => {
+    it("lists only the built-ins while the publisher's own template is in use: no Custom entry, none marked in use", async () => {
       await openEditor();
+      expect($("#tplNameLbl").textContent).toBe("Custom"); // the button names it; the menu doesn't
       $("#tplName").click();
-      expect(menuLabels()).toEqual(["Custom · in use", "Signed", "Plain", "Bare bones"]);
-      expect($(".menu .menu-item-desc").textContent).toBe("Your own HTML.");
+      expect(menuLabels()).toEqual(["Signed", "Plain", "Bare bones"]);
+      expect($$(".menu [role='menuitem']")).toHaveLength(3);
+      expect($$(".menu .menu-item-desc").map((n) => n.textContent)).toEqual(
+        BUILT_IN_TEMPLATES.map((t) => t.description),
+      );
     });
 
-    it("lists the custom template first while it is kept beside the built-in in use", async () => {
-      await openEditor(routes(keptCustom));
+    it("lists only the built-ins while the publisher's own template is being edited, and after a built-in is loaded over it", async () => {
+      await openEditor();
+      typeInto(editor(), `${TEMPLATE}<!-- v2 -->`);
       $("#tplName").click();
-      expect(menuLabels()).toEqual(["Custom", "Signed · in use", "Plain", "Bare bones"]);
+      expect(menuLabels()).toEqual(["Signed", "Plain", "Bare bones"]);
+      $(".menu-overlay").click();
+      choose("Plain");
+      $("#tplName").click();
+      // Loaded is not in use: the publisher's own still is, and it is not in the menu.
+      expect(menuLabels()).toEqual(["Signed", "Plain", "Bare bones"]);
     });
 
     it("is a menu for the keyboard: first item focused, arrows move, Escape returns to the button (DESIGN §11)", async () => {
@@ -540,16 +544,57 @@ describe("template view", () => {
       expect(fake.unhandled).toEqual([]);
     });
 
-    it("picking a built-in over a custom template keeps the custom one, in the menu and untouched, after the save", async () => {
+    it("saving a built-in loaded over the publisher's own template puts it in use by name, with no dialog, and theirs is gone (SPEC §9)", async () => {
       await openEditor(routes(custom, [putFor(custom)]));
       choose("Signed");
-      expect(readings()).toEqual(["Signed", "Not saved yet. Custom is in use."]);
-      await save();
+      // The status line is where they are told; nothing asks.
+      expect(readings()).toEqual([
+        "Signed",
+        "Not saved yet. Saving replaces your custom template with Signed.",
+      ]);
+      $("#savebarSave").click();
+      expect(document.querySelector(".modal")).toBeNull();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(document.querySelector(".modal")).toBeNull();
       expect(puts()).toEqual([{ email_template_name: "signed" }]);
       expect(readings()).toEqual(["Signed", "In use. Kept current by Kestrel."]);
-      expect(appState.appConfig?.settings.email_template_custom).toBe(TEMPLATE);
+      expect(editor().value).toBe(SIGNED);
+      expect(barShown()).toBe(false);
+      expect($("#tplTestLbl").textContent).toBe("Send test email");
+      expect(appState.appConfig?.settings.email_template_name).toBe("signed");
+      expect(appState.appConfig?.settings.email_template).toBe(SIGNED);
       $("#tplName").click();
-      expect(menuLabels()).toEqual(["Custom", "Signed · in use", "Plain", "Bare bones"]);
+      expect(menuLabels()).toEqual(["Signed · in use", "Plain", "Bare bones"]);
+      $(".menu-overlay").click();
+      // Theirs is not what an edit goes back to: one made now is Signed's.
+      typeInto(editor(), SIGNED_EDITED);
+      expect(readings()).toEqual([
+        "Signed, edited",
+        "Not saved yet. Saving makes this your custom template, which Kestrel releases don’t change.",
+      ]);
+      $("#savebarDiscard").click();
+      expect(editor().value).toBe(SIGNED);
+      expect(fake.unhandled).toEqual([]);
+    });
+
+    it("Discard after loading a built-in over the publisher's own template returns to their text, with nothing written", async () => {
+      await openEditor();
+      const doc = loadSample();
+      choose("Signed");
+      expect(editor().value).toBe(SIGNED);
+      expect(doc.querySelector(".email.mine")).toBeNull();
+      expect(barShown()).toBe(true);
+      $("#savebarDiscard").click();
+      expect(document.querySelector(".modal")).toBeNull();
+      expect(editor().value).toBe(TEMPLATE);
+      expect(readings()).toEqual(["Custom", "In use. Kestrel releases don’t change it."]);
+      expect(doc.querySelector(".email.mine")).not.toBeNull();
+      expect(barShown()).toBe(false);
+      expect($("#tplTestLbl").textContent).toBe("Send test email");
+      expect(puts()).toEqual([]);
+      expect(fake.calls).toHaveLength(1); // the one read the page opened with
+      $("#tplName").click();
+      expect(menuLabels()).toEqual(["Signed", "Plain", "Bare bones"]);
     });
 
     it("Discard returns to the template in use, in the name, the status, the editor, and the sample", async () => {
@@ -655,17 +700,19 @@ describe("template view", () => {
       readsInBothViews("Bare bones", "Not saved yet. Signed is in use.");
     });
 
-    it("a built-in loaded over the custom template in use: its name, and Custom still in use", async () => {
+    it("a built-in loaded over the custom template in use: its name, and that saving replaces the custom one with it", async () => {
       await openEditor();
       choose("Plain");
-      readsInBothViews("Plain", "Not saved yet. Custom is in use.");
+      readsInBothViews("Plain", "Not saved yet. Saving replaces your custom template with Plain.");
     });
 
-    it("the custom template kept beside a built-in, loaded: Custom, and the built-in still in use", async () => {
-      await openEditor(routes(keptCustom));
-      choose("Custom");
-      expect(editor().value).toBe(TEMPLATE);
-      readsInBothViews("Custom", "Not saved yet. Signed is in use.");
+    it("names the built-in a save would replace the custom template with, whichever is loaded", async () => {
+      await openEditor();
+      choose("Bare bones");
+      readsInBothViews(
+        "Bare bones",
+        "Not saved yet. Saving replaces your custom template with Bare bones.",
+      );
     });
 
     it("the custom template, edited: Custom, not saved yet", async () => {
@@ -674,25 +721,22 @@ describe("template view", () => {
       readsInBothViews("Custom", "Not saved yet.");
     });
 
-    it("the custom template kept beside a built-in, loaded and then edited: Custom, not saved yet", async () => {
-      await openEditor(routes(keptCustom));
-      choose("Custom");
-      typeInto(editor(), `${TEMPLATE}<!-- v2 -->`);
-      readsInBothViews("Custom", "Not saved yet.");
-    });
-
-    it("a built-in edited with no custom template: its name with “edited”, and saving makes it the custom template", async () => {
+    it("a built-in in use, edited: its name with “edited”, and saving makes it the custom template releases don’t change", async () => {
       await openEditor(routes(builtIn));
-      typeInto(editor(), SIGNED_EDITED);
-      readsInBothViews("Signed, edited", "Not saved yet. Saving makes this your custom template.");
-    });
-
-    it("a built-in edited while a custom template exists: saving replaces the one there is", async () => {
-      await openEditor(routes(keptCustom));
       typeInto(editor(), SIGNED_EDITED);
       readsInBothViews(
         "Signed, edited",
-        "Not saved yet. Saving makes this your custom template, replacing the one you have.",
+        "Not saved yet. Saving makes this your custom template, which Kestrel releases don’t change.",
+      );
+    });
+
+    it("a built-in loaded over the custom template in use and then edited: saving replaces the custom one with this one", async () => {
+      await openEditor();
+      choose("Signed");
+      typeInto(editor(), SIGNED_EDITED);
+      readsInBothViews(
+        "Signed, edited",
+        "Not saved yet. Saving replaces your custom template with this one.",
       );
     });
 
@@ -700,25 +744,16 @@ describe("template view", () => {
       await openEditor(routes(builtIn));
       choose("Plain");
       typeInto(editor(), `${PLAIN}<!-- mine -->`);
-      readsInBothViews("Plain, edited", "Not saved yet. Saving makes this your custom template.");
+      readsInBothViews(
+        "Plain, edited",
+        "Not saved yet. Saving makes this your custom template, which Kestrel releases don’t change.",
+      );
     });
 
-    it("names the template in use when the custom template kept beside it is the same text", async () => {
-      await openEditor(
-        routes(() =>
-          settingsResponse({
-            settings: {
-              email_template: PLAIN,
-              email_template_name: "plain",
-              email_template_custom: PLAIN,
-            },
-          }),
-        ),
-      );
-      $("#tplName").click();
-      expect(menuLabels()).toEqual(["Custom", "Signed", "Plain · in use", "Bare bones"]);
-      $(".menu-overlay").click();
-      readsInBothViews("Plain", "In use. Kept current by Kestrel.");
+    it("the publisher's own text typed over with a built-in's, word for word: that built-in, not an edit", async () => {
+      await openEditor();
+      typeInto(editor(), PLAIN);
+      readsInBothViews("Plain", "Not saved yet. Saving replaces your custom template with Plain.");
     });
 
     it("reads as in use again once an edit is typed back to the saved text", async () => {
@@ -732,55 +767,37 @@ describe("template view", () => {
   });
 
   describe("what a save writes, read from the text", () => {
-    it("text that is a built-in word for word puts that built-in in use by name, however it got there, and leaves the custom template", async () => {
+    it("text that is a built-in word for word puts that built-in in use by name, however it got there, in place of the custom template", async () => {
       await openEditor(routes(custom, [putFor(custom)]));
       typeInto(editor(), PLAIN); // typed or pasted, not picked
-      expect(readings()).toEqual(["Plain", "Not saved yet. Custom is in use."]);
+      expect(readings()).toEqual([
+        "Plain",
+        "Not saved yet. Saving replaces your custom template with Plain.",
+      ]);
       await save();
       expect(puts()).toEqual([{ email_template_name: "plain" }]);
       expect(document.querySelector(".modal")).toBeNull();
       expect(readings()).toEqual(["Plain", "In use. Kept current by Kestrel."]);
       expect(barShown()).toBe(false);
-      expect(appState.appConfig?.settings.email_template_custom).toBe(TEMPLATE);
+      expect(appState.appConfig?.settings.email_template_name).toBe("plain");
+      expect(appState.appConfig?.settings.email_template).toBe(PLAIN);
       $("#tplName").click();
-      expect(menuLabels()).toEqual(["Custom", "Signed", "Plain · in use", "Bare bones"]);
+      expect(menuLabels()).toEqual(["Signed", "Plain · in use", "Bare bones"]);
       expect(fake.unhandled).toEqual([]);
     });
 
-    it("loading a built-in over a custom template that matches it word for word is still a change, saved as that built-in", async () => {
-      // A custom template can hold a built-in's exact text. Loaded from the menu, the copy
-      // is the built-in it was loaded from, not the custom one in use.
-      const twin = () =>
-        settingsResponse({ settings: { test_recipients: RECIPIENTS, ...customTemplate(PLAIN) } });
-      await openEditor(routes(twin, [putFor(twin)]));
-      expect(readings()).toEqual(["Custom", "In use. Kestrel releases don’t change it."]);
-      choose("Plain");
-      expect(readings()).toEqual(["Plain", "Not saved yet. Custom is in use."]);
-      expect(barShown()).toBe(true);
+    it("a built-in edited and typed back to another built-in's text is saved as that one, by name", async () => {
+      await openEditor(routes(builtIn, [putFor(builtIn)]));
+      typeInto(editor(), SIGNED_EDITED);
+      typeInto(editor(), PLAIN);
+      expect(readings()).toEqual(["Plain", "Not saved yet. Signed is in use."]);
       await save();
       expect(puts()).toEqual([{ email_template_name: "plain" }]);
       expect(readings()).toEqual(["Plain", "In use. Kept current by Kestrel."]);
-      expect(barShown()).toBe(false);
-      $("#tplName").click();
-      expect(menuLabels()).toEqual(["Custom", "Signed", "Plain · in use", "Bare bones"]);
       expect(fake.unhandled).toEqual([]);
     });
 
-    it("text that is the stored custom template word for word puts it in use by name", async () => {
-      await openEditor(routes(keptCustom, [putFor(keptCustom)]));
-      typeInto(editor(), TEMPLATE);
-      expect(readings()).toEqual(["Custom", "Not saved yet. Signed is in use."]);
-      await save();
-      expect(puts()).toEqual([{ email_template_name: "custom" }]);
-      expect(readings()).toEqual(["Custom", "In use. Kestrel releases don’t change it."]);
-      expect(editor().value).toBe(TEMPLATE);
-      expect(barShown()).toBe(false);
-      expect(appState.appConfig?.settings.email_template_name).toBe("custom");
-      $("#tplName").click();
-      expect(menuLabels()).toEqual(["Custom · in use", "Signed", "Plain", "Bare bones"]);
-    });
-
-    it("any other text is written as text and becomes the custom template, in use and first in the menu", async () => {
+    it("any other text is written as text and becomes the custom template, in use, which the menu still does not list", async () => {
       await openEditor(routes(builtIn, [putFor(builtIn)]));
       const edited = `${SIGNED}<!-- mine -->`;
       typeInto(editor(), edited);
@@ -791,20 +808,23 @@ describe("template view", () => {
       expect(editor().value).toBe(edited);
       expect(barShown()).toBe(false);
       expect(appState.appConfig?.settings.email_template_name).toBe("custom");
-      expect(appState.appConfig?.settings.email_template_custom).toBe(edited);
+      expect(appState.appConfig?.settings.email_template).toBe(edited);
       $("#tplName").click();
-      expect(menuLabels()).toEqual(["Custom · in use", "Signed", "Plain", "Bare bones"]);
+      expect(menuLabels()).toEqual(["Signed", "Plain", "Bare bones"]);
       expect(fake.unhandled).toEqual([]);
     });
 
     it("a built-in loaded over the custom template and then changed saves as text, replacing the custom one, with no dialog", async () => {
       await openEditor(routes(custom, [putFor(custom)]));
       choose("Signed");
-      expect(readings()).toEqual(["Signed", "Not saved yet. Custom is in use."]);
+      expect(readings()).toEqual([
+        "Signed",
+        "Not saved yet. Saving replaces your custom template with Signed.",
+      ]);
       typeInto(editor(), SIGNED_EDITED);
       expect(readings()).toEqual([
         "Signed, edited",
-        "Not saved yet. Saving makes this your custom template, replacing the one you have.",
+        "Not saved yet. Saving replaces your custom template with this one.",
       ]);
       $("#savebarSave").click();
       expect(document.querySelector(".modal")).toBeNull(); // the status line said it; nothing asks
@@ -814,7 +834,8 @@ describe("template view", () => {
       expect(readings()).toEqual(["Custom", "In use. Kestrel releases don’t change it."]);
       expect(editor().value).toBe(SIGNED_EDITED);
       expect(barShown()).toBe(false);
-      expect(appState.appConfig?.settings.email_template_custom).toBe(SIGNED_EDITED);
+      expect(appState.appConfig?.settings.email_template_name).toBe("custom");
+      expect(appState.appConfig?.settings.email_template).toBe(SIGNED_EDITED);
       expect(fake.unhandled).toEqual([]);
     });
 

@@ -6,13 +6,13 @@ You write each post in Markdown, and the template is the email it's sent as: a w
 
 Choose **Template** in the sidebar. The page opens on **Preview**, a sample email in the template you use. Choose **Edit**, at the top right, to see its HTML beside the sample.
 
-The template's name above the code is a menu of Kestrel's built-in templates. **Signed**, the one a new publication starts with, ends each post with your logo, name, and tagline. **Plain** has just your post and the footer links. **Bare bones** has no styling at all, so it reads in each mail app's own font and colors. Pick one to load it, then choose **Save changes** to use it, or **Discard** to keep what you had. Switch back to **Preview** at any point to see it at full width; your change stays until you save or discard it. A built-in template is kept current by Kestrel's releases.
+The template's name above the code is a menu of Kestrel's built-in templates. **Signed**, the one a new publication starts with, ends each post with your logo, name, and tagline. **Plain** has just your post and the footer links. **Bare bones** has no styling at all, so it reads in each mail app's own font and colors. Pick one to load it, then choose **Save changes** to use it, or **Discard** to keep what you had. The line under the editor says what saving will do. Switch back to **Preview** at any point to see it at full width; your change stays until you save or discard it. A built-in template is kept current by Kestrel's releases.
 
 ## Write your own
 
 In **Edit**, change the HTML and the sample follows as you type. Choose **Save changes** and your version becomes your **Custom** template and the one in use. Releases never change it.
 
-You have one custom template. Using a built-in later keeps it in the menu, so you can go back to it. Changing a built-in and saving replaces it: the name reads "Signed, edited" and the line under the editor says the save will replace the one you have, so copy your old template out first if you want to keep it.
+There is one template, so your custom template is kept only while it's the one in use. Loading a built-in and saving replaces it for good, and the line under the editor says so before you save. To keep a copy, choose **Copy** in the editor first and paste it somewhere safe.
 
 ## What every template needs
 

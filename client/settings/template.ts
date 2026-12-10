@@ -318,9 +318,9 @@ function sampleHtml(lead: Html): Html {
  * of one working copy of the template: Preview is the sample email, Edit is the code beside
  * it, and flipping between them asks nothing, since the unsaved change carries across and
  * the shared save bar is the one place it is saved or discarded. Edit's menu loads a
- * built-in template or the publisher's custom one into the working copy. What a save does
- * is read from the text: a copy identical to a built-in or to the custom template puts that
- * one in use, and any other text becomes the custom template (DESIGN §8). `start` is the
+ * built-in template into the working copy. There is one template, and what a save does is
+ * read from the text: a copy identical to a built-in puts that built-in in use, and any
+ * other text becomes the publisher's own, in place of whatever was there (DESIGN §8). `start` is the
  * route's argument, "edit" for the Edit view.
  */
 export async function renderTemplate(
@@ -358,41 +358,30 @@ export async function renderTemplate(
   setHtml($("#tplWait"), html`${remakeWaitHtml(data.in_use)}`);
   expireRemakeWait(root, data.in_use, signal);
 
-  // What is saved: the template in use and the custom one kept beside the built-ins.
-  let saved = { name: s.email_template_name, custom: s.email_template_custom };
-  const hasCustom = () => saved.custom.trim() !== "";
+  // What is saved: the one template, a built-in by name or the publisher's own text.
+  let saved = { name: s.email_template_name, text: s.email_template };
   const textOf = (name: EmailTemplateName): string =>
-    name === "custom" ? saved.custom : (builtIns.find((b) => b.name === name)?.html ?? "");
+    name === saved.name ? saved.text : (builtIns.find((b) => b.name === name)?.html ?? "");
   // The working copy both views show, and the template it was last loaded from, which
   // names it once it has been edited ("Signed, edited").
-  let text = textOf(saved.name);
+  let text = saved.text;
   let base: EmailTemplateName = saved.name;
   let view: "preview" | "edit" = start === "edit" ? "edit" : "preview";
   // Warnings from the last save of the working copy, which stay under the editor until
   // another template is loaded, the change is discarded, or the next save.
   let warnings: string[] = [];
 
-  /** The names the menu offers: the custom template first once there is one, then the built-ins. */
-  function menuNames(): EmailTemplateName[] {
-    const names: EmailTemplateName[] = builtIns.map((b) => b.name);
-    return hasCustom() ? ["custom", ...names] : names;
-  }
-  /** The template the working copy is, or null for text that is none of them. Unchanged
-   *  since it was loaded, it is the one it was loaded from, which is what tells a custom
-   *  template apart from a built-in it happens to match word for word; changed, it is a
-   *  template only by matching one, a built-in before the custom one. */
+  /** The template the working copy is, or null for text that is none of them: the one it
+   *  was loaded from while it is unchanged, else a built-in it matches word for word. */
   function match(): EmailTemplateName | null {
     if (text === textOf(base)) {
       return base;
     }
-    const names: EmailTemplateName[] = builtIns.map((b) => b.name);
-    if (hasCustom()) {
-      names.push("custom");
-    }
-    return names.find((name) => textOf(name) === text) ?? null;
+    return builtIns.find((b) => b.html === text)?.name ?? null;
   }
   // Unsaved is a different template from the one in use, or text that is no template yet.
   const isDirty = () => match() !== saved.name;
+  const ownInUse = () => saved.name === "custom";
   function nameLabel(): string {
     const is = match();
     if (is) {
@@ -400,19 +389,27 @@ export async function renderTemplate(
     }
     return base === "custom" ? templateLabel("custom") : `${templateLabel(base)}, edited`;
   }
+  /** Where the working copy stands, which before a save is what the save will do. There is
+   *  one template, so saving another over the publisher's own discards theirs, and this
+   *  line is where they are told. */
   function statusLine(): string {
     if (!isDirty()) {
-      return saved.name === "custom"
+      return ownInUse()
         ? "In use. Kestrel releases don’t change it."
         : "In use. Kept current by Kestrel.";
     }
-    if (match()) {
-      return `Not saved yet. ${templateLabel(saved.name)} is in use.`;
+    const is = match();
+    if (is) {
+      return ownInUse()
+        ? `Not saved yet. Saving replaces your custom template with ${templateLabel(is)}.`
+        : `Not saved yet. ${templateLabel(saved.name)} is in use.`;
     }
     if (base === "custom") {
       return "Not saved yet.";
     }
-    return `Not saved yet. Saving makes this your custom template${hasCustom() ? ", replacing the one you have" : ""}.`;
+    return ownInUse()
+      ? "Not saved yet. Saving replaces your custom template with this one."
+      : "Not saved yet. Saving makes this your custom template, which Kestrel releases don’t change.";
   }
 
   const guard = guardUnsaved(isDirty, signal);
@@ -628,21 +625,20 @@ export async function renderTemplate(
       preview.repaint();
       refresh();
     });
-    // The template menu: loading one replaces what is in the editor. It is an unsaved change
-    // like any other, so Discard undoes it, and nothing is lost until a save.
+    // The template menu lists the built-ins, as templates to load: the publisher's own is
+    // not one of them, since there is one template and theirs is either in use or gone.
+    // Loading replaces what is in the editor, an unsaved change like any other, so Discard
+    // undoes it and nothing is lost until a save.
     const nameBtn = $<HTMLButtonElement>("#tplName", bodyEl);
     nameBtn.onclick = () =>
       openMenu(
         nameBtn,
-        menuNames().map((name) => ({
-          label: `${templateLabel(name)}${name === saved.name ? " · in use" : ""}`,
-          description:
-            name === "custom"
-              ? "Your own HTML."
-              : (builtIns.find((b) => b.name === name)?.description ?? ""),
+        builtIns.map((b) => ({
+          label: `${b.label}${b.name === saved.name ? " · in use" : ""}`,
+          description: b.description,
           onClick: () => {
-            text = textOf(name);
-            base = name;
+            text = b.html;
+            base = b.name;
             warnings = [];
             preview.repaint();
             refresh();
@@ -679,7 +675,7 @@ export async function renderTemplate(
   }
 
   function discard() {
-    text = textOf(saved.name);
+    text = saved.text;
     base = saved.name;
     warnings = [];
     preview.repaint();
@@ -699,10 +695,10 @@ export async function renderTemplate(
   }
   async function writeTemplate(): Promise<TemplateSaved | null> {
     // What the save does is read from the text, not from how the page got to it: a copy
-    // that is a built-in or the custom template word for word puts that one in use, which
-    // leaves the custom template as it is; any other text becomes the custom template.
+    // that is a built-in puts it in use by name, and any other text is the publisher's own.
     const is = match();
-    const change: SettingsPatchBody = is ? { email_template_name: is } : { email_template: text };
+    const change: SettingsPatchBody =
+      is && is !== "custom" ? { email_template_name: is } : { email_template: text };
     const r = await withRemakeConfirm(
       (ack) =>
         api<SettingsSavedResponse>("/api/settings", {
@@ -715,9 +711,9 @@ export async function renderTemplate(
     if (!r) {
       return null;
     }
-    saved = { name: r.settings.email_template_name, custom: r.settings.email_template_custom };
     // Reflect what was actually stored.
-    text = r.settings.email_template;
+    saved = { name: r.settings.email_template_name, text: r.settings.email_template };
+    text = saved.text;
     base = saved.name;
     warnings = Array.isArray(r.warnings) ? r.warnings : [];
     // The cached config the sidebar reads: this page's own response, with the saved half.

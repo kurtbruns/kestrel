@@ -159,7 +159,6 @@ function settingsView(settings: AppSettings, cfg: Config): SettingsView {
     // built-ins as this release ships them.
     email_template: resolveTemplate(settings),
     email_template_name: settings.emailTemplate.inUse,
-    email_template_custom: settings.emailTemplate.custom,
     email_template_built_ins: BUILT_IN_TEMPLATES,
     // The confirmation email: the resolved (effective) copy a client shows and edits,
     // plus the built-in default so "Reset to default" needs no hardcoded copy client-side.

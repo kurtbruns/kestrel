@@ -128,8 +128,6 @@ export interface SettingsView {
   email_template: string;
   /** Which template that is: a built-in the publication follows, or `custom`. */
   email_template_name: EmailTemplateName;
-  /** The publisher's own template, kept whichever is in use; "" until one is saved. */
-  email_template_custom: string;
   /** The built-in templates as this release ships them. */
   email_template_built_ins: readonly BuiltInTemplate[];
   confirmation_email: ConfirmationEmailCopy;

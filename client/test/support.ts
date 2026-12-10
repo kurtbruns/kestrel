@@ -8,7 +8,8 @@ import { vi } from "vitest";
 import {
   BUILT_IN_TEMPLATES,
   builtInTemplateHtml,
-  isEmailTemplateName,
+  DEFAULT_TEMPLATE_NAME,
+  isBuiltInTemplateName,
 } from "../../shared/email_templates";
 import type { ProviderStatusView } from "../../shared/provider";
 import type { SendActorsRow, SendSummary } from "../../shared/sends";
@@ -287,38 +288,46 @@ export const CUSTOM_TEMPLATE =
 /** The settings fields of a publication whose own template, `html`, is the one in use. */
 export function customTemplate(
   html: string = CUSTOM_TEMPLATE,
-): Pick<SettingsView, "email_template" | "email_template_name" | "email_template_custom"> {
-  return { email_template: html, email_template_name: "custom", email_template_custom: html };
+): Pick<SettingsView, "email_template" | "email_template_name"> {
+  return { email_template: html, email_template_name: "custom" };
 }
 
 /**
- * PUT /api/settings' answer on the template, as the server stores it: `email_template` text
- * becomes the custom template, in use; `email_template_name` switches to a built-in or to the
- * custom template kept.
+ * PUT /api/settings' answer on the template, as the server stores it. There is one template:
+ * `email_template_name` puts that built-in in use; `email_template` text that is a built-in
+ * word for word follows that built-in, blank text is the default, and any other text is the
+ * publisher's own. The server refuses the name `custom`, any other name, and a name sent with
+ * text, so a view that sends one of those fails here.
  */
 export function templateAfterPut(
   s: SettingsView,
   body: SettingsPatchBody,
-): Pick<SettingsView, "email_template" | "email_template_name" | "email_template_custom"> {
-  if (body.email_template !== undefined) {
-    return customTemplate(body.email_template);
-  }
+): Pick<SettingsView, "email_template" | "email_template_name"> {
   const name = body.email_template_name;
-  if (name === undefined) {
+  const text = body.email_template;
+  if (name !== undefined) {
+    if (!isBuiltInTemplateName(name)) {
+      throw new Error(`templateAfterPut: ${name} is no built-in template's name`);
+    }
+    if (text !== undefined) {
+      throw new Error("templateAfterPut: email_template_name sent together with email_template");
+    }
+    return { email_template: builtInTemplateHtml(name), email_template_name: name };
+  }
+  if (text === undefined) {
+    return { email_template: s.email_template, email_template_name: s.email_template_name };
+  }
+  const builtIn = BUILT_IN_TEMPLATES.find((t) => t.html === text);
+  if (builtIn) {
+    return { email_template: builtIn.html, email_template_name: builtIn.name };
+  }
+  if (!text.trim()) {
     return {
-      email_template: s.email_template,
-      email_template_name: s.email_template_name,
-      email_template_custom: s.email_template_custom,
+      email_template: builtInTemplateHtml(DEFAULT_TEMPLATE_NAME),
+      email_template_name: DEFAULT_TEMPLATE_NAME,
     };
   }
-  if (!isEmailTemplateName(name)) {
-    throw new Error(`templateAfterPut: no template named ${name}`);
-  }
-  return {
-    email_template: name === "custom" ? s.email_template_custom : builtInTemplateHtml(name),
-    email_template_name: name,
-    email_template_custom: s.email_template_custom,
-  };
+  return customTemplate(text);
 }
 
 export function settingsResponse(
@@ -333,11 +342,10 @@ export function settingsResponse(
       test_recipients: [],
       publication: { name: "Birds Weekly", tagline: "", website: "", address: "", logo_url: "" },
       home: { show_posts: true },
-      // A publication that has picked nothing: it follows the built-in Signed, with no
-      // custom template (customTemplate() for one that has its own).
+      // A publication that has picked nothing: it follows the built-in Signed
+      // (customTemplate() for one whose own template is in use).
       email_template: builtInTemplateHtml("signed"),
       email_template_name: "signed",
-      email_template_custom: "",
       email_template_built_ins: BUILT_IN_TEMPLATES,
       confirmation_email: { subject: "", body: "", button_label: "", reassurance: "" },
       confirmation_email_default: {
