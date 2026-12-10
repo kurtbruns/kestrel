@@ -99,7 +99,7 @@ describe("archive / view-in-browser", () => {
     expect(body).toContain(ARCHIVE_BAR_HEAD);
     // Under the bar, the space the email keeps above and below itself is only a gap: the
     // page takes it from the cell that offers it, which the email still carries inline.
-    expect(body).toContain('<td class="k-outer" align="center" style="padding: 8px 12px 48px;">');
+    expect(body).toContain('<td class="k-outer" align="center" style="padding: 8px 24px 48px;">');
     expect(ARCHIVE_BAR_HEAD).toContain(
       ".k-outer{padding-top:0!important;padding-bottom:0!important}",
     );

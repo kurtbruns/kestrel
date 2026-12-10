@@ -18,17 +18,15 @@ const SERIF = inlineStack(SERIF_STACK);
 // #e5e7eb/#18181b.
 //
 // A reader's first email should look like the posts that follow it, so this frame copies a
-// post's (render/template.ts): the page, the column, and the padding, with the same narrow
-// rule bringing the text to 24px a side on a phone. A client that drops <style> keeps the
-// inline 44px, as a post does.
+// post's (shared/email_templates.ts): the page, the 600px column, and 24px beside it at
+// every width, inline, so a client that drops <style> shows the same.
 const HEAD_STYLE = `<style>@media (prefers-color-scheme: dark) {
   .k-sys-bg { background:#18181b !important; }
   .k-sys-body, .k-sys-name { color:#ededed !important; }
   .k-sys-tagline, .k-sys-muted { color:#a1a1aa !important; }
   .k-sys-rule { border-color:#2e2e33 !important; }
   .k-sys-btn { background:#e5e7eb !important; color:#18181b !important; }
-}
-@media (max-width:560px) { .k-sys-body { padding-left:12px !important; padding-right:12px !important; } }</style>`;
+}</style>`;
 
 function systemEmailLayout(subject: string, innerHtml: string): string {
   return `<!doctype html>
@@ -37,9 +35,9 @@ function systemEmailLayout(subject: string, innerHtml: string): string {
 <title>${escapeHtml(subject)}</title>
 ${HEAD_STYLE}</head>
 <body class="k-sys-bg" style="margin:0;padding:0;background:#ffffff;">
-<table class="k-sys-bg" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;"><tr><td align="center" style="padding:8px 12px 48px;">
-<table class="k-sys-bg" role="presentation" width="664" cellpadding="0" cellspacing="0" style="max-width:664px;width:100%;background:#ffffff;">
-<tr><td class="k-sys-body" style="padding:24px 32px 32px;font-family:${FONT};font-size:16px;line-height:1.6;color:#18181b;word-break:break-word;">
+<table class="k-sys-bg" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;"><tr><td align="center" style="padding:8px 24px 48px;">
+<table class="k-sys-bg" role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;">
+<tr><td class="k-sys-body" style="padding:24px 0 32px;font-family:${FONT};font-size:16px;line-height:1.6;color:#18181b;word-break:break-word;">
 ${innerHtml}
 </td></tr>
 </table>

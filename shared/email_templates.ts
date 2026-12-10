@@ -37,17 +37,19 @@ const PAGE_CSS = `    /* Name only fonts your readers already have, with a gener
     .k-bg {
       background: #ffffff;
     }
-    /* The space around the post. On the post's web page, whatever carries this class
-       loses its top and bottom padding, since the page has its own bar above the post. */
+    /* The space around the post: 24px a side at every width, set here and nowhere else, so
+       a mail app that drops this style block still shows it. On the post's web page,
+       whatever carries this class loses its top and bottom padding, since the page has
+       its own bar above the post. */
     .k-outer {
-      padding: 8px 12px 48px;
+      padding: 8px 24px 48px;
     }
     .column {
       width: 100%;
-      max-width: 664px;
+      max-width: 600px;
     }
     .email {
-      padding: 24px 32px 32px;
+      padding: 24px 0 32px;
       font: 16px/1.6 ${SANS_STACK};
       color: #18181b;
       word-break: break-word;
@@ -159,20 +161,13 @@ ${PAGE_CSS}${signed ? SIGNOFF_CSS : ""}
         color: #a1a1aa !important;
       }
     }
-    /* A phone: narrower margins beside the post. */
-    @media (max-width: 560px) {
-      .email {
-        padding-left: 12px !important;
-        padding-right: 12px !important;
-      }
-    }
   </style>
 </head>
 <body class="k-bg">
   <!-- Two tables hold the post in a centered column, which Outlook needs. -->
   <table class="k-bg" role="presentation" width="100%" cellpadding="0" cellspacing="0">
     <tr><td class="k-outer" align="center">
-    <table class="k-bg column" role="presentation" width="664" cellpadding="0" cellspacing="0">
+    <table class="k-bg column" role="presentation" width="600" cellpadding="0" cellspacing="0">
       <tr><td class="email">
         {{ .Post.Body }}
 

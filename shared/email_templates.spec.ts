@@ -64,19 +64,18 @@ describe("the built-in email templates (SPEC §9)", () => {
     },
   );
 
-  it("hold Signed's and Plain's post in a 664px column whose side padding narrows on a phone", () => {
+  it("hold Signed's and Plain's post in a 600px column with 24px beside it at every width", () => {
     for (const template of [html("signed"), html("plain")]) {
       // The figures are written out, so moving one here fails.
-      expect(template).toMatch(/\.k-outer \{\s*padding: 8px 12px 48px;\s*\}/);
-      expect(template).toMatch(/\.column \{\s*width: 100%;\s*max-width: 664px;\s*\}/);
-      expect(template).toMatch(/\.email \{\s*padding: 24px 32px 32px;/);
-      expect(template).toMatch(
-        /@media \(max-width: 560px\) \{\s*\.email \{\s*padding-left: 12px !important;\s*padding-right: 12px !important;\s*\}\s*\}/,
-      );
+      expect(template).toMatch(/\.k-outer \{\s*padding: 8px 24px 48px;\s*\}/);
+      expect(template).toMatch(/\.column \{\s*width: 100%;\s*max-width: 600px;\s*\}/);
+      expect(template).toMatch(/\.email \{\s*padding: 24px 0 32px;/);
+      // The side space is those inline figures alone: no rule changes it by width.
+      expect(template).not.toMatch(/@media \(max-width/);
       expect(template).toContain('<body class="k-bg">');
       expect(template).toContain('<td class="k-outer" align="center">');
       expect(template).toContain(
-        '<table class="k-bg column" role="presentation" width="664" cellpadding="0" cellspacing="0">',
+        '<table class="k-bg column" role="presentation" width="600" cellpadding="0" cellspacing="0">',
       );
       expect(template).toContain('<td class="email">');
     }

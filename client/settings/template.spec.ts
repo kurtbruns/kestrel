@@ -1357,7 +1357,7 @@ describe("sample email preview", () => {
   it("shows the built-in Signed as the email: its page, its column, and the sample post in the post's place", () => {
     const shown = preview("", builtInTemplateHtml("signed"));
     expect(shown.body.className).toBe("k-bg");
-    expect(shown.head.querySelector("style")?.textContent).toContain("max-width: 664px;");
+    expect(shown.head.querySelector("style")?.textContent).toContain("max-width: 600px;");
     const column = shown.querySelectorAll("td.email");
     expect(column).toHaveLength(1);
     expect(column[0]?.closest("table")?.className).toBe("k-bg column");

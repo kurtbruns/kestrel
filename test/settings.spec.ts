@@ -505,7 +505,7 @@ describe("email template (wired to the render path)", () => {
     expect((await putSettings({ email_template_name: "bare" })).status).toBe(200);
     const send = await frozenSend(Date.now() + 3_600_000);
     // Bare bones has no column and no sign-off; the default has both.
-    expect(send.rendered_html).not.toContain('width="664"');
+    expect(send.rendered_html).not.toContain('width="600"');
     expect(send.rendered_html).not.toContain('class="signoff"');
     expect(send.rendered_html).toContain(">Unsubscribe</a>");
   });

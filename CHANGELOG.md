@@ -24,6 +24,7 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 ### Changed
 
+- Emails in the Signed and Plain templates, and the confirmation email, keep 24px beside the text at every width, written into the email itself. They had 44px, narrowed to 24px on a phone by a rule some mail apps drop, which left those readers a squeezed column. On a wide screen nothing moves; in a window between 560px and 688px wide the text is 20px wider each side. A template you saved before upgrading keeps the spacing it had.
 - The name at the top of a post's page, and of its web version, leads to the home page, where it led to the archive list. When the archive is served on another origin (`ARCHIVE_ORIGIN`), it still leads to the archive list there (SPEC §5).
 - Settings → Reader pages calls the home page **Home page**, where its outline read **Landing page**.
 - The masthead's button on the home page and the archive index reads **Subscribe**, where it read **Subscribe here →**. With a website set, the button comes first and the website sits in the far corner; on a narrow screen the button stays beside the name (SPEC §5).

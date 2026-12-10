@@ -573,7 +573,7 @@ describe("the template is the whole email (SPEC §9)", () => {
       expect(omitEmailOnly(result.html)).not.toContain(UNSUB_SENTINEL);
       // Its own markup, not the default's: only Signed signs off, and Bare has no column.
       expect(result.html.includes('class="signoff"')).toBe(name === "signed");
-      expect(result.html.includes('width="664"')).toBe(name !== "bare");
+      expect(result.html.includes('width="600"')).toBe(name !== "bare");
       expect(count(result.html, /<title>This week in cats<\/title>/g)).toBe(1);
     },
   );
