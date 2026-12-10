@@ -331,19 +331,6 @@ describe("leaving a page with unsaved edits", () => {
       expect(h1()).toBe("Subscribers");
     });
 
-    it("has one address: a longer one is a leave like any other, asked about while an edit is unsaved", async () => {
-      await openEditor();
-      edit();
-      const edited = editor().value;
-      await at("#/template/edit");
-      expect(confirm).toHaveBeenCalledTimes(1);
-      expect(location.hash).toBe("#/template");
-      expect(editor().value).toBe(edited);
-      // One read of the settings: the page was not mounted again.
-      expect(fake.calls.filter((c) => c.method === "GET")).toHaveLength(1);
-      expect(fake.unhandled).toEqual([]);
-    });
-
     it("counts a template loaded and not saved as an edit, until Discard", async () => {
       await openEditor();
       pick("Plain");

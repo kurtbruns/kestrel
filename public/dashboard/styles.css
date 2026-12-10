@@ -5655,13 +5655,6 @@ button.set-field-remove {
   font-size: 11px;
   color: var(--muted);
 }
-.set-preview-cap {
-  padding: 9px 14px;
-  font-size: 12px;
-  color: var(--muted);
-  background: var(--card);
-  border-top: 1px solid var(--line);
-}
 
 /* --- Email provider: the lines that need a look, between the section's head and its card.
    Their links take the line's color, since an accent link on red or amber reads as a clash. --- */
@@ -6378,27 +6371,35 @@ button.set-land-head:hover {
   color: var(--muted);
 }
 
-/* --- email template: a standalone sample-email frame, then a card holding
-   the HTML template editor and a collapsible variable reference. The example
-   templates are authored with a <style> block; the preview renders them in an
-   isolated iframe, so a template's own styles apply as a mail client would show
-   them and never leak into the dashboard. --- */
+/* --- email template: the sample email and the HTML editor in one card, then the
+   variable reference. The preview renders the template in an isolated iframe, so its
+   own styles apply as a mail client would show them and never leak into the
+   dashboard. --- */
 .set-tpl-sample {
   margin-bottom: 16px;
 }
-.set-tpl-block {
-  margin-top: 0;
-}
-/* The Template page (DESIGN §8): the template's name, the menu that loads a built-in; the
+/* The Template page (DESIGN §3): the template's name, the menu that loads a built-in; the
    sample pane's foot, which holds the test button as the code pane's holds the required
    variables; and one note under the card. */
 .tpl-sample-foot {
   display: flex;
   flex: 0 0 auto;
-  justify-content: flex-end;
+  align-items: center;
   padding: 8px 14px;
   background: var(--sunken);
   border-top: 1px solid var(--line);
+}
+.tpl-sample-foot button {
+  height: 28px;
+  min-height: 0;
+  padding: 0 10px;
+  font-size: 12px;
+}
+/* The two panes' feet are one height, so their top rules meet across the card. */
+.tpl-sample-foot,
+.tpl-split .set-tpl-required {
+  box-sizing: border-box;
+  min-height: 45px;
 }
 .tpl-name {
   flex: 0 0 auto;
@@ -6414,7 +6415,6 @@ button.set-land-head:hover {
    each under a header strip of the same height, the sample first, so a publisher picking a
    template sees it before the HTML. Where the pane is too narrow for two, they are two
    cards, the sample above the code. */
-.tpl-page .set-tpl-sample,
 .tpl-page .tpl-split {
   margin-bottom: 0;
 }
@@ -6472,9 +6472,6 @@ button.set-land-head:hover {
   border-radius: 0;
   background: var(--chip);
 }
-.tpl-split .set-preview-bar {
-  flex: 0 0 auto;
-}
 .tpl-split .set-email-stage {
   flex: 1 1 0;
   min-height: 0;
@@ -6482,6 +6479,7 @@ button.set-land-head:hover {
   overflow: auto;
 }
 .tpl-split .set-preview-bar {
+  flex: 0 0 auto;
   min-height: 53px;
 }
 @media (max-width: 1180px) {
@@ -6519,12 +6517,6 @@ button.set-land-head:hover {
   gap: 12px;
   flex-wrap: wrap;
   margin-bottom: 8px;
-}
-.set-tpl-editor-head > label {
-  margin: 0;
-  color: var(--fg);
-  font-weight: 600;
-  font-size: 13px;
 }
 .set-tpl-examples {
   display: flex;
@@ -6662,7 +6654,12 @@ button.set-land-head:hover {
   color: var(--syntax-variable);
   background: var(--syntax-variable-bg);
   border-radius: 3px;
-  padding: 0 2px;
+  /* The tint reaches 2px past the token as a shadow, never as padding: the highlighted text
+     lies under a textarea that draws the caret, so anything that widens a token puts the
+     caret off for the rest of its line. */
+  box-shadow:
+    -2px 0 0 var(--syntax-variable-bg),
+    2px 0 0 var(--syntax-variable-bg);
   font-weight: 600;
 }
 /* Markdown token classes — the minimal scheme: the MARK carries the color, the
@@ -6909,7 +6906,7 @@ button.set-land-head:hover {
   border-color: color-mix(in srgb, var(--accent) 30%, var(--line-soft));
 }
 /* Required-token pills: live green/red for the two tokens whose
-   absence blocks a save, shown upper-right of the editor toolbar. */
+   absence blocks a save, at the foot of the code pane. */
 .set-tpl-required {
   display: flex;
   align-items: center;
@@ -6975,7 +6972,7 @@ button.set-land-head:hover {
 .set-email-stage .set-email-frame.phone {
   max-width: 375px;
 }
-/* "Start from example": the trigger of a shared menu (openMenu). */
+/* The template's name: the trigger of a shared menu (openMenu). */
 .set-menu-btn {
   display: inline-flex;
   align-items: center;

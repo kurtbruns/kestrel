@@ -115,10 +115,12 @@ const EMAIL_TEMPLATE_VARS: TemplateVarGroup[] = [
 // so it's unmistakable where a real post's rendered Markdown lands. Its typography
 // comes from the template's own rules (the callout frame + label are a
 // preview device, not part of the email). In a real send {{ .Post.Body }} is the
-// rendered Markdown.
+// rendered Markdown. The label sits inside the frame with no background of its own, in a
+// blue that reads on a light page and a dark one: the page under it is the template's, and
+// the sample can't know which it is.
 const EMAIL_TEMPLATE_SAMPLE_BODY =
-  '<div style="position:relative;border:1px dashed #93a7e6;border-radius:8px;padding:20px 14px 16px;margin:0 0 6px">' +
-  "<span style=\"position:absolute;top:-8px;left:10px;font:650 10px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#3355cc;background:#fff;padding:0 6px\">Your post’s Markdown renders here</span>" +
+  '<div style="border:1px dashed #7d93e0;border-radius:8px;padding:10px 14px 16px;margin:0 0 6px">' +
+  "<span style=\"display:block;margin:0 0 10px;font:650 10px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#5b78e0\">Your post’s Markdown renders here</span>" +
   '<h2 style="margin:0 0 10px">Lorem ipsum,</h2>' +
   '<p style="margin:0">Dolor sit amet, consectetur adipiscing elit. Proin sed ex ipsum. Suspendisse vulputate nisi et odio dapibus, quis pellentesque felis sollicitudin. Proin vel cursus enim. Phasellus sollicitudin malesuada elementum. Suspendisse euismod eros turpis, ut mollis est imperdiet ut. Sed luctus accumsan erat, at eleifend purus eleifend quis.</p>' +
   "</div>";
@@ -316,7 +318,7 @@ const SAMPLE_PANE = html`
  * watching the sample and never read the HTML. Every change is unsaved until the shared
  * save bar saves it. There is one template, and which it is is read from its text: text
  * that is a built-in word for word follows that built-in, and any other text is the
- * publisher's own, in place of whatever was there (SPEC §9, DESIGN §8).
+ * publisher's own, in place of whatever was there (SPEC §9, DESIGN §3).
  */
 export async function renderTemplate(
   root: HTMLElement,
@@ -325,7 +327,7 @@ export async function renderTemplate(
   setTitle(signal, "Template");
   setHtml(
     root,
-    html`<div class="tpl-page"><div class="page-head"><div class="page-head-row"><h1>Email template</h1><span id="tplInUse"></span></div><p class="set-lede set-page-lede">The template is the whole email: an HTML document with a <code>&lt;style&gt;</code> block and <code>{{ variables }}</code> Kestrel fills in. Your post’s Markdown is rendered into <code>{{ .Post.Body }}</code>.<span id="tplWait"></span></p></div><div id="tplBody" class="muted">Loading…</div></div>`,
+    html`<div class="tpl-page"><div class="page-head"><div class="page-head-row"><h1>Email template</h1><span id="tplInUse"></span></div><p class="set-lede set-page-lede">This is the whole email, as HTML. Kestrel fills in the <code>{{ variables }}</code> when it sends, and puts each post where <code>{{ .Post.Body }}</code> is.<span id="tplWait"></span></p></div><div id="tplBody" class="muted">Loading…</div></div>`,
   );
   const bodyEl = $("#tplBody", root);
   let data: SettingsResponse;
@@ -343,7 +345,6 @@ export async function renderTemplate(
     logoUrl: p.logo_url || "",
     address: p.address || "",
   };
-  const builtIns = BUILT_IN_TEMPLATES;
   const defaultRecipients = Array.isArray(s.test_recipients) ? s.test_recipients : [];
   // Standing: whether scheduled posts are using this template (SPEC §9, DESIGN §8).
   setHtml($("#tplInUse"), inUseChip(data.in_use));
@@ -362,24 +363,25 @@ export async function renderTemplate(
   const isDirty = () => text !== saved.text;
   /** Which template the working copy is: a built-in it matches word for word, else the
    *  publisher's own. The server reads a saved template the same way. */
-  const nameOf = (): EmailTemplateName => builtIns.find((b) => b.html === text)?.name ?? "custom";
-  /** Where the working copy stands, which before a save is what the save will do. There is
-   *  one template, so saving a built-in over the publisher's own discards theirs, and this
-   *  line is where they are told. */
+  const nameOf = (): EmailTemplateName =>
+    BUILT_IN_TEMPLATES.find((b) => b.html === text)?.name ?? "custom";
+  /** What the template in the editor is: a built-in, which releases keep current, or the
+   *  publisher's own, which they don't. Whether it is saved is the save bar's to say. */
   function statusLine(): string {
-    const own = saved.name === "custom";
-    if (!isDirty()) {
-      return own ? "In use. Kestrel releases don’t change it." : "In use. Kept current by Kestrel.";
+    if (nameOf() !== "custom") {
+      return isDirty() ? "Kept current by Kestrel." : "In use. Kept current by Kestrel.";
     }
+    return isDirty()
+      ? "Custom. Kestrel releases don’t change it."
+      : "In use. Kestrel releases don’t change it.";
+  }
+  /** What the save bar adds to its message. There is one template, so saving a built-in over
+   *  the publisher's own discards theirs, and they are told beside the button that does it. */
+  function saveNote(): string | undefined {
     const is = nameOf();
-    if (is !== "custom") {
-      return own
-        ? `Not saved yet. Saving replaces your custom template with ${templateLabel(is)}.`
-        : `Not saved yet. ${templateLabel(saved.name)} is in use.`;
-    }
-    return own
-      ? "Not saved yet."
-      : "Not saved yet. Saving makes this your custom template, which Kestrel releases don’t change.";
+    return saved.name === "custom" && is !== "custom"
+      ? `Saving replaces your custom template with ${templateLabel(is)}.`
+      : undefined;
   }
 
   const guard = guardUnsaved(isDirty, signal);
@@ -481,7 +483,7 @@ export async function renderTemplate(
     }
     tplGutter.textContent = g;
   };
-  // The two blocking-required tokens, predicted live in the toolbar pills: green when
+  // The two blocking-required tokens, predicted live in the pills at the code pane's foot: green when
   // present, red when missing — so a rejected save is visible before you press Save.
   const paintReq = () => {
     $("#reqBody", bodyEl).className =
@@ -517,7 +519,7 @@ export async function renderTemplate(
     paintReq();
     paintWarnings();
     paintTestButton();
-    bar.setDirty(isDirty());
+    bar.setDirty(isDirty(), saveNote());
   }
   /** Put `next` in the editor as the working copy, an unsaved change unless it is what is saved. */
   function load(next: string) {
@@ -539,13 +541,12 @@ export async function renderTemplate(
   nameBtn.onclick = () =>
     openMenu(
       nameBtn,
-      builtIns.map((b) => ({
+      BUILT_IN_TEMPLATES.map((b) => ({
         label: `${b.label}${b.name === saved.name ? " · in use" : ""}`,
         description: b.description,
         onClick: () => load(b.html),
       })),
       signal,
-      { align: "start" },
     );
   // Line numbers: hidden by default; the toolbar toggle shows them and the choice is
   // remembered per browser (a lightweight convenience — safe to lose).

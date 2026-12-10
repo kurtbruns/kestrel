@@ -363,14 +363,13 @@ describe("email template (wired to the render path)", () => {
     return [res.status, body.error, body.field];
   };
 
-  it("returns the Signed built-in as the template in use when none is stored, with no list of the built-ins (SPEC §9)", async () => {
+  it("returns the Signed built-in as the template in use when none is stored (SPEC §9)", async () => {
     const { body } = await getSettings();
     expect(body.settings.email_template).toBe(SIGNED);
     expect(body.settings.email_template_name).toBe("signed");
-    expect("email_template_built_ins" in body.settings).toBe(false);
   });
 
-  it("reads one template and no second slot: the view has no email_template_custom and no email_template_built_ins, whichever is in use (SPEC §9)", async () => {
+  it("reads one template and nothing beside it: its HTML and its name, whichever is in use (SPEC §9)", async () => {
     const templateKeys = async () =>
       Object.keys((await getSettings()).body.settings)
         .filter((k) => k.startsWith("email_template"))
@@ -381,8 +380,11 @@ describe("email template (wired to the render path)", () => {
     expect(put.status).toBe(200);
     // The save's own answer carries the same view.
     const saved = ((await put.json()) as { settings: Record<string, unknown> }).settings;
-    expect("email_template_custom" in saved).toBe(false);
-    expect("email_template_built_ins" in saved).toBe(false);
+    expect(
+      Object.keys(saved)
+        .filter((k) => k.startsWith("email_template"))
+        .sort(),
+    ).toEqual(keys);
     expect(saved.email_template_name).toBe("custom");
     expect(await templateKeys()).toEqual(keys);
   });

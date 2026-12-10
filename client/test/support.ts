@@ -8,7 +8,6 @@ import { vi } from "vitest";
 import {
   BUILT_IN_TEMPLATES,
   builtInTemplateHtml,
-  DEFAULT_TEMPLATE_NAME,
   isBuiltInTemplateName,
 } from "../../shared/email_templates";
 import type { ProviderStatusView } from "../../shared/provider";
@@ -295,9 +294,9 @@ export function customTemplate(
 /**
  * PUT /api/settings' answer on the template, as the server stores it. There is one template:
  * `email_template_name` puts that built-in in use; `email_template` text that is a built-in
- * word for word follows that built-in, blank text is the default, and any other text is the
- * publisher's own. The server refuses the name `custom`, any other name, and a name sent with
- * text, so a view that sends one of those fails here.
+ * word for word follows that built-in, and any other text is the publisher's own. The server
+ * refuses the name `custom`, any other name, a name sent with text, and blank text, so a view
+ * that sends one of those fails here.
  */
 export function templateAfterPut(
   s: SettingsView,
@@ -322,10 +321,7 @@ export function templateAfterPut(
     return { email_template: builtIn.html, email_template_name: builtIn.name };
   }
   if (!text.trim()) {
-    return {
-      email_template: builtInTemplateHtml(DEFAULT_TEMPLATE_NAME),
-      email_template_name: DEFAULT_TEMPLATE_NAME,
-    };
+    throw new Error("templateAfterPut: blank email_template");
   }
   return customTemplate(text);
 }

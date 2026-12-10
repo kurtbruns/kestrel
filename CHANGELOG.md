@@ -51,6 +51,9 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 ### Fixed
 
+- In dark mode, the sample email's "Your post's Markdown renders here" label no longer shows as a white box on a dark template.
+- A menu that would open past the edge of the window, such as the template menu in a narrow window, now opens inside it.
+- In the template editor, the text cursor sits where you are typing on a line that has a `{{ variable }}` before it. It drifted a few pixels to the left of the real position for each variable earlier on the line.
 - On a phone, tapping a field in the admin app, the editor's subject and body included, no longer zooms the page in.
 - Verify it works finds the log lines from the Observability tab's search box, since the Filter section it sent you to is gone.
 

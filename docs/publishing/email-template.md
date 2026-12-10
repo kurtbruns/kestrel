@@ -6,17 +6,17 @@ You write each post in Markdown, and the template is the email it's sent as: a w
 
 Choose **Template** in the sidebar. The page shows a sample email in your template, beside the template's HTML.
 
-The template's name above the code is a menu of Kestrel's built-in templates. **Signed**, the one a new publication starts with, ends each post with your logo, name, and tagline. **Plain** has just your post and the footer links. **Bare bones** has no styling at all, so it reads in each mail app's own font and colors. Pick one to load it, then choose **Save changes** to use it, or **Discard** to keep what you had. The line above the code says what saving will do. You never have to read the HTML to change templates: the sample shows each one as you pick it. A built-in template is kept current by Kestrel's releases, so a fix to it reaches your emails when your instance is upgraded.
+The template's name above the code is a menu of Kestrel's built-in templates. **Signed**, the one a new publication starts with, ends each post with your logo, name, and tagline. **Plain** has just your post and the footer links. **Bare bones** has no styling at all, so it reads in each mail app's own font and colors. Pick one to load it, then choose **Save changes** to use it, or **Discard** to keep what you had. You never have to read the HTML to change templates: the sample shows each one as you pick it. A built-in template is kept current by Kestrel's releases, so a fix to it reaches your emails when your instance is upgraded.
 
 ## Write your own
 
 Change the HTML and the sample follows as you type. Choose **Save changes** and your version becomes your **Custom** template and the one in use. Releases never change it, so a later fix to the built-in you started from isn't applied to yours. The release's notes say what changed in a built-in, and you or Claude can make the same change in yours.
 
-There is one template, so your custom template is kept only while it's the one in use. Loading a built-in and saving replaces it for good, and the line above the code says so before you save. To keep a copy, choose **Copy** in the editor first and paste it somewhere safe.
+There is one template, so your custom template is kept only while it's the one in use. Loading a built-in and saving replaces it for good, and the bar with **Save changes** says so before you save. To keep a copy, choose **Copy** in the editor first and paste it somewhere safe.
 
 ## What every template needs
 
-Kestrel won't save a template without `{{ .Post.Body }}` and `{{ .Email.UnsubscribeURL }}` in its `<body>`. Every email has to carry the post and a way to leave. The two **Required** pills above the editor turn green or red as your template gains or loses them.
+Kestrel won't save a template without `{{ .Post.Body }}` and `{{ .Email.UnsubscribeURL }}` in its `<body>`. Every email has to carry the post and a way to leave. The two **Required** pills under the editor turn green or red as your template gains or loses them.
 
 Wrap a part in `{{ if .IsEmail }}` and `{{ end }}` to keep it off each post's public page. The built-in templates do this with the unsubscribe link, the View in browser link, and the mailing address.
 

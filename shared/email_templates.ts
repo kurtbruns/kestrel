@@ -12,7 +12,7 @@ export type BuiltInTemplateName = "signed" | "plain" | "bare";
  *  the publication, or `custom`, the publisher's own HTML, which no release changes. */
 export type EmailTemplateName = BuiltInTemplateName | "custom";
 
-/** One built-in as the settings API lists it (`email_template_built_ins`). */
+/** One built-in template, as the Template page's menu lists it. */
 export interface BuiltInTemplate {
   name: BuiltInTemplateName;
   label: string;
