@@ -685,7 +685,7 @@ export function createRouter({
           name: "email_template_name",
           type: "string",
           description:
-            "A built-in template to use, by name (`signed`, `plain`, `bare`), in place of the one there was; a custom template is discarded. Not sent with `email_template`.",
+            "A built-in template to use, by name (`signed`, `plain`, `bare`). It discards a custom template for good: while `email_template_name` reads `custom`, read `email_template` and keep it first. Not sent with `email_template`.",
         },
         {
           name: "confirmation_email.subject",

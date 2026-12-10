@@ -18,7 +18,7 @@ There is one template, so your custom template is kept only while it's the one i
 
 ## What every template needs
 
-Kestrel won't save a template without `{{ .Post.Body }}` and `{{ .Email.UnsubscribeURL }}` in its `<body>`. Every email has to carry the post and a way to leave, so Kestrel checks the email your template makes, not only its text: a `<head>` that is never closed, or a comment around the unsubscribe link, is refused too. The two **Required** pills under the editor turn green or red as your template gains or loses them.
+Kestrel won't save a template without `{{ .Post.Body }}` and `{{ .Email.UnsubscribeURL }}` in its `<body>`. Every email has to carry the post and a way to leave. A `<head>` that is never closed is refused too, since a mail app would show nothing after it. The two **Required** pills under the editor turn green or red as your template gains or loses them.
 
 Wrap a part in `{{ if .IsEmail }}` and `{{ end }}` to keep it off each post's public page. The built-in templates do this with the unsubscribe link, the View in browser link, and the mailing address.
 

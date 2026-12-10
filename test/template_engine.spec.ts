@@ -164,6 +164,17 @@ describe("validateEmailTemplate", () => {
     ).toBe('<a href="https://app.example/email/token">p</a><a href="https://app.example/">h</a>');
   });
 
+  it("refuses a <head> that is never closed, which would hide everything after it (I2)", () => {
+    const body =
+      '<body>{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">u</a><a href="{{ .Post.Permalink }}">v</a></body></html>';
+    expect(validateEmailTemplate(`<html><head><title>T</title>${body}`).errors).toEqual([
+      "The template’s <head> is never closed, so a mail app would show nothing after it. Add </head> before <body>.",
+    ]);
+    expect(validateEmailTemplate(`<html><head><title>T</title></head>${body}`).errors).toEqual([]);
+    // A <header> is not a <head>, and a template with no <head> at all has none to close.
+    expect(validateEmailTemplate(`<html><header>H</header>${body}`).errors).toEqual([]);
+  });
+
   it("refuses a required variable that is only in the <head>, where no reader sees it (I2)", () => {
     const unsubInHead = validateEmailTemplate(
       '<html><head><meta name="u" content="{{ .Email.UnsubscribeURL }}"></head><body>{{ .Post.Body }}<a href="{{ .Post.Permalink }}">v</a></body></html>',

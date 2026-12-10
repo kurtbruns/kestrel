@@ -461,15 +461,15 @@ describe("email template (wired to the render path)", () => {
     }
   });
 
-  it("refuses a template whose unsubscribe link a parser leaves out of the body, though its text holds it (I2)", async () => {
+  it("refuses a template whose <head> is never closed, keeping the one in use (I2)", async () => {
     const before = await templateOf();
     const res = await putSettings({
       email_template:
-        "<html><title>{{ .Email.UnsubscribeURL }}</title><body>{{ .Post.Body }}</body></html>",
+        '<html><head><title>T</title><body>{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">u</a></body></html>',
     });
     const body = (await res.json()) as { error: string; field?: string; message: string };
     expect([res.status, body.error, body.field]).toEqual([400, "bad_request", "email_template"]);
-    expect(body.message).toContain("The unsubscribe link doesn’t reach the email’s body");
+    expect(body.message).toContain("The template’s <head> is never closed");
     expect(await templateOf()).toEqual(before);
   });
 

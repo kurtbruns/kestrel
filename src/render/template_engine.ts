@@ -271,6 +271,10 @@ const LINKED_STYLESHEET = /<link\b[^>]*\brel\s*=\s*["']?\s*stylesheet\b/i;
 /** A document's `<head>`, opening tag to closing tag. */
 const DOCUMENT_HEAD = /<head\b[^>]*>[\s\S]*?<\/head\s*>/i;
 
+/** A `<head>` opened and never closed: a parser then reads the rest of the template as the
+ *  head, so nothing after it is shown, the post and the unsubscribe link included. */
+const HEAD_NEVER_CLOSED = /<head[\s>](?![\s\S]*<\/head\s*>)/i;
+
 /** A template's own `<html>` element: what makes it read as a whole document. */
 const HTML_ELEMENT = /<html[\s>]/i;
 
@@ -336,6 +340,11 @@ export function validateEmailTemplate(html: string): TemplateValidation {
   const shown = templateTokens(html.replace(DOCUMENT_HEAD, ""));
 
   errors.push(...regionErrors(html));
+  if (HEAD_NEVER_CLOSED.test(html)) {
+    errors.push(
+      "The template’s <head> is never closed, so a mail app would show nothing after it. Add </head> before <body>.",
+    );
+  }
   if (!tokens.has(".Post.Body")) {
     errors.push("Every email must include {{ .Post.Body }} to render the content of the post.");
   } else if (!shown.has(".Post.Body")) {
