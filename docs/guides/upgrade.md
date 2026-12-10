@@ -164,7 +164,9 @@ Near its end, the output names your app's hostname, then its schedule and a vers
 
 3. If an email provider is connected, send yourself a test email. Open **Template** and select **Send test email**, or open a draft you already have and select **Send test email** there. It arrives in your inbox. Within a few minutes, **Settings → Email provider** says SES last reported back at a time after the test. Don't send a real post to check an upgrade: on a live instance, it goes to your whole list.
 
-4. In the logs, filter on `event` equal to `sweep.tick`: a line still arrives every minute. [Read the logs](../get-started/verify.md#7-read-the-logs) shows where the logs are.
+4. If the release's notes say a built-in email template changed, see [When a built-in email template changes](#when-a-built-in-email-template-changes).
+
+5. In the logs, filter on `event` equal to `sweep.tick`: a line still arrives every minute. [Read the logs](../get-started/verify.md#7-read-the-logs) shows where the logs are.
 
 ## Go back
 
@@ -204,6 +206,13 @@ Never restore past a send that went out, or an unsubscribe recorded since the bo
     ```bash
     git push
     ```
+
+## When a built-in email template changes
+
+A release can fix or improve a built-in email template (Signed, Plain, or Bare bones). Its notes say so, and say what changed in the HTML. What you do depends on the template you use, which **Template** in the editor names.
+
+- **A built-in template:** nothing. The change is in your emails from the deploy on. A post already scheduled keeps the email it was made with, since a scheduled email is never changed without you. To give it the new template, cancel it and schedule it again.
+- **A custom template:** no release changes it, so it doesn't have the fix. Read what changed in the release's notes and make the same change in yours on the **Template** page, or ask Claude to. Then send yourself a test. If the change doesn't matter to your template, leave it as it is.
 
 ## Skipping releases
 

@@ -1,11 +1,7 @@
 import { createExecutionContext, SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  BUILT_IN_TEMPLATES,
-  type BuiltInTemplate,
-  frameLegacyTemplate,
-} from "../shared/email_templates";
+import { BUILT_IN_TEMPLATES, frameLegacyTemplate } from "../shared/email_templates";
 import {
   BRANDING_LOGO_KEY,
   DEFAULT_CONFIRMATION_EMAIL,
@@ -55,7 +51,6 @@ async function getSettings() {
         home: { show_posts: boolean };
         email_template: string;
         email_template_name: string;
-        email_template_built_ins: BuiltInTemplate[];
         confirmation_email: {
           subject: string;
           body: string;
@@ -368,30 +363,26 @@ describe("email template (wired to the render path)", () => {
     return [res.status, body.error, body.field];
   };
 
-  it("returns the Signed built-in as the template in use when none is stored, beside every built-in (SPEC §9)", async () => {
+  it("returns the Signed built-in as the template in use when none is stored, with no list of the built-ins (SPEC §9)", async () => {
     const { body } = await getSettings();
     expect(body.settings.email_template).toBe(SIGNED);
     expect(body.settings.email_template_name).toBe("signed");
-    expect(body.settings.email_template_built_ins).toEqual(BUILT_IN_TEMPLATES);
-    expect(body.settings.email_template_built_ins.map((t) => t.name)).toEqual([
-      "signed",
-      "plain",
-      "bare",
-    ]);
+    expect("email_template_built_ins" in body.settings).toBe(false);
   });
 
-  it("reads one template and no second slot: the view has no email_template_custom, whichever is in use (SPEC §9)", async () => {
+  it("reads one template and no second slot: the view has no email_template_custom and no email_template_built_ins, whichever is in use (SPEC §9)", async () => {
     const templateKeys = async () =>
       Object.keys((await getSettings()).body.settings)
         .filter((k) => k.startsWith("email_template"))
         .sort();
-    const keys = ["email_template", "email_template_built_ins", "email_template_name"];
+    const keys = ["email_template", "email_template_name"];
     expect(await templateKeys()).toEqual(keys);
     const put = await putSettings({ email_template: withUnsub() });
     expect(put.status).toBe(200);
     // The save's own answer carries the same view.
     const saved = ((await put.json()) as { settings: Record<string, unknown> }).settings;
     expect("email_template_custom" in saved).toBe(false);
+    expect("email_template_built_ins" in saved).toBe(false);
     expect(saved.email_template_name).toBe("custom");
     expect(await templateKeys()).toEqual(keys);
   });

@@ -346,7 +346,6 @@ export function settingsResponse(
       // (customTemplate() for one whose own template is in use).
       email_template: builtInTemplateHtml("signed"),
       email_template_name: "signed",
-      email_template_built_ins: BUILT_IN_TEMPLATES,
       confirmation_email: { subject: "", body: "", button_label: "", reassurance: "" },
       confirmation_email_default: {
         subject: "Confirm your subscription",

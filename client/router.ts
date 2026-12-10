@@ -84,7 +84,7 @@ export function route(): Promise<void> {
     return arg ? mount((root, signal) => renderSentRecord(arg, root, signal)) : mount(renderSent);
   }
   if (view === "template") {
-    return mount((root, signal) => renderTemplate(root, signal, arg));
+    return mount(renderTemplate);
   }
   if (view === "settings") {
     return mount((root, signal) => renderSettings(root, signal, arg));

@@ -25,7 +25,6 @@
  * where their destination is set.
  */
 
-import { BUILT_IN_TEMPLATES } from "../../shared/email_templates";
 import { fromHeader } from "../../shared/publication";
 import {
   ADDRESS_NOT_PRINTED,
@@ -154,12 +153,10 @@ function settingsView(settings: AppSettings, cfg: Config): SettingsView {
   return {
     test_recipients: settings.testRecipients,
     publication: publicationView(settings, cfg),
-    // The template in use, resolved, so a client always receives the HTML that is sent;
-    // then which one that is, the custom template kept beside the built-ins, and the
-    // built-ins as this release ships them.
+    // The template in use, resolved, so a client always receives the HTML that is sent,
+    // and which one that is.
     email_template: resolveTemplate(settings),
     email_template_name: settings.emailTemplate.inUse,
-    email_template_built_ins: BUILT_IN_TEMPLATES,
     // The confirmation email: the resolved (effective) copy a client shows and edits,
     // plus the built-in default so "Reset to default" needs no hardcoded copy client-side.
     confirmation_email: resolveConfirmationEmail(settings),

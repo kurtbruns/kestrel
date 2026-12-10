@@ -679,13 +679,13 @@ export function createRouter({
           name: "email_template",
           type: "string",
           description:
-            "New HTML for the custom template, a whole document, which the save also puts in use. One missing the unsubscribe link or the body is a 400.",
+            "The email template's HTML, a whole document, in place of the one there was. HTML that is a built-in's word for word keeps following that built-in, so reading the template and saving it back unchanged changes nothing. One missing the unsubscribe link or the body is a 400.",
         },
         {
           name: "email_template_name",
           type: "string",
           description:
-            "The template to use: a built-in's name from `email_template_built_ins` (`signed`, `plain`, `bare`), or `custom` for the custom template already saved, which stays kept while a built-in is in use.",
+            "A built-in template to use, by name (`signed`, `plain`, `bare`), in place of the one there was; a custom template is discarded. Not sent with `email_template`.",
         },
         {
           name: "confirmation_email.subject",

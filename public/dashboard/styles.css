@@ -997,9 +997,9 @@ body.nav-resizing .sidebar {
 body.editor-mode .content {
   max-width: 900px;
 }
-/* The template editor holds the code and the sample email side by side, and the sample
-   needs an email's width to read as one, so this one view takes a wider canvas. */
-.content:has(.tpl-split) {
+/* The Template page holds the code and the sample email side by side, and the sample
+   needs an email's width to read as one, so this one page takes a wider canvas. */
+.content:has(.tpl-page) {
   max-width: 1440px;
 }
 /* The reference room provides its own full-width bar + grid, so #app spans the
@@ -6389,15 +6389,12 @@ button.set-land-head:hover {
 .set-tpl-block {
   margin-top: 0;
 }
-/* The Template page (DESIGN §8). The template's name leads the sample's header and is the
-   menu that picks one, with its standing beside it, on the one row the header's other
-   controls sit on. */
-.tpl-pick {
-  display: flex;
-  flex: 1 1 0;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
+/* The Template page (DESIGN §8): the test button at the right of the page head, clear of
+   the save bar; the template's name, the menu that loads a built-in, with where the copy
+   stands beside it; and one note under the card. */
+.tpl-test {
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 .tpl-name {
   flex: 0 0 auto;
@@ -6405,52 +6402,17 @@ button.set-land-head:hover {
   font-weight: 650;
   color: var(--fg);
 }
-/* Preview | Edit, at the right of the page head. The head keeps the app's usual width in
-   both views, centered, while Edit's card takes the wider canvas under it, so the toggle
-   is under the pointer for the flip back. 976px is the usual canvas less its padding. */
-.tpl-page .page-head {
-  max-width: 976px;
-  margin-inline: auto;
-}
-.tpl-head-actions {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-.tpl-head-actions[hidden] {
-  display: none;
-}
-.tpl-mode .wtog-btn {
-  font-size: 12.5px;
-  padding: 5px 13px;
-}
-.tpl-pick .set-preview-dot {
+.tpl-split .set-preview-dot {
   font-size: 12px;
-  min-width: 0;
 }
-/* Under the sample: the one note the page carries, and the way into the editor. */
 .tpl-under {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 16px 0;
-}
-.tpl-under .field-hint {
-  margin: 0;
+  margin: 14px 0 16px;
   max-width: 72ch;
 }
-@media (max-width: 640px) {
-  .tpl-under {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
-/* Edit: one card holding the code and its live sample as two panes with a rule between
-   them, each under a header strip of the same height. One above the other where the pane
-   is too narrow for two. */
+/* One card holding the sample email and the code as two panes with a rule between them,
+   each under a header strip of the same height, the sample first, so a publisher picking a
+   template sees it before the HTML. Where the pane is too narrow for two, they are two
+   cards, the sample above the code. */
 .tpl-page .set-tpl-sample,
 .tpl-page .tpl-split {
   margin-bottom: 0;
@@ -6505,7 +6467,7 @@ button.set-land-head:hover {
   min-height: 0;
   margin: 0;
   border: 0;
-  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
   border-radius: 0;
   background: var(--chip);
 }
@@ -6525,7 +6487,20 @@ button.set-land-head:hover {
   .tpl-split {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
+    gap: 16px;
     height: auto;
+    overflow: visible;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .tpl-split .set-preview,
+  .tpl-pane-code {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
   }
   .tpl-split .set-tpl-editor-wrap {
     flex: 0 0 auto;
@@ -6534,10 +6509,6 @@ button.set-land-head:hover {
   .tpl-split .set-email-stage {
     flex: 0 0 auto;
     overflow: visible;
-  }
-  .tpl-split .set-preview {
-    border-left: 0;
-    border-top: 1px solid var(--line);
   }
 }
 .set-tpl-editor-head {
@@ -6860,7 +6831,7 @@ button.set-land-head:hover {
 /* A pane this narrow is close to a phone's width already, so Desktop and Phone would look
    alike, and the toggle goes. */
 @container (max-width: 480px) {
-  .set-tpl-sample .set-wtog:not(.tpl-mode) {
+  .set-tpl-sample .set-wtog {
     display: none;
   }
   .set-email-stage .set-email-frame.phone {
