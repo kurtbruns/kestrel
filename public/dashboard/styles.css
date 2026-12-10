@@ -6401,8 +6401,24 @@ button.set-land-head:hover {
 }
 .tpl-name {
   flex: 0 0 auto;
+  font-size: 13px;
   font-weight: 650;
   color: var(--fg);
+}
+/* Preview | Edit, at the right of the page head. The head keeps the app's usual width in
+   both views, centered, while Edit's card takes the wider canvas under it, so the toggle
+   is under the pointer for the flip back. 976px is the usual canvas less its padding. */
+.tpl-page .page-head {
+  max-width: 976px;
+  margin-inline: auto;
+}
+.tpl-mode {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.tpl-mode .wtog-btn {
+  font-size: 12.5px;
+  padding: 5px 13px;
 }
 .tpl-pick .set-preview-dot {
   font-size: 12px;
@@ -6414,6 +6430,7 @@ button.set-land-head:hover {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  margin: 16px 0;
 }
 .tpl-under .field-hint {
   margin: 0;
@@ -6428,31 +6445,12 @@ button.set-land-head:hover {
     align-items: stretch;
   }
 }
-/* The editor, in place of the page: the way back and which template this is, then one card
-   holding the code and its live sample as two panes with a rule between them, each under a
-   header strip of the same height. One above the other where the pane is too narrow for two. */
-.tpl-edit-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 16px;
-}
-.tpl-edit-head button {
-  flex: 0 0 auto;
-}
-.tpl-edit-titles {
-  min-width: 0;
-}
-.tpl-edit-titles h2 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 650;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--fg);
-}
-.tpl-edit-titles .field-hint {
-  margin: 2px 0 0;
+/* Edit: one card holding the code and its live sample as two panes with a rule between
+   them, each under a header strip of the same height. One above the other where the pane
+   is too narrow for two. */
+.tpl-page .set-tpl-sample,
+.tpl-page .tpl-split {
+  margin-bottom: 0;
 }
 /* The card is as tall as the window leaves room for, above the save bar, and each pane
    scrolls inside it, so the code and the sample stay side by side however long either is. */
@@ -6859,7 +6857,7 @@ button.set-land-head:hover {
 /* A pane this narrow is close to a phone's width already, so Desktop and Phone would look
    alike, and the toggle goes. */
 @container (max-width: 480px) {
-  .set-tpl-sample .set-wtog {
+  .set-tpl-sample .set-wtog:not(.tpl-mode) {
     display: none;
   }
   .set-email-stage .set-email-frame.phone {

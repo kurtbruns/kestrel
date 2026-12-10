@@ -1,10 +1,9 @@
-// The email template page: the sample email with the template picked by name, and the
-// template editor behind Edit template.
+// The email template page: a preview of the sample email and the template editor, two views
+// of one working copy.
 
 import { emailLogoHtml } from "../../shared/email_logo";
 import {
   type BuiltInTemplate,
-  CUSTOM_TEMPLATE_LABEL,
   type EmailTemplateName,
   templateLabel,
 } from "../../shared/email_templates";
@@ -289,22 +288,21 @@ interface TemplateSaved {
   remade: SettingsSavedResponse["remade"];
 }
 
-/** The sample's header strip: the template picker, or the sample's label where there is none
- *  (the editor), then the width toggle and the test button. */
-function sampleHtml(picker: Html | null): Html {
+/** Preview | Edit, in the page head, where it stays put while the page under it changes width. */
+const MODE_TOGGLE = html`<span class="set-wtog tpl-mode" role="group" aria-label="View" hidden><button type="button" class="wtog-btn" id="tplModePreview" aria-pressed="false">Preview</button><button type="button" class="wtog-btn" id="tplModeEdit" aria-pressed="false">Edit</button></span>`;
+
+/** The sample email's card: a header strip with `lead` at its left and the width toggle at
+ *  its right, over the framed sample. */
+function sampleHtml(lead: Html): Html {
   return html`
     <div class="set-preview set-tpl-sample">
       <div class="set-preview-bar">
-        ${
-          picker ??
-          html`<span class="set-preview-titles"><span class="set-preview-lbl">Sample email</span><span class="set-preview-dot">Follows the editor as you type</span></span>`
-        }
+        ${lead}
         <span class="set-preview-actions">
           <span class="set-wtog" role="group" aria-label="Preview width">
             <button type="button" class="wtog-btn" data-width="desktop" aria-label="Desktop" aria-pressed="true">${icon("desktop")}<span class="wtog-lbl">Desktop</span></button>
             <button type="button" class="wtog-btn" data-width="phone" aria-label="Phone" aria-pressed="false">${icon("phone")}<span class="wtog-lbl">Phone</span></button>
           </span>
-          <button type="button" class="secondary" id="tplTest">${icon("send")}<span id="tplTestLbl">Send test email</span></button>
         </span>
       </div>
       <div class="set-email-stage" id="tplStage">
@@ -313,28 +311,37 @@ function sampleHtml(picker: Html | null): Html {
     </div>`;
 }
 
+/** The row under the card: a line of text and the test button. */
+function underHtml(line: Html): Html {
+  return html`<div class="tpl-under">${line}<button type="button" class="secondary" id="tplTest">${icon("send")}<span id="tplTestLbl">Send test email</span></button></div>`;
+}
+
 /**
- * The Email template page (top-level "Template" nav item). The page is the sample email:
- * the template's name on it is a menu of the built-in templates and the publisher's custom
- * one, and picking a name shows that template and is an unsaved change, saved or discarded
- * in the shared save bar. Edit template opens the editor beside a live sample in place of
- * the page; saving a change there makes it the custom template (DESIGN §8).
+ * The Email template page (top-level "Template" nav item). Preview and Edit are two views
+ * of one working copy of the template: Preview is the sample email, Edit is the code beside
+ * it, and flipping between them asks nothing, since the unsaved change carries across and
+ * the shared save bar is the one place it is saved or discarded. Edit's menu loads a
+ * built-in template or the publisher's custom one into the working copy. What a save does
+ * is read from the text: a copy identical to a built-in or to the custom template puts that
+ * one in use, and any other text becomes the custom template (DESIGN §8). `start` is the
+ * route's argument, "edit" for the Edit view.
  */
 export async function renderTemplate(
   root: HTMLElement,
   signal: AbortSignal,
+  start?: string,
 ): Promise<ViewHandle | undefined> {
   setTitle(signal, "Template");
   setHtml(
     root,
-    html`<div class="tpl-page"><div class="page-head"><div class="page-head-row"><h1>Email template</h1><span id="tplInUse"></span></div><p class="set-lede set-page-lede">The template is the whole email: an HTML document with a <code>&lt;style&gt;</code> block and <code>{{ variables }}</code> Kestrel fills in. Your post’s Markdown is rendered into <code>{{ .Post.Body }}</code>.<span id="tplWait"></span></p></div><div id="tplBody" class="muted">Loading…</div></div>`,
+    html`<div class="tpl-page"><div class="page-head"><div class="page-head-row"><h1>Email template</h1><span id="tplInUse"></span>${MODE_TOGGLE}</div><p class="set-lede set-page-lede">The template is the whole email: an HTML document with a <code>&lt;style&gt;</code> block and <code>{{ variables }}</code> Kestrel fills in. Your post’s Markdown is rendered into <code>{{ .Post.Body }}</code>.<span id="tplWait"></span></p></div><div id="tplBody" class="muted">Loading…</div></div>`,
   );
   const bodyEl = $("#tplBody", root);
   let data: SettingsResponse;
   try {
     data = await api<SettingsResponse>("/api/settings", { signal });
   } catch (e) {
-    renderError(bodyEl, message(e), () => mount(renderTemplate));
+    renderError(bodyEl, message(e), () => mount((again, sig) => renderTemplate(again, sig, start)));
     return;
   }
   const s = data.settings;
@@ -356,20 +363,60 @@ export async function renderTemplate(
 
   // What is saved: the template in use and the custom one kept beside the built-ins.
   let saved = { name: s.email_template_name, custom: s.email_template_custom };
-  // The page's two states. Browsing, the unsaved change is a picked name; editing, it is
-  // the editor's text against what it opened with.
-  let editing = false;
-  let picked: EmailTemplateName = saved.name;
-  let editBaseline = "";
-  let editText = "";
-  // Warnings from the last save of the editor's text, which stay under it until it changes.
-  let warnings: string[] = [];
-
   const hasCustom = () => saved.custom.trim() !== "";
   const textOf = (name: EmailTemplateName): string =>
     name === "custom" ? saved.custom : (builtIns.find((b) => b.name === name)?.html ?? "");
-  const isDirty = () => (editing ? editText !== editBaseline : picked !== saved.name);
-  const currentTemplate = () => (editing ? editText : textOf(picked));
+  // The working copy both views show, and the template it was last loaded from, which
+  // names it once it has been edited ("Signed, edited").
+  let text = textOf(saved.name);
+  let base: EmailTemplateName = saved.name;
+  let view: "preview" | "edit" = start === "edit" ? "edit" : "preview";
+  // Warnings from the last save of the working copy, which stay under the editor until
+  // another template is loaded, the change is discarded, or the next save.
+  let warnings: string[] = [];
+
+  /** The names the menu offers: the custom template first once there is one, then the built-ins. */
+  function menuNames(): EmailTemplateName[] {
+    const names: EmailTemplateName[] = builtIns.map((b) => b.name);
+    return hasCustom() ? ["custom", ...names] : names;
+  }
+  /** The template the working copy is, or null for text that is none of them. Unchanged
+   *  since it was loaded, it is the one it was loaded from, which is what tells a custom
+   *  template apart from a built-in it happens to match word for word; changed, it is a
+   *  template only by matching one, a built-in before the custom one. */
+  function match(): EmailTemplateName | null {
+    if (text === textOf(base)) {
+      return base;
+    }
+    const names: EmailTemplateName[] = builtIns.map((b) => b.name);
+    if (hasCustom()) {
+      names.push("custom");
+    }
+    return names.find((name) => textOf(name) === text) ?? null;
+  }
+  // Unsaved is a different template from the one in use, or text that is no template yet.
+  const isDirty = () => match() !== saved.name;
+  function nameLabel(): string {
+    const is = match();
+    if (is) {
+      return templateLabel(is);
+    }
+    return base === "custom" ? templateLabel("custom") : `${templateLabel(base)}, edited`;
+  }
+  function statusLine(): string {
+    if (!isDirty()) {
+      return saved.name === "custom"
+        ? "In use. Kestrel releases don’t change it."
+        : "In use. Kept current by Kestrel.";
+    }
+    if (match()) {
+      return `Not saved yet. ${templateLabel(saved.name)} is in use.`;
+    }
+    if (base === "custom") {
+      return "Not saved yet.";
+    }
+    return `Not saved yet. Saving makes this your custom template${hasCustom() ? ", replacing the one you have" : ""}.`;
+  }
 
   const guard = guardUnsaved(isDirty, signal);
   const bar = savebar.attach({ onSave: onSaveTemplate, onDiscard: discard }, signal);
@@ -378,23 +425,25 @@ export async function renderTemplate(
   let scope = new AbortController();
   onAbort(signal, () => scope.abort());
   let preview: SampleEmailPreview = { repaint() {} };
-  // What the painted state repaints after a change; set by each paint.
+  // What the painted view repaints after a change; set by each paint.
   let refresh = () => {};
 
-  function wireSample() {
+  /** What both views share: the sample, the width toggle, the test button. */
+  function wireShared() {
+    const frameEl = $<HTMLIFrameElement>("#tplPreview", bodyEl);
     preview = mountSampleEmailPreview(
-      $<HTMLIFrameElement>("#tplPreview", bodyEl),
-      currentTemplate,
+      frameEl,
+      () => text,
       () => identity,
       scope.signal,
     );
     // Preview width toggle — proof both inbox measures; Desktop is the default. At Desktop the
     // frame fills its pane and the email's own layout caps what's in it; Phone narrows the
     // frame itself to a phone's width.
-    const frameEl = $<HTMLIFrameElement>("#tplPreview", bodyEl);
-    for (const wb of $$<HTMLButtonElement>(".wtog-btn", bodyEl)) {
+    const widths = $$<HTMLButtonElement>(".wtog-btn[data-width]", bodyEl);
+    for (const wb of widths) {
       wb.onclick = () => {
-        for (const o of $$<HTMLButtonElement>(".wtog-btn", bodyEl)) {
+        for (const o of widths) {
           o.setAttribute("aria-pressed", String(o === wb));
         }
         frameEl.classList.toggle("phone", wb.dataset.width === "phone");
@@ -402,6 +451,27 @@ export async function renderTemplate(
       };
     }
     $<HTMLButtonElement>("#tplTest", bodyEl).onclick = openTestDialog;
+  }
+
+  /** Flip the view. Each has its own address, so a reload and the browser's Back keep it;
+   *  the hash follows here, and a hash that moved first arrives through `navigate`. */
+  function show(next: "preview" | "edit") {
+    if (next !== view) {
+      view = next;
+      paint();
+    }
+    const hash = view === "edit" ? "#/template/edit" : "#/template";
+    if (location.hash !== hash) {
+      location.hash = hash;
+    }
+  }
+  function navigate(hash: string): boolean {
+    const at = /^#\/template(\/edit)?\/?$/.exec(hash);
+    if (!at) {
+      return false;
+    }
+    show(at[1] ? "edit" : "preview");
+    return true;
   }
 
   // A test always sends the SAVED template (what will ship, I5). When there is an unsaved
@@ -413,137 +483,79 @@ export async function renderTemplate(
       : "Sends a sample post through the saved template so you can see it in a real inbox.";
   }
 
-  // --- browsing: the sample email, with the template picked by name ---
+  const modePreview = $<HTMLButtonElement>("#tplModePreview", root);
+  const modeEdit = $<HTMLButtonElement>("#tplModeEdit", root);
+  modePreview.onclick = () => show("preview");
+  modeEdit.onclick = () => show("edit");
+  $(".tpl-mode", root).hidden = false;
 
-  function paintBrowse() {
+  function paint() {
     scope.abort();
     scope = new AbortController();
-    editing = false;
+    modePreview.setAttribute("aria-pressed", String(view === "preview"));
+    modeEdit.setAttribute("aria-pressed", String(view === "edit"));
+    if (view === "edit") {
+      paintEdit();
+    } else {
+      paintPreview();
+    }
+  }
+
+  // --- Preview: the sample email at the page's width ---
+
+  function paintPreview() {
     setHtml(
       bodyEl,
       html`${sampleHtml(
-        html`<span class="tpl-pick"><button type="button" class="ghost set-menu-btn tpl-name" id="tplName" aria-haspopup="menu" aria-expanded="false" aria-label="Choose a template"><span id="tplNameLbl"></span><span class="set-menu-caret"></span></button><span class="set-preview-dot" id="tplStatus"></span></span>`,
+        html`<span class="tpl-pick"><span class="tpl-name" id="tplNameLbl"></span><span class="set-preview-dot" id="tplStatus"></span></span>`,
       )}
-      <div class="tpl-under">
-        <p class="field-hint">Every post is sent in this template, so a change reaches scheduled posts too, after you confirm. Sent emails never change. Mail apps each draw an email their own way, so send yourself a test.</p>
-        <button type="button" class="secondary" id="tplEdit">${icon("editable")}<span>Edit template</span></button>
-      </div>`,
+      ${underHtml(html`<p class="field-hint">Every post is sent in this template, so a change reaches scheduled posts too, after you confirm. Sent emails never change. Mail apps each draw an email their own way, so send yourself a test.</p>`)}`,
     );
-    wireSample();
-    const nameBtn = $<HTMLButtonElement>("#tplName", bodyEl);
+    wireShared();
     refresh = () => {
-      $("#tplNameLbl", bodyEl).textContent = templateLabel(picked);
+      $("#tplNameLbl", bodyEl).textContent = nameLabel();
       $("#tplStatus", bodyEl).textContent = statusLine();
       paintTestButton();
       bar.setDirty(isDirty());
     };
-    nameBtn.onclick = () =>
-      openMenu(
-        nameBtn,
-        menuNames().map((name) => ({
-          label: `${templateLabel(name)}${name === saved.name ? " · in use" : ""}`,
-          description:
-            name === "custom"
-              ? "Your own HTML."
-              : (builtIns.find((b) => b.name === name)?.description ?? ""),
-          onClick: () => pick(name),
-        })),
-        scope.signal,
-        { align: "start" },
-      );
-    $<HTMLButtonElement>("#tplEdit", bodyEl).onclick = startEditing;
     preview.repaint();
     refresh();
   }
 
-  /** The names the menu offers: the custom template first once there is one, then the built-ins. */
-  function menuNames(): EmailTemplateName[] {
-    const names: EmailTemplateName[] = builtIns.map((b) => b.name);
-    return hasCustom() ? ["custom", ...names] : names;
-  }
-
-  function statusLine(): string {
-    if (picked !== saved.name) {
-      return `Not saved yet. ${templateLabel(saved.name)} is in use.`;
-    }
-    return picked === "custom"
-      ? "In use. Kestrel releases don’t change it."
-      : "In use. Kept current by Kestrel.";
-  }
-
-  function pick(name: EmailTemplateName) {
-    picked = name;
-    preview.repaint();
-    refresh();
-  }
-
-  // --- editing: the editor beside a live sample, in place of the page ---
-
-  /** Open the editor on the picked template. Saving a change to a built-in makes it the
-   *  custom template, so when one exists already the publisher is told first that the save
-   *  would replace it; to edit the custom one instead they pick it from the menu. */
-  function startEditing() {
-    if (picked === "custom" || !hasCustom()) {
-      openEditor();
-      return;
-    }
-    const label = templateLabel(picked);
-    const m = modal(
-      html`<h3>Replace your custom template?</h3><p class="hint">Editing the built-in “${label}” template and saving replaces the custom template you have.</p><div class="actions"><button type="button" id="trCancel">Cancel</button><button type="button" class="primary" id="trGo">Edit ${label}</button></div>`,
-      scope.signal,
-    );
-    $("#trCancel", m.el).onclick = m.close;
-    $("#trGo", m.el).onclick = () => {
-      m.close();
-      openEditor();
-    };
-  }
-
-  function openEditor() {
-    editBaseline = textOf(picked);
-    editText = editBaseline;
-    warnings = [];
-    paintEdit();
-  }
+  // --- Edit: the code beside the live sample, in one card ---
 
   function paintEdit() {
-    scope.abort();
-    scope = new AbortController();
-    editing = true;
     setHtml(
       bodyEl,
       html`
-      <div class="tpl-edit-head">
-        <button type="button" class="ghost" id="tplBack"><span aria-hidden="true">←</span> Template</button>
-        <div class="tpl-edit-titles"><h2 id="tplEditTitle"></h2><p class="field-hint" id="tplEditSub"></p></div>
-      </div>
       <div class="set-card tpl-split">
         <div class="tpl-pane-code">
-              <div class="set-tpl-editor-head">
-                <div class="set-tpl-tools">
-                  <button type="button" class="ghost set-menu-btn" id="tplExamplesBtn" aria-haspopup="menu" aria-expanded="false"><span>Start over from</span><span class="set-menu-caret"></span></button>
-                  <button type="button" class="set-icon-btn" id="tplLineNums" aria-pressed="false" title="Show line numbers" aria-label="Show line numbers">${icon("lines")}</button>
-                  <button type="button" class="ghost" id="tplCopyAll" title="Copy the whole template to the clipboard" aria-label="Copy the whole template">${copyFace()}</button>
-                </div>
+          <div class="set-tpl-editor-head">
+            <div class="set-tpl-tools">
+              <button type="button" class="ghost set-menu-btn tpl-name" id="tplName" aria-haspopup="menu" aria-expanded="false" aria-label="Choose a template"><span id="tplNameLbl"></span><span class="set-menu-caret"></span></button>
+              <button type="button" class="set-icon-btn" id="tplLineNums" aria-pressed="false" title="Show line numbers" aria-label="Show line numbers">${icon("lines")}</button>
+              <button type="button" class="ghost" id="tplCopyAll" title="Copy the whole template to the clipboard" aria-label="Copy the whole template">${copyFace()}</button>
+            </div>
+          </div>
+          <div class="set-tpl-editor-wrap" id="tplEditorWrap">
+            <div class="set-tpl-stack">
+              <div class="set-tpl-gutter" id="tplGutter" aria-hidden="true">1</div>
+              <div class="set-tpl-code">
+                <pre class="set-tpl-hl" id="tplHl" aria-hidden="true"><code></code></pre>
+                <textarea id="tplEditor" class="set-tpl-editor" spellcheck="false" wrap="off" aria-label="Email template HTML"></textarea>
               </div>
-              <div class="set-tpl-editor-wrap" id="tplEditorWrap">
-                <div class="set-tpl-stack">
-                  <div class="set-tpl-gutter" id="tplGutter" aria-hidden="true">1</div>
-                  <div class="set-tpl-code">
-                    <pre class="set-tpl-hl" id="tplHl" aria-hidden="true"><code></code></pre>
-                    <textarea id="tplEditor" class="set-tpl-editor" spellcheck="false" wrap="off" aria-label="Email template HTML"></textarea>
-                  </div>
-                </div>
-              </div>
-              <div class="set-tpl-msgs" id="tplMsgs" hidden></div>
-                <div class="set-tpl-required" aria-label="Required variables">
-                  <span class="set-req-lbl">Required</span>
-                  <span class="set-req-pill" id="reqBody"><span class="dot"></span>{{ .Post.Body }}</span>
-                  <span class="set-req-pill" id="reqUnsub"><span class="dot"></span>{{ .Email.UnsubscribeURL }}</span>
-                </div>
+            </div>
+          </div>
+          <div class="set-tpl-msgs" id="tplMsgs" hidden></div>
+          <div class="set-tpl-required" aria-label="Required variables">
+            <span class="set-req-lbl">Required</span>
+            <span class="set-req-pill" id="reqBody"><span class="dot"></span>{{ .Post.Body }}</span>
+            <span class="set-req-pill" id="reqUnsub"><span class="dot"></span>{{ .Email.UnsubscribeURL }}</span>
+          </div>
         </div>
-        ${sampleHtml(null)}
+        ${sampleHtml(html`<span class="set-preview-titles"><span class="set-preview-lbl">Sample email</span><span class="set-preview-dot">Follows the editor as you type</span></span>`)}
       </div>
+      ${underHtml(html`<p class="field-hint" id="tplStatus"></p>`)}
       <div class="set-card set-tpl-varcard">
         <div class="set-card-pad">
           <div class="set-tpl-varhead">
@@ -554,9 +566,9 @@ export async function renderTemplate(
         </div>
       </div>`,
     );
-    wireSample();
+    wireShared();
     const tplEditor = $<HTMLTextAreaElement>("#tplEditor", bodyEl);
-    tplEditor.value = editText;
+    tplEditor.value = text;
 
     // Syntax-highlight overlay: a transparent <textarea> over a highlighted <pre>, plus a
     // line-number gutter. Vanilla, no dependency. None of the three scrolls: the <pre> is as
@@ -568,9 +580,9 @@ export async function renderTemplate(
     const tplGutter = $("#tplGutter", bodyEl);
     const paintEditor = () => {
       // Trailing newline so the last line renders and the overlay height matches the textarea.
-      setHtml(tplHlCode, html`${highlightTemplate(editText)}\n`);
+      setHtml(tplHlCode, html`${highlightTemplate(text)}\n`);
       let g = "";
-      const lines = editText.split("\n").length;
+      const lines = text.split("\n").length;
       for (let i = 1; i <= lines; i++) {
         g += `${i}\n`;
       }
@@ -580,9 +592,9 @@ export async function renderTemplate(
     // present, red when missing — so a rejected save is visible before you press Save.
     const paintReq = () => {
       $("#reqBody", bodyEl).className =
-        `set-req-pill ${/\{\{\s*\.Post\.Body\s*\}\}/.test(editText) ? "ok" : "bad"}`;
+        `set-req-pill ${/\{\{\s*\.Post\.Body\s*\}\}/.test(text) ? "ok" : "bad"}`;
       $("#reqUnsub", bodyEl).className =
-        `set-req-pill ${/\{\{\s*\.Email\.UnsubscribeURL\s*\}\}/.test(editText) ? "ok" : "bad"}`;
+        `set-req-pill ${/\{\{\s*\.Email\.UnsubscribeURL\s*\}\}/.test(text) ? "ok" : "bad"}`;
     };
     // Advisory warnings for the template that was just saved; blocking errors go to the
     // save bar instead (bar.showError), so the bar owns the blocking state and this owns
@@ -603,17 +615,10 @@ export async function renderTemplate(
       );
     };
     refresh = () => {
-      // Whatever is saved under the editor's text: the custom template once a save has made
-      // it so, the built-in it started from until then.
-      const custom = picked === "custom";
-      $("#tplEditTitle", bodyEl).textContent = custom
-        ? `${CUSTOM_TEMPLATE_LABEL} template`
-        : templateLabel(picked);
-      $("#tplEditSub", bodyEl).textContent = custom
-        ? "Your own HTML. Kestrel releases don’t change it."
-        : `A built-in template, kept current by Kestrel. Saving a change makes it your custom template${hasCustom() ? ", replacing the one you have" : ""}.`;
-      if (tplEditor.value !== editText) {
-        tplEditor.value = editText;
+      $("#tplNameLbl", bodyEl).textContent = nameLabel();
+      $("#tplStatus", bodyEl).textContent = statusLine();
+      if (tplEditor.value !== text) {
+        tplEditor.value = text;
       }
       paintEditor();
       paintReq();
@@ -622,21 +627,25 @@ export async function renderTemplate(
       bar.setDirty(isDirty());
     };
     tplEditor.addEventListener("input", () => {
-      editText = tplEditor.value;
+      text = tplEditor.value;
       preview.repaint();
       refresh();
     });
-    // "Start over from": a compact, secondary menu, since loading a built-in replaces what
-    // is in the editor. It is an unsaved change like any other, so Discard undoes it.
-    const exBtn = $<HTMLButtonElement>("#tplExamplesBtn", bodyEl);
-    exBtn.onclick = () =>
+    // The template menu: loading one replaces what is in the editor. It is an unsaved change
+    // like any other, so Discard undoes it, and nothing is lost until a save.
+    const nameBtn = $<HTMLButtonElement>("#tplName", bodyEl);
+    nameBtn.onclick = () =>
       openMenu(
-        exBtn,
-        builtIns.map((b) => ({
-          label: b.label,
-          description: b.description,
+        nameBtn,
+        menuNames().map((name) => ({
+          label: `${templateLabel(name)}${name === saved.name ? " · in use" : ""}`,
+          description:
+            name === "custom"
+              ? "Your own HTML."
+              : (builtIns.find((b) => b.name === name)?.description ?? ""),
           onClick: () => {
-            editText = b.html;
+            text = textOf(name);
+            base = name;
             warnings = [];
             preview.repaint();
             refresh();
@@ -667,48 +676,15 @@ export async function renderTemplate(
     };
     // Copy the whole template to the clipboard, said on the button (ui/copy.ts).
     const copyAllBtn = $<HTMLButtonElement>("#tplCopyAll", bodyEl);
-    copyAllBtn.onclick = () => copyWith(copyAllBtn, editText);
-    $<HTMLButtonElement>("#tplBack", bodyEl).onclick = leaveEditor;
+    copyAllBtn.onclick = () => copyWith(copyAllBtn, text);
     preview.repaint();
     refresh();
   }
 
-  /** Back to the sample. Unsaved text exists only in the editor, so leaving with some asks
-   *  first: the sample page always shows a saved template. */
-  function leaveEditor() {
-    if (!isDirty()) {
-      paintBrowse();
-      return;
-    }
-    const m = modal(
-      html`<h3>Leave without saving?</h3><p class="hint">Your changes to the template haven’t been saved. Readers keep getting the saved one.</p><div class="actions"><button type="button" id="tlDiscard">Discard changes</button><button type="button" id="tlKeep">Keep editing</button><button type="button" class="primary" id="tlSave">Save changes</button></div>`,
-      scope.signal,
-    );
-    $("#tlKeep", m.el).onclick = m.close;
-    $("#tlDiscard", m.el).onclick = () => {
-      m.close();
-      editText = editBaseline;
-      paintBrowse();
-    };
-    const save = $<HTMLButtonElement>("#tlSave", m.el);
-    save.onclick = () =>
-      busy(save, "Saving…", async () => {
-        await onSaveTemplate();
-        m.close();
-        // A refused or declined save leaves the edit, and the bar says why.
-        if (!isDirty()) {
-          paintBrowse();
-        }
-      });
-  }
-
   function discard() {
-    if (editing) {
-      editText = editBaseline;
-      warnings = [];
-    } else {
-      picked = saved.name;
-    }
+    text = textOf(saved.name);
+    base = saved.name;
+    warnings = [];
     preview.repaint();
     refresh();
   }
@@ -725,11 +701,11 @@ export async function renderTemplate(
     return guard.saving(writeTemplate, follow);
   }
   async function writeTemplate(): Promise<TemplateSaved | null> {
-    // The editor's text becomes the custom template, in use; a picked name is used as it is.
-    const change: SettingsPatchBody = editing
-      ? { email_template: editText }
-      : { email_template_name: picked };
-    const wasEditing = editing;
+    // What the save does is read from the text, not from how the page got to it: a copy
+    // that is a built-in or the custom template word for word puts that one in use, which
+    // leaves the custom template as it is; any other text becomes the custom template.
+    const is = match();
+    const change: SettingsPatchBody = is ? { email_template_name: is } : { email_template: text };
     const r = await withRemakeConfirm(
       (ack) =>
         api<SettingsSavedResponse>("/api/settings", {
@@ -743,19 +719,15 @@ export async function renderTemplate(
       return null;
     }
     saved = { name: r.settings.email_template_name, custom: r.settings.email_template_custom };
-    picked = saved.name;
-    const saidWarnings = Array.isArray(r.warnings) ? r.warnings : [];
-    if (wasEditing) {
-      // Reflect what was actually stored.
-      editBaseline = r.settings.email_template;
-      editText = editBaseline;
-      warnings = saidWarnings;
-    }
+    // Reflect what was actually stored.
+    text = r.settings.email_template;
+    base = saved.name;
+    warnings = Array.isArray(r.warnings) ? r.warnings : [];
     // The cached config the sidebar reads: this page's own response, with the saved half.
     appState.appConfig = { ...data, settings: r.settings };
     preview.repaint();
     refresh(); // clean now — slides the bar away
-    return { warnings: saidWarnings, remade: r.remade || [] };
+    return { warnings, remade: r.remade || [] };
   }
   // The shared save bar's Save button (run inside busy() by the controller). Persists,
   // surfaces warnings; a rejected save keeps the bar up and shows why in it.
@@ -866,7 +838,7 @@ export async function renderTemplate(
       });
   }
 
-  paintBrowse();
+  paint();
   // ⌘S is Save changes itself, refusals and the re-make confirmation included.
-  return { ...guard.handle, manualSave: bar.save };
+  return { navigate, ...guard.handle, manualSave: bar.save };
 }

@@ -285,12 +285,12 @@ describe("leaving a page with unsaved edits", () => {
   describe("Template", () => {
     const editor = () => $<HTMLTextAreaElement>("#tplEditor");
     const edit = () => typeInto(editor(), `${editor().value}<p>signed</p>`);
-    /** The Template page, with the editor opened on the template in use. */
+    const editorOpen = () => document.querySelector("#tplEditor") !== null;
+    /** The Template page at its Edit view's address, on the template in use. */
     async function openEditor(write: FakeRoute = put, more: FakeRoute[] = []) {
-      await open("#/template", write, more);
-      $("#tplEdit").click();
+      await open("#/template/edit", write, more);
     }
-    /** Pick the template called `label` from the name menu, which is an unsaved change. */
+    /** Load the template called `label` from Edit's menu, which is an unsaved change. */
     function pick(label: string) {
       $("#tplName").click();
       const item = [...document.querySelectorAll<HTMLElement>(".menu-item")].find(
@@ -308,7 +308,7 @@ describe("leaving a page with unsaved edits", () => {
       const edited = editor().value;
       await at("#/subscribers");
       expect(confirm).toHaveBeenCalledTimes(1);
-      expect(location.hash).toBe("#/template");
+      expect(location.hash).toBe("#/template/edit");
       expect(h1()).toBe("Email template");
       expect(editor().value).toBe(edited);
       confirm.mockReturnValue(true);
@@ -317,26 +317,60 @@ describe("leaving a page with unsaved edits", () => {
       expect(fake.unhandled).toEqual([]);
     });
 
-    it("leaves a clean page unasked, from the sample and from the editor", async () => {
+    it("leaves a clean page unasked, from Preview and from Edit", async () => {
       await open("#/template");
+      expect(editorOpen()).toBe(false);
       await at("#/subscribers");
       expect(confirm).not.toHaveBeenCalled();
       expect(h1()).toBe("Subscribers");
-      await at("#/template");
-      $("#tplEdit").click();
+      await at("#/template/edit");
       expect(editor().value).toBe(settingsResponse().settings.email_template);
       await at("#/subscribers");
       expect(confirm).not.toHaveBeenCalled();
       expect(h1()).toBe("Subscribers");
     });
 
-    it("counts a template picked and not saved as an edit, until Discard", async () => {
-      await open("#/template");
+    it("moves between Preview and Edit without asking, the edit kept, and asks on leaving from either", async () => {
+      await openEditor();
+      edit();
+      const edited = editor().value;
+      await at("#/template");
+      expect(confirm).not.toHaveBeenCalled();
+      expect(location.hash).toBe("#/template");
+      expect(editorOpen()).toBe(false);
+      expect($("#tplModePreview").getAttribute("aria-pressed")).toBe("true");
+      expect($("#tplNameLbl").textContent).toBe("Signed, edited");
+      expect(bar().classList.contains("show")).toBe(true);
+      expect(unloadCancelled()).toBe(true);
+      // A leave from Preview is asked about, and a No comes back to Preview, not to Edit.
+      await at("#/subscribers");
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(location.hash).toBe("#/template");
+      expect(h1()).toBe("Email template");
+      expect(editorOpen()).toBe(false);
+      // The toggle moves the address itself, and the router takes it as the same page.
+      $("#tplModeEdit").click();
+      expect(location.hash).toBe("#/template/edit");
+      hashchange();
+      await settle();
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(editor().value).toBe(edited);
+      await at("#/subscribers");
+      expect(confirm).toHaveBeenCalledTimes(2);
+      expect(location.hash).toBe("#/template/edit");
+      expect(editor().value).toBe(edited);
+      // One read of the settings in all: neither flip mounted the page again.
+      expect(fake.calls.filter((c) => c.method === "GET")).toHaveLength(1);
+      expect(fake.unhandled).toEqual([]);
+    });
+
+    it("counts a template loaded and not saved as an edit, until Discard", async () => {
+      await openEditor();
       pick("Plain");
       expect(unloadCancelled()).toBe(true);
       await at("#/subscribers");
       expect(confirm).toHaveBeenCalledTimes(1);
-      expect(location.hash).toBe("#/template");
+      expect(location.hash).toBe("#/template/edit");
       expect($("#tplNameLbl").textContent).toBe("Plain");
       $("#savebarDiscard").click();
       expect($("#tplNameLbl").textContent).toBe("Signed");
@@ -347,8 +381,8 @@ describe("leaving a page with unsaved edits", () => {
       expect(fake.unhandled).toEqual([]);
     });
 
-    it("saves a picked template on ⌘S, by name", async () => {
-      await open("#/template");
+    it("saves a loaded template on ⌘S, by name", async () => {
+      await openEditor();
       pick("Plain");
       pressSave();
       await settle();
@@ -439,7 +473,7 @@ describe("leaving a page with unsaved edits", () => {
       await settle();
       hashchange();
       await settle();
-      expect(location.hash).toBe("#/template");
+      expect(location.hash).toBe("#/template/edit");
       expect(h1()).toBe("Email template");
       expect(
         fake.calls.filter((c) => c.url.pathname === "/api/settings/template/test"),

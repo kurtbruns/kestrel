@@ -4,13 +4,15 @@ You write each post in Markdown, and the template is the email it's sent as: a w
 
 ## Choose a template
 
-Choose **Template** in the sidebar. The page shows a sample email in the template you use, and the template's name above it is a menu of Kestrel's built-in templates. **Signed**, the one a new publication starts with, ends each post with your logo, name, and tagline. **Plain** has just your post and the footer links. **Bare bones** has no styling at all, so it reads in each mail app's own font and colors. Pick one to see it in the sample, then choose **Save changes** to use it, or **Discard** to keep what you had. A built-in template is kept current by Kestrel's releases.
+Choose **Template** in the sidebar. The page opens on **Preview**, a sample email in the template you use. Choose **Edit**, at the top right, to see its HTML beside the sample.
+
+The template's name above the code is a menu of Kestrel's built-in templates. **Signed**, the one a new publication starts with, ends each post with your logo, name, and tagline. **Plain** has just your post and the footer links. **Bare bones** has no styling at all, so it reads in each mail app's own font and colors. Pick one to load it, then choose **Save changes** to use it, or **Discard** to keep what you had. Switch back to **Preview** at any point to see it at full width; your change stays until you save or discard it. A built-in template is kept current by Kestrel's releases.
 
 ## Write your own
 
-Choose **Edit template** under the sample. The editor opens on the template the sample shows, beside a sample that follows your edits. Choose **Save changes** and your version becomes your **Custom** template and the one in use. Releases never change it. **Start over from** loads a built-in's HTML into the editor.
+In **Edit**, change the HTML and the sample follows as you type. Choose **Save changes** and your version becomes your **Custom** template and the one in use. Releases never change it.
 
-You have one custom template. Choosing a built-in later keeps it in the menu, so you can go back to it. Editing a built-in and saving replaces it, and Kestrel asks before you start.
+You have one custom template. Using a built-in later keeps it in the menu, so you can go back to it. Changing a built-in and saving replaces it: the name reads "Signed, edited" and the line under the editor says the save will replace the one you have, so copy your old template out first if you want to keep it.
 
 ## What every template needs
 
@@ -22,7 +24,7 @@ A region is a marked part, not a general `if`: `.IsEmail` is its only condition,
 
 ## Styling
 
-Put your CSS in a `<style>` block in the template. Kestrel copies its rules onto each element when it makes the email, since most mail clients drop a `<style>` block, and keeps `@media` rules, such as a dark-mode palette, in the block. Signed and Plain style the headings, links, and quotes a post's Markdown makes, and set a quote off with a grey bar on its left. To match them in a template of your own, start from one of them. The page's background, the column's width, and its margins are your template's too: in Signed and Plain they are the rules for `body`, `.column`, and `.email`. A `<link rel="stylesheet">` is left out of the email, and the template saves with a warning saying so: most mail clients wouldn't load it either.
+Put your CSS in a `<style>` block in the template. Kestrel copies its rules onto each element when it makes the email, since most mail clients drop a `<style>` block, and keeps `@media` rules, such as a dark-mode palette, in the block. Signed and Plain style the headings, links, and quotes a post's Markdown makes, and set a quote off with a grey bar on its left. To match them in a template of your own, load one of them from the menu and change it. The page's background, the column's width, and its margins are your template's too: in Signed and Plain they are the rules for `body`, `.column`, and `.email`. A `<link rel="stylesheet">` is left out of the email, and the template saves with a warning saying so: most mail clients wouldn't load it either.
 
 ## Fonts
 
@@ -53,6 +55,6 @@ Each sent post has a page on the web, and it shows the email as it went out, und
 
 ## Test it
 
-**Send test email** on the **Template** page sends a sample post through your saved template, so you see it in a real inbox. With an unsaved choice or edit, the button reads **Save & send test**, since a test always uses the saved template.
+**Send test email** on the **Template** page sends a sample post through your saved template, so you see it in a real inbox. With an unsaved change, the button reads **Save & send test**, since a test always uses the saved template.
 
 A change to the template, or to a publication detail it shows, re-makes the email of every scheduled post, with the same content and send time. Kestrel asks before it saves, and each re-made post then asks you to send a new test. A change is refused while a post is within its last few minutes before sending. Posts already sending or sent never change.
