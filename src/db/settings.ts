@@ -19,6 +19,14 @@
 
 import { isValidEmail, normalizeEmail } from "../../shared/email";
 import {
+  BUILT_IN_TEMPLATES,
+  DEFAULT_TEMPLATE_NAME,
+  type EmailTemplateName,
+  frameLegacyTemplate,
+  isBuiltInTemplateName,
+  isEmailTemplateName,
+} from "../../shared/email_templates";
+import {
   type ConfirmationEmailCopy,
   MAX_NOTIFY_ADDRESSES,
   type NotificationPrefs,
@@ -100,18 +108,23 @@ export interface StoredSubscribe {
 }
 
 /** Editable, non-secret preferences. Extend here (not the schema) to add one. */
+/**
+ * The email template as settings hold it (SPEC §9). There is one: a built-in, held by name
+ * and never as text, so a release's change to it reaches every publication following it, or
+ * the publisher's own text in `custom`, which is "" while a built-in is in use.
+ */
+export interface StoredEmailTemplate {
+  inUse: EmailTemplateName;
+  custom: string;
+}
+
 export interface AppSettings {
   /** Default recipients pre-filled into the Send-test flow. */
   testRecipients: string[];
   /** Publication identity for the reader surface + admin. */
   publication: PublicationSettings;
-  /**
-   * The email layout each post is sent inside — HTML with a `<style>` block and
-   * `{{ variables }}` the render path fills (SPEC §9). "" means "use the built-in
-   * default"; the API reflects the resolved template so a client always sees one.
-   * Stored as text (no schema), validated for the required variables by the route.
-   */
-  emailTemplate: string;
+  /** The email template every post is sent as (SPEC §9). */
+  emailTemplate: StoredEmailTemplate;
   /** Editable wording of the double opt-in confirmation email (SPEC §7). */
   confirmationEmail: StoredConfirmationEmail;
   /**
@@ -181,7 +194,7 @@ function storedConfirmation(c: ConfirmationEmailCopy): StoredConfirmationEmail {
 export const DEFAULT_SETTINGS: AppSettings = {
   testRecipients: [],
   publication: { name: "", tagline: "", website: "", address: "", logo: null },
-  emailTemplate: "",
+  emailTemplate: { inUse: DEFAULT_TEMPLATE_NAME, custom: "" },
   confirmationEmail: storedConfirmation(DEFAULT_CONFIRMATION_EMAIL),
   notifications: { to: [] },
   home: { showPosts: true },
@@ -252,6 +265,31 @@ function coerceConfirmation(raw: unknown): StoredConfirmationEmail {
   };
 }
 
+/**
+ * The stored template, whichever shape the row holds. A row written before templates were
+ * whole documents holds the template as one string: "" for the built-in, or a fragment that
+ * every render put inside a fixed frame. That fragment becomes the custom template with the
+ * frame written around it (`frameLegacyTemplate`), so the publication goes on sending the
+ * email it sent. Read this way on every load until a save writes the new shape, and the
+ * same text each time, so nothing depends on when that save happens.
+ */
+function coerceEmailTemplate(raw: unknown): StoredEmailTemplate {
+  if (typeof raw === "string") {
+    return raw.trim()
+      ? { inUse: "custom", custom: frameLegacyTemplate(raw.slice(0, MAX_TEMPLATE)) }
+      : { inUse: DEFAULT_TEMPLATE_NAME, custom: "" };
+  }
+  const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const custom = typeof o.custom === "string" ? o.custom : "";
+  const inUse = isEmailTemplateName(o.inUse) ? o.inUse : DEFAULT_TEMPLATE_NAME;
+  // There is one template: text is held only while it is the one in use, and "custom" with
+  // no text names nothing to send.
+  if (inUse !== "custom") {
+    return { inUse, custom: "" };
+  }
+  return custom.trim() ? { inUse, custom } : { inUse: DEFAULT_TEMPLATE_NAME, custom: "" };
+}
+
 /** Merge a stored (possibly partial / legacy) blob onto the defaults. */
 function coerce(raw: unknown): AppSettings {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -259,8 +297,7 @@ function coerce(raw: unknown): AppSettings {
   return {
     testRecipients: list.filter((e): e is string => typeof e === "string"),
     publication: coercePublication(o.publication),
-    emailTemplate:
-      typeof o.emailTemplate === "string" ? o.emailTemplate.slice(0, MAX_TEMPLATE) : "",
+    emailTemplate: coerceEmailTemplate(o.emailTemplate),
     // A row that predates this feature has no `confirmationEmail` key at all — that's
     // "never configured", so it gets the full built-in copy (reassurance included), NOT
     // a blank-reassurance row. Only once the key exists (the operator saved copy) does a
@@ -562,19 +599,53 @@ export function applyPatch(current: AppSettings, patch: SettingsPatch): AppSetti
       );
     }
   }
+  if (patch.email_template_name !== undefined) {
+    // A name switches to a built-in, and the publisher's own template, if they had one, goes:
+    // there is one template (SPEC §9). Their own is saved as text, never switched to by name.
+    if (!isBuiltInTemplateName(patch.email_template_name)) {
+      throw new SettingsFieldError(
+        "email_template_name",
+        `The template’s name must be one of ${BUILT_IN_TEMPLATES.map((t) => t.name).join(", ")}. To use a template of your own, save its HTML in \`email_template\`.`,
+      );
+    }
+    if (patch.email_template !== undefined) {
+      throw new SettingsFieldError(
+        "email_template_name",
+        "Send `email_template_name` to use a built-in template or `email_template` to save your own, not both.",
+      );
+    }
+    next.emailTemplate = { inUse: patch.email_template_name, custom: "" };
+  }
   if (patch.email_template !== undefined) {
     // Structural validation (required variables, warnings) is the route's job; here
-    // we only enforce the type + storage cap. "" resets to the built-in default.
+    // we only enforce the type + storage cap.
     if (typeof patch.email_template !== "string") {
       throw new SettingsFieldError("email_template", "The email template must be text.");
     }
-    if (patch.email_template.length > MAX_TEMPLATE) {
+    // The template in use is exempt: one saved as a fragment reads back with its old frame
+    // written around it, which can carry it past the cap, and saving it back unchanged
+    // changes nothing.
+    if (
+      patch.email_template.length > MAX_TEMPLATE &&
+      patch.email_template !== current.emailTemplate.custom
+    ) {
       throw new SettingsFieldError(
         "email_template",
         `The email template must be ${MAX_TEMPLATE.toLocaleString("en-US")} characters or fewer. Shorten it, then save.`,
       );
     }
-    next.emailTemplate = patch.email_template;
+    // Text that is a built-in word for word is that built-in, so a client that reads the
+    // template and writes it back unchanged keeps following it and its later fixes. Any
+    // other text is the publisher's own; blank is the default.
+    const text = patch.email_template;
+    const builtIn = BUILT_IN_TEMPLATES.find((t) => t.html === text);
+    if (builtIn) {
+      next.emailTemplate = { inUse: builtIn.name, custom: "" };
+    } else if (text.trim()) {
+      next.emailTemplate = { inUse: "custom", custom: text };
+    } else {
+      next.emailTemplate = { inUse: DEFAULT_TEMPLATE_NAME, custom: "" };
+    }
   }
   if (patch.confirmation_email !== undefined) {
     // Words only: trim + cap each field. A blank stays blank here and resolves to the

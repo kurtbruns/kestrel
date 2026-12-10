@@ -1,5 +1,5 @@
 /**
- * The email template engine: a publisher-authored HTML layout with a `<style>` block
+ * The email template engine: a publisher-authored HTML document with a `<style>` block
  * and logic-less `{{ .Variables }}`, filled and CSS-inlined at render time (SPEC §9). One
  * construct goes beyond a placeholder: `{{ if .IsEmail }} … {{ end }}` marks a region as
  * email-only, which the render keeps between inert markers and the archive page omits.
@@ -20,12 +20,13 @@
  *    strip/ignore `<style>` (Outlook especially); `@media` rules can't be inlined and
  *    are kept in a `<style>` block. Backed by css-inline (WASM), initialized once.
  *
- * The default template ships so a fresh install sends a sensible post out of the box.
+ * The built-in templates (shared/email_templates.ts) ship so a fresh install sends a
+ * sensible post out of the box; `resolveTemplate` picks the one in use.
  */
 
 import { initWasm, inline } from "@css-inline/css-inline-wasm";
 import wasmModule from "@css-inline/css-inline-wasm/index_bg.wasm";
-import { SANS_STACK, SERIF_STACK } from "../../shared/fonts";
+import { builtInTemplateHtml, DEFAULT_TEMPLATE_NAME } from "../../shared/email_templates";
 import { senderName } from "../../shared/publication";
 import type { IdentityField } from "../../shared/settings";
 import type { AppSettings } from "../db/settings";
@@ -76,6 +77,8 @@ export const SENTTO_SENTINEL = "%%SENT_TO%%";
 const TOKENS = {
   ".Post.Body": { phase: "render", escaping: "raw" },
   ".Post.Subject": { phase: "render", escaping: "attr" },
+  // The post's page, by its unlisted link (SPEC §5): named as Hugo names a page's address.
+  ".Post.Permalink": { phase: "render", escaping: "attr" },
   ".Publication.Name": { phase: "render", escaping: "attr" },
   ".Publication.Tagline": { phase: "render", escaping: "attr" },
   ".Publication.LogoURL": { phase: "render", escaping: "attr" },
@@ -83,6 +86,9 @@ const TOKENS = {
   // it, escaping its attributes), so a template never ships `<img src="">`.
   ".Publication.Logo": { phase: "render", escaping: "raw" },
   ".Publication.Address": { phase: "render", escaping: "attr" },
+  // The publication's public address, its home page: Hugo's `.Site.BaseURL`.
+  ".Publication.BaseURL": { phase: "render", escaping: "attr" },
+  // The same link as `.Post.Permalink`, under the name templates saved before it use.
   ".Email.ViewInBrowserURL": { phase: "render", escaping: "attr" },
   // Delivery-phase (per recipient). Unsubscribe stays `raw` so the delivered bytes are
   // byte-for-byte the pre-unification output (I5); the URL is app-generated (origin +
@@ -262,6 +268,21 @@ const LOGO_URL_AS_IMG_SRC = /<img\b[^>]*\bsrc\s*=\s*["']?\s*\{\{\s*\.Publication
 /** A `<link>` naming a stylesheet, which the inliner leaves out (`inlineEmailCss`). */
 const LINKED_STYLESHEET = /<link\b[^>]*\brel\s*=\s*["']?\s*stylesheet\b/i;
 
+/** A document's `<head>`, opening tag to closing tag. */
+const DOCUMENT_HEAD = /<head\b[^>]*>[\s\S]*?<\/head\s*>/i;
+
+/** A `<head>` opened and never closed: a parser then reads the rest of the template as the
+ *  head, so nothing after it is shown, the post and the unsubscribe link included. */
+const HEAD_NEVER_CLOSED = /<head[\s>](?![\s\S]*<\/head\s*>)/i;
+
+/** A template's own `<html>` element: what makes it read as a whole document. */
+const HTML_ELEMENT = /<html[\s>]/i;
+
+/** The warning for a template with no `<html>` element. It is still the whole email: nothing
+ *  is put around it, so a pasted snippet of a layout goes out with no page of its own. */
+export const NO_HTML_ELEMENT =
+  "This template has no <html> element. It is sent as written, with no column, padding, or font around it. Start from a built-in template if you want those.";
+
 /** `{{ .Post.Body }}`, looked for inside an email-only region. */
 const POST_BODY = /\{\{\s*\.Post\.Body\s*\}\}/;
 
@@ -314,18 +335,35 @@ export function validateEmailTemplate(html: string): TemplateValidation {
   const errors: string[] = [];
   const warnings: string[] = [];
   const tokens = templateTokens(html);
+  // What a reader can see: the document without its <head>. A required variable that sits
+  // only in the head (a <title>, a <meta>) is in the template and in no email.
+  const shown = templateTokens(html.replace(DOCUMENT_HEAD, ""));
 
   errors.push(...regionErrors(html));
+  if (HEAD_NEVER_CLOSED.test(html)) {
+    errors.push(
+      "The template’s <head> is never closed, so a mail app would show nothing after it. Add </head> before <body>.",
+    );
+  }
   if (!tokens.has(".Post.Body")) {
     errors.push("Every email must include {{ .Post.Body }} to render the content of the post.");
+  } else if (!shown.has(".Post.Body")) {
+    errors.push("{{ .Post.Body }} must be in the template’s <body>, not its <head>.");
   }
   if (!tokens.has(".Email.UnsubscribeURL")) {
     errors.push(
       "Every email must carry an unsubscribe link. Add {{ .Email.UnsubscribeURL }} to the template.",
     );
+  } else if (!shown.has(".Email.UnsubscribeURL")) {
+    errors.push(
+      "The unsubscribe link must be in the template’s <body>, not its <head>. Move {{ .Email.UnsubscribeURL }} there.",
+    );
   }
-  if (!tokens.has(".Email.ViewInBrowserURL")) {
-    warnings.push("Add {{ .Email.ViewInBrowserURL }} so readers can open the post in a browser.");
+  if (!tokens.has(".Post.Permalink") && !tokens.has(".Email.ViewInBrowserURL")) {
+    warnings.push("Add {{ .Post.Permalink }} so readers can open the post in a browser.");
+  }
+  if (!HTML_ELEMENT.test(html)) {
+    warnings.push(NO_HTML_ELEMENT);
   }
   for (const t of tokens) {
     if (!KNOWN_VARS.has(t)) {
@@ -411,13 +449,20 @@ export interface EmailBranding {
   senderName: string;
 }
 
+/** The template in use: the built-in a publication follows, as this release ships it, or
+ *  its custom template's text (SPEC §9). */
+export function resolveTemplate(settings: Pick<AppSettings, "emailTemplate">): string {
+  const t = settings.emailTemplate;
+  return t.inUse === "custom" ? t.custom : builtInTemplateHtml(t.inUse);
+}
+
 /** Resolve the branding the email carries from stored settings + deploy config. A blank
- *  template falls back to the built-in default; a blank name is no name, inside the email
- *  and on the `From:` alike, never a made-up one (SPEC §9). */
+ *  name is no name, inside the email and on the `From:` alike, never a made-up one
+ *  (SPEC §9). */
 export function resolveBranding(settings: AppSettings, config: Config): EmailBranding {
   const p = settings.publication;
   return {
-    template: settings.emailTemplate.trim() ? settings.emailTemplate : DEFAULT_EMAIL_TEMPLATE,
+    template: resolveTemplate(settings),
     name: p.name,
     tagline: p.tagline,
     logoUrl: publicationLogoUrl(config.mediaPublicBase, p.logo),
@@ -439,117 +484,6 @@ export function defaultBranding(): EmailBranding {
   };
 }
 
-/** The built-in template — a signed sign-off (logo, name, tagline) over a "Powered by
- *  Kestrel · Unsubscribe · View in browser" footer, with the mailing address under it
- *  (an empty line while none is set). All but "Powered by Kestrel" is email-only, so the
- *  archived post keeps the sign-off and a footer but no inbox links or address. With no logo set, the logo cell is empty and
- *  collapses, so the sign-off is the name and tagline alone. Authored with a `<style>` block;
- *  the render path inlines it. Sent out of the box when the operator sets no template. */
-export const DEFAULT_EMAIL_TEMPLATE = `<style>
-  /* Name only fonts your readers already have, with a generic family (serif,
-     sans-serif) last: mail clients ignore web fonts, and a sent email keeps its
-     font names for good. */
-  .email {
-    font: 16px/1.6 ${SANS_STACK};
-    color: #18181b;
-  }
-  .email h1,
-  .email h2,
-  .email h3 {
-    font-family: ${SERIF_STACK};
-    line-height: 1.2;
-  }
-  .email a {
-    color: #3355cc;
-  }
-  .email blockquote {
-    margin: 20px 0;
-    padding: 0 0 0 16px;
-    border-left: 3px solid #d4d4d8;
-    color: #52525b;
-  }
-  .email .rule {
-    border: 0;
-    border-top: 1px solid #e4e4e7;
-    margin: 28px 0;
-  }
-  .signoff td {
-    vertical-align: middle;
-  }
-  .signoff .logo {
-    display: block;
-    border-radius: 9px;
-    margin-right: 14px;
-  }
-  .signoff .name {
-    font: 600 17px/1.2 ${SERIF_STACK};
-  }
-  .signoff .tagline {
-    font-size: 13px;
-    color: #52525b;
-    margin-top: 2px;
-  }
-  .footer {
-    margin-top: 22px;
-    font-size: 12px;
-    line-height: 1.7;
-    color: #8a8a93;
-  }
-  .footer a {
-    color: #8a8a93;
-    text-decoration: underline;
-  }
-  .footer .address {
-    margin-top: 6px;
-  }
-  @media (prefers-color-scheme: dark) {
-    .email {
-      color: #ededed !important;
-    }
-    .email a {
-      color: #93c5fd !important;
-    }
-    .email blockquote {
-      border-left-color: #52525b !important;
-      color: #a1a1aa !important;
-    }
-    .email .rule {
-      border-color: #2e2e33 !important;
-    }
-    .signoff .name {
-      color: #ededed !important;
-    }
-    .signoff .tagline {
-      color: #a1a1aa !important;
-    }
-    .footer {
-      color: #a1a1aa !important;
-    }
-    .footer a {
-      color: #a1a1aa !important;
-    }
-  }
-</style>
-
-<div class="email">
-  {{ .Post.Body }}
-
-  <hr class="rule" />
-
-  <table class="signoff" role="presentation" cellpadding="0" cellspacing="0">
-    <tr>
-      <td class="logo-cell">{{ .Publication.Logo }}</td>
-      <td>
-        <div class="name">{{ .Publication.Name }}</div>
-        <div class="tagline">{{ .Publication.Tagline }}</div>
-      </td>
-    </tr>
-  </table>
-
-  <div class="footer">
-    Powered by Kestrel{{ if .IsEmail }} ·
-    <a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a> ·
-    <a href="{{ .Email.ViewInBrowserURL }}">View in browser</a>
-    <div class="address">{{ .Publication.Address }}</div>{{ end }}
-  </div>
-</div>`;
+/** The built-in template a publication follows by default, and the one a render falls back
+ *  to when the template in use can't be sent. */
+export const DEFAULT_EMAIL_TEMPLATE = builtInTemplateHtml(DEFAULT_TEMPLATE_NAME);

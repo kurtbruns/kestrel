@@ -22,7 +22,9 @@ export interface SavebarOptions {
 
 /** What a mounted page drives the bar with; inert once another page has attached. */
 export interface SavebarHandle {
-  setDirty(dirty: boolean): void;
+  /** `note` is a sentence after "You have unsaved changes.", for what this save will do that a
+   *  save doesn't usually, such as replace something for good. */
+  setDirty(dirty: boolean, note?: string): void;
   showError(text: string): void;
   /** Press Save, as a click on it does (⌘S): only while the bar is up and Save isn't already running. */
   save(): void;
@@ -100,13 +102,13 @@ export const savebar = (() => {
     discardBtn.onclick = () => onDiscard();
     const alive = () => token === mine;
     return {
-      setDirty(dirty) {
+      setDirty(dirty, note) {
         if (!alive()) {
           return;
         }
         el.classList.remove("is-error");
         if (dirty) {
-          setMsg("You have unsaved changes.");
+          setMsg(note ? `You have unsaved changes. ${note}` : "You have unsaved changes.");
           reveal();
         } else {
           el.classList.remove("show");

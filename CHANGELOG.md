@@ -13,6 +13,9 @@ To move a running instance from one version to another, follow [Upgrade to a new
 ### Added
 
 - A publication can name its own website: **Settings → Publication identity → Website** (`publication.website` in the API). The reader pages then link it from the far corner of their masthead, by its host, a post's own page excepted, so a newsletter on a subdomain has a way back to the main site. Only an `http` or `https` address is kept, and it is no part of any email (SPEC §5, §9).
+- The **Template** page shows the template's HTML next to a live sample email, in one card. The template's name is a menu of the built-in templates (Signed, Plain, and the new Bare bones, which has no styling at all): load one and save to use it. Saving a template you changed makes it your **Custom** template, which releases don't change. There is one template, so going back to a built-in replaces your custom one, and the page says so before the save. In the API, `email_template_name` reads which is in use and takes a built-in's name to use it.
+- The upgrade guide and the upgrade skill in your instance's Claude files say what to do when a release changes a built-in email template: nothing if you use the built-in, and for a custom template, the release's notes carry the change so you or Claude can apply it to yours. The skill now checks which you have and offers to.
+- A template can link the publication's home page with `{{ .Publication.BaseURL }}` and the post's own page with `{{ .Post.Permalink }}`, the same link as `{{ .Email.ViewInBrowserURL }}`, which keeps working.
 - You can send readers to pages on your website after they subscribe and after they confirm, in place of Kestrel's "check your inbox" and "you're subscribed" pages: **Settings → Ways to subscribe → Where readers land**, or ask Claude to set them. Nothing about the reader is added to the address, and an empty field keeps Kestrel's page (SPEC §7).
 
 - **Settings → Reader pages** has a switch, **Show latest posts on the home page** (`home.show_posts` in the API, which Claude can set too), on until you turn it off. Off, the home page is the subscribe form alone, for a publication whose posts are read on its own website, and says what the subscribe page says while signups aren't open or are paused. Only the home page changes: every post keeps its address and the archive still lists them. Turning it either way shows the home page in the preview below it, and while it is off, **Home, no posts yet** leaves the list of pages, since it would show the same page (SPEC §5, §9).
@@ -21,9 +24,15 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 ### Changed
 
+- Emails in the Signed and Plain templates, and the confirmation email, keep 24px beside the text at every width, written into the email itself. They had 44px, narrowed to 24px on a phone by a rule some mail apps drop, which left those readers a squeezed column. In the templates, the outer cell's `padding:8px 12px 48px` became `.k-outer { padding: 8px 24px 48px; }`, the column's `max-width:664px` and a `width` of 664 became 600, the content cell's `padding:24px 32px 32px` became `.email { padding: 24px 0 32px; }`, and the `@media (max-width:560px)` rule is gone. On a wide screen nothing moves; in a window between 560px and 688px wide the text is 20px wider each side. A template you saved before upgrading keeps the spacing it had.
 - The name at the top of a post's page, and of its web version, leads to the home page, where it led to the archive list. When the archive is served on another origin (`ARCHIVE_ORIGIN`), it still leads to the archive list there (SPEC §5).
 - Settings → Reader pages calls the home page **Home page**, where its outline read **Landing page**.
 - The masthead's button on the home page and the archive index reads **Subscribe**, where it read **Subscribe here →**. With a website set, the button comes first and the website sits in the far corner; on a narrow screen the button stays beside the name (SPEC §5).
+
+### Breaking
+
+- The email template is the whole email, an HTML document from `<html>` down, and Kestrel no longer wraps a page and a column around it, so a template sets its own background, width, and margins and what you read in it is what is sent (SPEC §9). Kestrel still adds the hidden preview text, and a doctype, character set, and title where a template has none. A template you saved before is converted once, by writing the old wrapper around it, so its emails look as they did; it becomes your Custom template. A publication that never changed its template uses the built-in Signed, and gets later fixes to it. A template whose `{{ .Post.Body }}` or `{{ .Email.UnsubscribeURL }}` sits only in its `<head>`, or whose `<head>` is never closed, is refused. In the API, `email_template` reads as the whole document in use, a built-in's included, and writing it saves a custom template, unless the text is a built-in word for word, which keeps following that built-in; a client that sent a fragment should send a whole document: a fragment still saves, with a warning, and is sent as written, with no column, padding, or font around it. A publication that once saved the old starter template without changing it holds it as its own, so it reads as Custom and keeps the old frame.
+- A post's page shows the publication's name and the date in a bar of Kestrel's own across the top of the page, above the email, where they sat as a masthead inside the email's column. The bar keeps its own colors whatever the template looks like. Posts already sent keep the masthead.
 
 ## [1.28.0] - 2026-12-02
 
@@ -43,6 +52,9 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 ### Fixed
 
+- In dark mode, the sample email's "Your post's Markdown renders here" label no longer shows as a white box on a dark template.
+- A menu that would open past the edge of the window, such as the template menu in a narrow window, now opens inside it.
+- In the template editor, the text cursor sits where you are typing on a line that has a `{{ variable }}` before it. It drifted a few pixels to the left of the real position for each variable earlier on the line.
 - On a phone, tapping a field in the admin app, the editor's subject and body included, no longer zooms the page in.
 - Verify it works finds the log lines from the Observability tab's search box, since the Filter section it sent you to is gone.
 

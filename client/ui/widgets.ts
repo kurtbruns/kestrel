@@ -266,6 +266,9 @@ export interface MenuOptions {
   align?: "start" | "end";
 }
 
+/** The least space a menu keeps from the window's edge. */
+const MENU_EDGE = 8;
+
 // popover menu, for row actions (⋯) and labeled menu buttons. A transparent full-screen overlay (behind
 // the menu) closes it on an outside click — no document-listener race.
 let menuEls: HTMLElement[] = [];
@@ -340,9 +343,18 @@ export function openMenu(
   menuAnchor = anchor instanceof HTMLElement ? anchor : null;
   menuAnchor?.setAttribute("aria-expanded", "true");
   signal.addEventListener("abort", closeMenu, { once: true });
+  // Under the trigger, on the side asked for, then moved in from any edge of the window it
+  // would cross: a trigger near the right edge would otherwise open a `start` menu off-screen.
   const r = anchor.getBoundingClientRect();
-  m.style.top = `${r.bottom + window.scrollY + 4}px`;
-  m.style.left = `${(align === "start" ? r.left : r.right - m.offsetWidth) + window.scrollX}px`;
+  const page = document.documentElement;
+  const wanted = align === "start" ? r.left : r.right - m.offsetWidth;
+  const left = Math.max(MENU_EDGE, Math.min(wanted, page.clientWidth - m.offsetWidth - MENU_EDGE));
+  // Above the trigger when there is no room under it and there is above.
+  const under = r.bottom + 4;
+  const above = r.top - 4 - m.offsetHeight;
+  const top = under + m.offsetHeight > page.clientHeight && above >= MENU_EDGE ? above : under;
+  m.style.top = `${top + window.scrollY}px`;
+  m.style.left = `${left + window.scrollX}px`;
   m.querySelector<HTMLElement>(".menu-item")?.focus();
 }
 // The menu keys: arrows, Home, and End move between items (wrapping), Escape closes it,

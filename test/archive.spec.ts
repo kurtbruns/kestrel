@@ -7,9 +7,15 @@ import { recordRefusal } from "../src/db/sending";
 import { latestSentSendForPost } from "../src/db/sends";
 import { newLogoKey, setPublicationLogo, updateSettings } from "../src/db/settings";
 import { getConfig } from "../src/env";
-import { archiveIndexPage, landingPage } from "../src/lib/page";
+import {
+  ARCHIVE_BAR_HEAD,
+  ARCHIVE_POST_HEAD,
+  archiveIndexPage,
+  landingPage,
+} from "../src/lib/page";
 import { clearFakeOutbox, fakeOutbox } from "../src/providers/fake";
 import {
+  ARCHIVE_BAR_ANCHOR,
   ARCHIVE_HEAD_ANCHOR,
   ARCHIVE_MASTHEAD_ANCHOR,
   EMAIL_ONLY_CLOSE,
@@ -48,12 +54,21 @@ async function sendPost(title: string, markdown: string): Promise<posts.PostRow>
 }
 
 describe("archive / view-in-browser", () => {
-  it("serves the frozen content unchanged, with the sentinel and masthead anchor substituted (I3)", async () => {
+  it("serves the frozen content unchanged, with the sentinel and bar anchor substituted (I3)", async () => {
+    await updateSettings(env.DB, { publication: { name: "Field Notes" } });
     const post = await sendPost("Archive Me", "# Hello\n\nthe permanent record");
     const send = (await latestSentSendForPost(env.DB, post.id))!;
-    // The sent/frozen record is masthead-free: the anchor is inert, no chrome baked in.
-    expect(send.rendered_html).toContain(ARCHIVE_MASTHEAD_ANCHOR);
-    expect(send.rendered_html).not.toContain('class="k-mast"');
+    // The frozen record and the email a reader got hold no page chrome: the anchor is
+    // inert, and neither the bar nor its styles are baked in.
+    expect(send.rendered_html).toContain(`<body class="k-bg"`);
+    expect(send.rendered_html).toMatch(/<body\b[^>]*><!--kestrel:bar-->/);
+    expect(send.rendered_html).not.toContain(ARCHIVE_MASTHEAD_ANCHOR);
+    for (const html of [send.rendered_html, fakeOutbox()[0]!.html]) {
+      expect(html).not.toContain("k-bar");
+      expect(html).not.toContain("k-mast");
+      expect(html).not.toContain("padding-top:60px");
+      expect(html).not.toContain(ARCHIVE_BAR_HEAD);
+    }
 
     const res = await SELF.fetch(`${base}/archive/${post.slug}`);
     expect(res.status).toBe(200);
@@ -67,10 +82,74 @@ describe("archive / view-in-browser", () => {
     // No unsubscribe sentinel reaches the page. The built-in template's link is email-only,
     // so it's left out; one outside a region becomes the generic link (tested below).
     expect(body).not.toContain(UNSUB_SENTINEL);
-    // The browser-only masthead replaces its inert anchor and links to the home page.
-    expect(body).not.toContain(ARCHIVE_MASTHEAD_ANCHOR);
-    expect(body).toContain('class="k-mast"');
-    expect(body).toContain('<a href="http://localhost:8787/" style=');
+    // The browser-only bar replaces its inert anchor, first in the body: the publication's
+    // name, leading home, and the date the post went out.
+    expect(body).not.toContain(ARCHIVE_BAR_ANCHOR);
+    const date = new Intl.DateTimeFormat("en-US", {
+      dateStyle: "long",
+      timeZone: "UTC",
+    }).format(send.started_at!);
+    expect(body).toMatch(
+      new RegExp(
+        `<body\\b[^>]*><div class="k-bar"><div class="k-bar-in">` +
+          `<a class="k-bar-home" href="http://localhost:8787/"><span class="k-bar-arrow">&larr;</span>&nbsp;Field Notes</a>` +
+          `<span class="k-bar-date">${date}</span></div></div>`,
+      ),
+    );
+    expect(body).toContain(ARCHIVE_BAR_HEAD);
+    // Under the bar, the space the email keeps above and below itself is only a gap: the
+    // page takes it from the cell that offers it, which the email still carries inline.
+    expect(body).toContain('<td class="k-outer" align="center" style="padding: 8px 24px 48px;">');
+    expect(ARCHIVE_BAR_HEAD).toContain(
+      ".k-outer{padding-top:0!important;padding-bottom:0!important}",
+    );
+    // Only the gutter: no rule of the page's reaches the post inside it.
+    expect(ARCHIVE_BAR_HEAD).not.toContain("margin-top");
+    // The masthead is the page of an email frozen for it, and no other's.
+    expect(body).not.toContain("k-mast");
+    expect(body).not.toContain(ARCHIVE_POST_HEAD);
+  });
+
+  it("keeps the masthead in the column on the page of an email frozen with its anchor (I3)", async () => {
+    await updateSettings(env.DB, { publication: { name: "Field Notes" } });
+    const post = await sendPost("Sent Before", "# Hello\n\nthe permanent record");
+    const send = (await latestSentSendForPost(env.DB, post.id))!;
+    // A sent email as a release before the bar froze it: one fixed frame, with the masthead's
+    // anchor at the top of its column. Its bytes can't change, so its page keeps the masthead.
+    const frozen =
+      `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Sent Before</title>${ARCHIVE_HEAD_ANCHOR}</head>` +
+      `<body class="k-bg" style="margin:0;padding:0;background:#ffffff;">` +
+      `<table role="presentation" width="664" class="k-bg" style="background:#ffffff;"><tr>` +
+      `<td class="k-pad" style="padding:24px 32px 32px;">${ARCHIVE_MASTHEAD_ANCHOR}` +
+      `<div class="email"><h1>Hello</h1><p>the older record</p>` +
+      `<div class="footer">Powered by Kestrel${EMAIL_ONLY_OPEN} · <a href="${UNSUB_SENTINEL}">Unsubscribe</a>${EMAIL_ONLY_CLOSE}</div>` +
+      `</div></td></tr></table></body></html>`;
+    await setRow(send.id, { rendered_html: frozen });
+
+    const res = await SELF.fetch(`${base}/archive/${post.slug}`);
+    expect(res.status).toBe(200);
+    const body = await res.text();
+    const date = new Intl.DateTimeFormat("en-US", {
+      dateStyle: "long",
+      timeZone: "UTC",
+    }).format(send.started_at!);
+    // The masthead, where its anchor was: inside the column, above the post.
+    expect(body).toMatch(
+      new RegExp(
+        `<td class="k-pad" style="padding:24px 32px 32px;"><div class="k-mast" style="[^"]*">` +
+          `<a href="http://localhost:8787/" style="[^"]*"><span style="[^"]*">&larr;</span>&nbsp;Field Notes</a>` +
+          `<span style="white-space:nowrap;">${date}</span></div>`,
+      ),
+    );
+    expect(body).toContain(`<title>Sent Before</title>${ARCHIVE_POST_HEAD}`);
+    expect(body).toContain("<h1>Hello</h1><p>the older record</p>");
+    expect(body).toContain('<div class="footer">Powered by Kestrel</div>');
+    for (const gone of [ARCHIVE_MASTHEAD_ANCHOR, ARCHIVE_HEAD_ANCHOR, UNSUB_SENTINEL]) {
+      expect(body).not.toContain(gone);
+    }
+    // No bar, and none of its styles.
+    expect(body).not.toContain("k-bar");
+    expect(body).not.toContain(ARCHIVE_BAR_HEAD);
   });
 
   it("lands on the reader ground as browser-only chrome, never in the sent bytes, and asks no other host for a font (I3, §5)", async () => {
@@ -84,7 +163,7 @@ describe("archive / view-in-browser", () => {
 
     const body = await (await SELF.fetch(`${base}/archive/${post.slug}`)).text();
     // The hosted page fills the anchor with the reader ground, and links no stylesheet or
-    // font: the masthead names the same serif as the post beneath it.
+    // font: the bar names the same serif as the post beneath it.
     expect(body).not.toContain(ARCHIVE_HEAD_ANCHOR);
     expect(body).not.toContain('<link rel="stylesheet"');
     expect(body).not.toContain('<link rel="preconnect"');
@@ -102,7 +181,7 @@ describe("archive / view-in-browser", () => {
       expect(html).not.toContain("/dashboard/");
     }
 
-    // The test env is dev-shaped, so the hosted page fills the pill into the masthead
+    // The test env is dev-shaped, so the hosted page fills the pill into the bar's
     // slot and its stylesheet into the head slot, the same accent pill the landing
     // page wears.
     const body = await (await SELF.fetch(`${base}/archive/${post.slug}`)).text();
@@ -112,13 +191,13 @@ describe("archive / view-in-browser", () => {
     // Present first, then in order: indexOf's -1 for a missing piece would sort first.
     const style = body.indexOf(".r-dev {");
     const headEnd = body.indexOf("</head>");
-    const mast = body.indexOf('class="k-mast"');
+    const bar = body.indexOf('class="k-bar"');
     const pill = body.indexOf('class="r-dev"');
-    for (const at of [style, headEnd, mast, pill]) {
+    for (const at of [style, headEnd, bar, pill]) {
       expect(at).toBeGreaterThanOrEqual(0);
     }
     expect(style).toBeLessThan(headEnd);
-    expect(mast).toBeLessThan(pill);
+    expect(bar).toBeLessThan(pill);
   });
 
   it("keeps the built-in footer's email-only part in the sent email and leaves it off the archive page", async () => {
@@ -472,13 +551,16 @@ describe("the publication's website (SPEC §5, §9)", () => {
     }
   });
 
-  it("leaves a post page's masthead as it is: the way back to the publication, and the date", async () => {
+  it("leaves a post page's bar as it is: the way back to the publication, and the date", async () => {
     await updateSettings(env.DB, { publication: { website: "https://getkestrel.dev" } });
     const post = await publish("A Post", 1_000);
     const body = await (await SELF.fetch(`${base}/archive/${post.slug}`)).text();
-    const masthead = /<div class="k-mast"[\s\S]*?<\/div>/.exec(body)?.[0] ?? "";
-    expect(masthead).toContain('<a href="http://localhost:8787/"');
-    expect(masthead).toContain("January 1, 1970");
+    const bar = /<div class="k-bar">[\s\S]*?<\/div><\/div>/.exec(body)?.[0];
+    expect(bar).toBe(
+      '<div class="k-bar"><div class="k-bar-in"><a class="k-bar-home" href="http://localhost:8787/">' +
+        '<span class="k-bar-arrow">&larr;</span>&nbsp;Home</a>' +
+        '<span class="k-bar-date">January 1, 1970</span></div></div>',
+    );
     expect(body).not.toContain("getkestrel.dev");
   });
 
@@ -584,10 +666,9 @@ describe("a post is published when its send starts (§5)", () => {
     const res = await r.page(post.slug);
     expect(res.status).toBe(200);
     const body = await res.text();
-    // The same frozen copy the email carries, with the masthead dated by the start.
+    // The same frozen copy the email carries, with the bar dated by the start.
     expect(body).toContain(">Going Out</h1>");
-    expect(body).toContain('class="k-mast"');
-    expect(body).toContain("January 5, 2026");
+    expect(body).toContain('<span class="k-bar-date">January 5, 2026</span>');
     for (const list of [r.index, r.landing]) {
       expect(list).toContain("Going Out");
       expect(list).toContain(`http://localhost:8787/archive/${post.slug}`);
@@ -1260,17 +1341,17 @@ describe("a publication with no name (SPEC §9)", () => {
     expect(page).not.toContain('class="r-name"');
   });
 
-  it("points a post page's masthead home, by name when there is one, and with none by where it leads (SPEC §5)", async () => {
+  it("points a post page's bar home, by name when there is one, and with none by where it leads (SPEC §5)", async () => {
     const post = await publish("A Post", 1_000);
     const backLink = (page: string) => {
       const m =
-        /<div class="k-mast"[^>]*><a href="([^"]*)"[^>]*>.*?&larr;<\/span>&nbsp;([^<]*)<\/a>/.exec(
+        /<div class="k-bar"><div class="k-bar-in"><a class="k-bar-home" href="([^"]*)"><span class="k-bar-arrow">&larr;<\/span>&nbsp;([^<]*)<\/a>/.exec(
           page,
         );
       return m ? [m[1], m[2]] : null;
     };
     const unnamed = await (await fetchWith(UNNAMED, `/archive/${post.slug}`)).text();
-    // Only the masthead is the page's own: the sign-off stays as it was sent (I3).
+    // Only the bar is the page's own: the sign-off stays as it was sent (I3).
     expect(backLink(unnamed)).toEqual(["http://localhost:8787/", "Home"]);
     // An archive on another origin keeps its readers there, and says so.
     const APEX = { ARCHIVE_ORIGIN: "https://birds.example" };

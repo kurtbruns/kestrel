@@ -4,6 +4,7 @@
 // consumes them; one definition, so neither can drift.
 
 import type { BuildInfo } from "./build";
+import type { EmailTemplateName } from "./email_templates";
 import type { TestNotSent } from "./posts";
 import type { RefusingCause } from "./provider";
 import type { SendView } from "./sends";
@@ -123,7 +124,10 @@ export interface HomeView {
 export interface SettingsView {
   test_recipients: string[];
   publication: PublicationView;
+  /** The HTML of the template in use, a whole document (SPEC §9). */
   email_template: string;
+  /** Which template that is: a built-in the publication follows, or `custom`. */
+  email_template_name: EmailTemplateName;
   confirmation_email: ConfirmationEmailCopy;
   confirmation_email_default: ConfirmationEmailCopy;
   notifications: NotificationPrefs;
@@ -354,7 +358,10 @@ export interface SettingsResponse {
 export interface SettingsPatchBody {
   test_recipients?: string[];
   publication?: Partial<Pick<PublicationView, "name" | "tagline" | "website" | "address">>;
+  /** The template's HTML. Text that is a built-in word for word follows that built-in. */
   email_template?: string;
+  /** A built-in's name, to use that built-in in place of whatever template there was. */
+  email_template_name?: string;
   confirmation_email?: Partial<ConfirmationEmailCopy>;
   notifications?: Partial<NotificationPrefs>;
   home?: Partial<HomeView>;

@@ -176,12 +176,48 @@ describe("openMenu", () => {
   beforeEach(() => {
     resetShell();
   });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   const anchor = () => {
     const b = document.createElement("button");
     $("#app").appendChild(b);
     return b;
   };
+
+  /** Open a menu 200 by 120 from a trigger at `at`, in a window 1000 by 700. */
+  function placed(at: { left: number; top: number }, align: "start" | "end") {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(200);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(120);
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(1000);
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(700);
+    const b = anchor();
+    b.getBoundingClientRect = () => new DOMRect(at.left, at.top, 60, 30);
+    openMenu(b, [{ label: "Signed", onClick: () => {} }], new AbortController().signal, { align });
+    const m = $(".menu");
+    return [m.style.left, m.style.top];
+  }
+
+  it("sits under its trigger on the side asked for when there is room", () => {
+    expect(placed({ left: 100, top: 50 }, "start")).toEqual(["100px", "84px"]);
+    vi.restoreAllMocks();
+    resetShell();
+    expect(placed({ left: 500, top: 50 }, "end")).toEqual(["360px", "84px"]);
+  });
+
+  it("moves in from the window's edge instead of opening off-screen", () => {
+    // A start menu from a trigger near the right edge would end at 1100.
+    expect(placed({ left: 900, top: 50 }, "start")).toEqual(["792px", "84px"]);
+    vi.restoreAllMocks();
+    resetShell();
+    // An end menu from a trigger near the left edge would start at -120.
+    expect(placed({ left: 20, top: 50 }, "end")).toEqual(["8px", "84px"]);
+  });
+
+  it("opens above its trigger when there is no room under it", () => {
+    expect(placed({ left: 100, top: 640 }, "start")).toEqual(["100px", "516px"]);
+  });
 
   it("closes when the view that opened it ends", () => {
     const view = new AbortController();

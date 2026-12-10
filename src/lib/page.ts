@@ -195,6 +195,48 @@ export const ARCHIVE_POST_HEAD =
   `@media(prefers-color-scheme:dark){body.k-bg,body .k-bg,body .k-card{background:${READER_BG_DARK}!important}` +
   `.k-mast{color:#a1a1aa;border-bottom-color:#2e2e33}.k-mast a{color:#ededed}}</style>`;
 
+/** The bar's height, which the page's `<html>` makes room for above the email. */
+const BAR_HEIGHT = 60;
+
+/**
+ * The hosted post page's own styles for an email frozen with the bar anchor (SPEC §5):
+ * the bar above the email, and the reader ground for a template that asks for it.
+ *
+ * The bar is the page's, not the email's, and the email under it is any document a
+ * publisher wrote, so nothing here leans on the template. The bar is placed against the
+ * page, not the body, whose margin, width, and background are the template's; the room for
+ * it is padding on `<html>`, which a template has no reason to style. Its colors are its
+ * own and follow the reader's light or dark mode, whatever the email below declares, the
+ * way a browser's toolbar does, and they carry `!important` because a template's dark-mode
+ * rules stay in the page and would otherwise recolor the bar's link. Its contents keep the
+ * 600px measure of the built-in templates' column, with a phone's 24px beside them.
+ *
+ * `.k-bg` is the hook a template offers for its page background (the built-ins put it on
+ * the body and the column): on the hosted page it takes the reader ground, so a post sits
+ * on the same background as the pages around it. The sent email keeps its own.
+ *
+ * `.k-outer` is the hook for the gutter a template leaves around the post (the built-ins put
+ * it on the cell around the column). The gutter belongs to where the email is shown: in a
+ * mail app it keeps the post off the app's edges, and under the bar it is only a gap, so
+ * the page takes its top and bottom padding away. Nothing inside the gutter is touched:
+ * the column's own padding and the post's margins are the template's on every surface.
+ */
+export const ARCHIVE_BAR_HEAD =
+  `<style>body.k-bg,body .k-bg{background:${READER_BG_LIGHT}!important}` +
+  `html{padding-top:${BAR_HEIGHT}px!important}` +
+  `.k-outer{padding-top:0!important;padding-bottom:0!important}` +
+  `.k-bar{position:absolute;top:0;left:0;right:0;height:${BAR_HEIGHT}px;box-sizing:border-box;margin:0;` +
+  `background:${READER_BG_LIGHT}!important;border-bottom:1px solid #e4e4e7;` +
+  `font:13px/${BAR_HEIGHT - 1}px ${SANS_INLINE};text-align:left}` +
+  `.k-bar-in{display:flex;justify-content:space-between;gap:16px;max-width:600px;margin:0 auto;padding:0 24px;white-space:nowrap}` +
+  `.k-bar a.k-bar-home{color:#18181b!important;text-decoration:none;font-weight:600;font-size:15px;` +
+  `font-family:${SERIF_STACK};overflow:hidden;text-overflow:ellipsis}` +
+  `.k-bar .k-bar-arrow{font-family:${SANS_INLINE};font-weight:500}` +
+  `.k-bar .k-bar-date{color:#52525b!important}` +
+  `@media(prefers-color-scheme:dark){body.k-bg,body .k-bg{background:${READER_BG_DARK}!important}` +
+  `.k-bar{background:${READER_BG_DARK}!important;border-bottom-color:#2e2e33}` +
+  `.k-bar a.k-bar-home{color:#ededed!important}.k-bar .k-bar-date{color:#a1a1aa!important}}</style>`;
+
 /** One post as the reader surface lists it: its title, its archive URL, and a display date. */
 export interface ArchiveIndexPost {
   title: string;

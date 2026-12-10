@@ -421,7 +421,7 @@ describe("dev seed (Field Notes dataset)", () => {
     });
     await seedDatabase(env, config());
     const s = await getSettings(env.DB);
-    expect(s.emailTemplate).toBe(""); // back to the built-in default
+    expect(s.emailTemplate).toEqual({ inUse: "signed", custom: "" }); // back to the built-in default
     expect(s.publication.name).toBe("Field Notes"); // the demo's identity, not the old one
   });
 });

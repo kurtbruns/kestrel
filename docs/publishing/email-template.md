@@ -1,24 +1,38 @@
 # Edit your email template
 
-You write each post in Markdown, and the template is the HTML frame it's sent in, like a layout in a static site generator. `{{ .Post.Body }}` marks where your post goes, and the rest is plain HTML around it. The built-in template works as it comes, so changing it is optional.
+To change how your emails look, choose **Template** in the sidebar, pick a built-in template or edit the HTML, and choose **Save changes**. The built-in template works as it comes, so changing it is optional.
 
-To change it, choose **Template** in the sidebar, edit the HTML, and choose **Save changes**. **Start from example** offers two starting points. **Signed** ends each post with your logo, name, and tagline, and **Plain** has just your post and the footer links.
+You write each post in Markdown, and the template is the email it's sent as: a whole HTML document, like a layout in a static site generator. `{{ .Post.Body }}` marks where your post goes, and the rest is plain HTML around it. Kestrel sends the template as you wrote it and wraps nothing around it. It adds only the hidden preview text an inbox shows beside the subject, and a doctype, a character set, and a title if yours leaves them out.
+
+## Choose a template
+
+Choose **Template** in the sidebar. The page shows a sample email in your template, beside the template's HTML.
+
+The template's name above the code is a menu of Kestrel's built-in templates. **Signed**, the one a new publication starts with, ends each post with your logo, name, and tagline. **Plain** has just your post and the footer links. **Bare bones** has no styling at all, so it reads in each mail app's own font and colors. Pick one to load it, then choose **Save changes** to use it, or **Discard** to keep what you had. You never have to read the HTML to change templates: the sample shows each one as you pick it. A built-in template is kept current by Kestrel's releases, so a fix to it reaches your emails when your instance is upgraded. The comment at the top of each one says so.
+
+## Write your own
+
+Change the HTML and the sample follows as you type. Choose **Save changes** and your version becomes your **Custom** template and the one in use. Releases never change it, so a later fix to the built-in you started from isn't applied to yours. The release's notes say what changed in a built-in, and you or Claude can make the same change in yours.
+
+There is one template, so your custom template is kept only while it's the one in use. Loading a built-in and saving replaces it for good, and the bar with **Save changes** says so before you save. To keep a copy, choose **Copy** in the editor first and paste it somewhere safe.
 
 ## What every template needs
 
-Kestrel won't save a template without `{{ .Post.Body }}` and `{{ .Email.UnsubscribeURL }}`. Every email has to carry the post and a way to leave. The two **Required** pills above the editor turn green or red as your template gains or loses them.
+Kestrel won't save a template without `{{ .Post.Body }}` and `{{ .Email.UnsubscribeURL }}` in its `<body>`. Every email has to carry the post and a way to leave. A `<head>` that is never closed is refused too, since a mail app would show nothing after it. The two **Required** pills under the editor turn green or red as your template gains or loses them.
 
-Wrap a part in `{{ if .IsEmail }}` and `{{ end }}` to keep it off each post's public page. The starting templates do this with the unsubscribe link, the View in browser link, and the mailing address.
+Wrap a part in `{{ if .IsEmail }}` and `{{ end }}` to keep it off each post's public page. The built-in templates do this with the unsubscribe link, the View in browser link, and the mailing address.
 
 A region is a marked part, not a general `if`: `.IsEmail` is its only condition, there's no `else`, and regions don't nest. Kestrel won't save a template with a region left open, an `{{ end }}` with nothing to close, another condition, or `{{ .Post.Body }}` inside a region, which would leave the post's page empty. Keep each region's two tags inside the same element, outside any attribute, and not loose between a table's rows or cells, where the browser would move what's inside. A template that breaks that rule saves, but every email shows the built-in template instead until it's fixed, and the preview and a test say so. An unsubscribe link inside a region is fine, since every email still carries it.
 
 ## Styling
 
-Put your CSS in a `<style>` block in the template. Kestrel copies its rules onto each element when it makes the email, since most mail clients drop a `<style>` block, and keeps `@media` rules, such as a dark-mode palette, in the block. The starting templates style the headings, links, and quotes a post's Markdown makes, and set a quote off with a grey bar on its left. To match them in a template of your own, copy those rules from **Start from example**. A `<link rel="stylesheet">` is left out of the email, and the template saves with a warning saying so: most mail clients wouldn't load it either.
+Put your CSS in a `<style>` block in the template. Kestrel copies its rules onto each element when it makes the email, since most mail clients drop a `<style>` block, and keeps `@media` rules, such as a dark-mode palette, in the block. Signed and Plain style the headings, links, and quotes a post's Markdown makes, and set a quote off with a grey bar on its left. To match them in a template of your own, load one of them from the menu and change it. The page's background, the column's width, and its margins are your template's too: in Signed and Plain they are the rules for `body`, `.k-outer`, `.column`, and `.email`. 
+
+A `<link rel="stylesheet">` is left out of the email, and the template saves with a warning saying so. Most mail clients wouldn't load it either.
 
 ## Fonts
 
-Name only fonts your readers already have, and end the list with a generic family, as the starting templates do with `Georgia, 'Times New Roman', serif`. Most mail clients ignore web fonts, and your posts' public pages refuse them, so a font your template downloads shows nowhere: readers see the next font in the list. A sent email keeps the fonts it names for good.
+Name only fonts your readers already have, and end the list with a generic family, as Signed and Plain do with `Georgia, 'Times New Roman', serif`. Most mail clients ignore web fonts, and your posts' public pages refuse them, so a font your template downloads shows nowhere: readers see the next font in the list. A sent email keeps the fonts it names for good.
 
 ## Variables
 
@@ -28,17 +42,30 @@ A variable is replaced with its value in each email. Type it exactly as shown, o
 | --- | --- |
 | `{{ .Post.Body }}` | Your post, rendered from Markdown. Required. |
 | `{{ .Post.Subject }}` | The post's subject line. |
+| `{{ .Post.Permalink }}` | The post's own web link, which opens its page once it's sent, in your archive or not. |
 | `{{ .Publication.Name }}` | Your publication's name. |
 | `{{ .Publication.Tagline }}` | Your tagline. |
 | `{{ .Publication.Logo }}` | Your logo as an image, or nothing when no logo is set. |
 | `{{ .Publication.LogoURL }}` | Your logo's address, or empty. |
 | `{{ .Publication.Address }}` | Your mailing address, or empty. |
+| `{{ .Publication.BaseURL }}` | Your publication's home page. |
 | `{{ .Email.SentTo }}` | The address this email was sent to. |
 | `{{ .Email.UnsubscribeURL }}` | This reader's unsubscribe link. Required. |
-| `{{ .Email.ViewInBrowserURL }}` | The post's own web link, which opens its page once it's sent, in your archive or not. |
+| `{{ .Email.ViewInBrowserURL }}` | The same link as `{{ .Post.Permalink }}`, under its older name. |
+
+## On the post's page
+
+Each sent post has a page on the web, and it shows the email as it went out, under a bar of Kestrel's own with your publication's name and the date. The bar isn't part of your template, so nothing in the template places or styles it. Posts sent before the bar existed keep the heading they were sent with.
+
+Two class names mean something to Kestrel on that page, and you can use them in a template of your own. Every other class name is yours.
+
+| Class | What the page does with it |
+| --- | --- |
+| `k-bg` | Gives the element the page's background, so the post sits on the same ground as your other pages. |
+| `k-outer` | Removes the element's top and bottom padding, since the page has its own bar above the post. |
 
 ## Test it
 
-**Send test email** on the **Template** page sends a sample post through your saved template, so you see it in a real inbox. With unsaved edits, the button reads **Save & send test**, since a test always uses the saved template.
+**Send test email** on the **Template** page sends a sample post through your saved template, so you see it in a real inbox. With an unsaved change, the button reads **Save & send test**, since a test always uses the saved template.
 
 A change to the template, or to a publication detail it shows, re-makes the email of every scheduled post, with the same content and send time. Kestrel asks before it saves, and each re-made post then asks you to send a new test. A change is refused while a post is within its last few minutes before sending. Posts already sending or sent never change.

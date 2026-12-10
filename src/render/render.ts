@@ -15,7 +15,7 @@ import type { Config } from "../env";
 import { buildImageMap } from "./image_urls";
 import { markdownToHtml } from "./markdown";
 import { sanitizeEmailHtml } from "./sanitize";
-import { emailLayout, emailOnlyRegionsWhole } from "./template";
+import { emailOnlyRegionsWhole, finishDocument } from "./template";
 import {
   DEFAULT_EMAIL_TEMPLATE,
   type DeliveryContext,
@@ -33,8 +33,10 @@ import {
 import { htmlToText } from "./text";
 
 export {
+  ARCHIVE_BAR_ANCHOR,
   ARCHIVE_HEAD_ANCHOR,
   ARCHIVE_MASTHEAD_ANCHOR,
+  archiveBar,
   archiveMasthead,
   EMAIL_ONLY_CLOSE,
   EMAIL_ONLY_OPEN,
@@ -42,7 +44,7 @@ export {
 } from "./template";
 export { SENTTO_SENTINEL, UNSUB_SENTINEL };
 
-/** Widest image column an email client will show for our 600px content column. */
+/** Widest image column an email client will show for the built-in templates' 600px content column. */
 const EMAIL_MAX_WIDTH = 600;
 
 export interface RenderInput {
@@ -135,22 +137,25 @@ export async function render(
   const context: RenderContext = {
     ".Post.Body": cleanHtml,
     ".Post.Subject": subject,
+    ".Post.Permalink": viewInBrowserUrl,
     ".Publication.Name": branding.name,
     ".Publication.Tagline": branding.tagline,
     ".Publication.LogoURL": branding.logoUrl,
     ".Publication.Logo": emailLogoHtml(branding.logoUrl, branding.name),
     ".Publication.Address": branding.address,
+    ".Publication.BaseURL": `${config.appOrigin}/`,
     ".Email.ViewInBrowserURL": viewInBrowserUrl,
   };
   // fillEmailTemplate freezes the delivery-phase tokens (the unsubscribe URL and sent-to
   // address) to their sentinels here; substituteRecipient fills them per recipient. Those
   // sentinels are the only per-recipient edits — everything else is identical bytes (I3).
   const preheader = derivePreheader(contentText);
-  // Inline the template's <style> onto elements (mail clients strip <style>); this is
-  // the last step, so the frozen bytes are exactly what ships and what the archive
-  // serves (I3). Comments (the archive anchors) and the sentinel survive inlining.
-  const renderWith = (tpl: string) =>
-    inlineEmailCss(emailLayout({ subject, preheader, bodyHtml: fillEmailTemplate(tpl, context) }));
+  // The template is the whole document (SPEC §9). Inline its <style> onto elements (mail
+  // clients strip <style>), then add the preview text and the page's anchors to what the
+  // inliner wrote: after inlining, so no rule of the template's styles them. The result is
+  // the frozen bytes, exactly what ships and what the archive serves (I3).
+  const renderWith = async (tpl: string) =>
+    finishDocument(await inlineEmailCss(fillEmailTemplate(tpl, context)), { subject, preheader });
   let html = await renderWith(template);
   // An email-only region the HTML parser rearranged (a region tag inside an attribute,
   // across elements, or around content a table pushed out, possibly the post) would make

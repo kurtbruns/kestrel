@@ -997,6 +997,11 @@ body.nav-resizing .sidebar {
 body.editor-mode .content {
   max-width: 900px;
 }
+/* The Template page holds the code and the sample email side by side, and the sample
+   needs an email's width to read as one, so this one page takes a wider canvas. */
+.content:has(.tpl-page) {
+  max-width: 1440px;
+}
 /* The reference room provides its own full-width bar + grid, so #app spans the
    whole area (no centering/padding) when a room is open. */
 body.tool-mode .content {
@@ -5650,13 +5655,6 @@ button.set-field-remove {
   font-size: 11px;
   color: var(--muted);
 }
-.set-preview-cap {
-  padding: 9px 14px;
-  font-size: 12px;
-  color: var(--muted);
-  background: var(--card);
-  border-top: 1px solid var(--line);
-}
 
 /* --- Email provider: the lines that need a look, between the section's head and its card.
    Their links take the line's color, since an accent link on red or amber reads as a clash. --- */
@@ -6373,16 +6371,144 @@ button.set-land-head:hover {
   color: var(--muted);
 }
 
-/* --- email template: a standalone sample-email frame, then a card holding
-   the HTML template editor and a collapsible variable reference. The example
-   templates are authored with a <style> block; the preview renders them in an
-   isolated iframe, so a template's own styles apply as a mail client would show
-   them and never leak into the dashboard. --- */
+/* --- email template: the sample email and the HTML editor in one card, then the
+   variable reference. The preview renders the template in an isolated iframe, so its
+   own styles apply as a mail client would show them and never leak into the
+   dashboard. --- */
 .set-tpl-sample {
   margin-bottom: 16px;
 }
-.set-tpl-block {
-  margin-top: 0;
+/* The Template page (DESIGN §3): the template's name, the menu that loads a built-in; the
+   sample pane's foot, which holds the test button as the code pane's holds the required
+   variables; and one note under the card. */
+.tpl-sample-foot {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 8px 14px;
+  background: var(--sunken);
+  border-top: 1px solid var(--line);
+}
+.tpl-sample-foot button {
+  height: 28px;
+  min-height: 0;
+  padding: 0 10px;
+  font-size: 12px;
+}
+/* The two panes' feet are one height, so their top rules meet across the card. */
+.tpl-sample-foot,
+.tpl-split .set-tpl-required {
+  box-sizing: border-box;
+  min-height: 45px;
+}
+.tpl-name {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--fg);
+}
+.tpl-under {
+  margin: 14px 0 16px;
+  max-width: 72ch;
+}
+/* One card holding the sample email and the code as two panes with a rule between them,
+   each under a header strip of the same height, the sample first, so a publisher picking a
+   template sees it before the HTML. Where the pane is too narrow for two, they are two
+   cards, the sample above the code. */
+.tpl-page .tpl-split {
+  margin-bottom: 0;
+}
+/* The card is as tall as the window leaves room for, above the save bar, and each pane
+   scrolls inside it, so the code and the sample stay side by side however long either is. */
+.tpl-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: clamp(480px, calc(100vh - 250px), 960px);
+}
+.tpl-pane-code {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--syntax-bg);
+}
+.tpl-split .set-tpl-editor-head {
+  flex: 0 0 auto;
+  min-height: 53px;
+  margin: 0;
+  padding: 8px 14px;
+  background: var(--sunken);
+  border-bottom: 1px solid var(--line);
+}
+.tpl-split .set-tpl-editor-wrap {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+  resize: none;
+  border: 0;
+  border-radius: 0;
+}
+.tpl-split .set-tpl-msgs {
+  margin: 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+/* The two variables a template can't go without, as the code pane's foot, so the toolbar
+   above stays one row at half the page's width. */
+.tpl-split .set-tpl-required {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  background: var(--sunken);
+  border-top: 1px solid var(--line);
+}
+.tpl-split .set-preview {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--chip);
+}
+.tpl-split .set-email-stage {
+  flex: 1 1 0;
+  min-height: 0;
+  align-items: flex-start;
+  overflow: auto;
+}
+.tpl-split .set-preview-bar {
+  flex: 0 0 auto;
+  min-height: 53px;
+}
+@media (max-width: 1180px) {
+  .tpl-split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: 16px;
+    height: auto;
+    overflow: visible;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .tpl-split .set-preview,
+  .tpl-pane-code {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
+  }
+  .tpl-split .set-tpl-editor-wrap {
+    flex: 0 0 auto;
+    height: 420px;
+  }
+  .tpl-split .set-email-stage {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
 }
 .set-tpl-editor-head {
   display: flex;
@@ -6391,12 +6517,6 @@ button.set-land-head:hover {
   gap: 12px;
   flex-wrap: wrap;
   margin-bottom: 8px;
-}
-.set-tpl-editor-head > label {
-  margin: 0;
-  color: var(--fg);
-  font-weight: 600;
-  font-size: 13px;
 }
 .set-tpl-examples {
   display: flex;
@@ -6534,7 +6654,12 @@ button.set-land-head:hover {
   color: var(--syntax-variable);
   background: var(--syntax-variable-bg);
   border-radius: 3px;
-  padding: 0 2px;
+  /* The tint reaches 2px past the token as a shadow, never as padding: the highlighted text
+     lies under a textarea that draws the caret, so anything that widens a token puts the
+     caret off for the rest of its line. */
+  box-shadow:
+    -2px 0 0 var(--syntax-variable-bg),
+    2px 0 0 var(--syntax-variable-bg);
   font-weight: 600;
 }
 /* Markdown token classes — the minimal scheme: the MARK carries the color, the
@@ -6678,6 +6803,15 @@ button.set-land-head:hover {
   border: 0;
   background: #ffffff;
 }
+/* A template that sets no background of its own shows on the mail app's. In dark mode
+   that is dark for an email that declares dark support (Bare bones) and stays white for
+   one that doesn't: the browser paints a document whose color scheme differs from the
+   frame's on an opaque canvas of its own, so only the declared-dark case reaches this. */
+@media (prefers-color-scheme: dark) {
+  .set-email-frame {
+    background: #1c1c1e;
+  }
+}
 
 /* --- Template page: sample-email header actions, dropdown, variables --- */
 /* The bar stays one row at every width: the titles wrap beside the controls, and the toggle
@@ -6772,7 +6906,7 @@ button.set-land-head:hover {
   border-color: color-mix(in srgb, var(--accent) 30%, var(--line-soft));
 }
 /* Required-token pills: live green/red for the two tokens whose
-   absence blocks a save, shown upper-right of the editor toolbar. */
+   absence blocks a save, at the foot of the code pane. */
 .set-tpl-required {
   display: flex;
   align-items: center;
@@ -6838,7 +6972,7 @@ button.set-land-head:hover {
 .set-email-stage .set-email-frame.phone {
   max-width: 375px;
 }
-/* "Start from example": the trigger of a shared menu (openMenu). */
+/* The template's name: the trigger of a shared menu (openMenu). */
 .set-menu-btn {
   display: inline-flex;
   align-items: center;

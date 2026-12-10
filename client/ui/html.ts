@@ -114,3 +114,19 @@ export function setHtml(el: Element, markup: Html): void {
   }
   el.innerHTML = markup.markup;
 }
+
+/**
+ * Markup parsed into a document of its own, as a browser parses a page: for a whole HTML
+ * document (the sample email), whose `<html>` and `<body>` attributes `innerHTML` would
+ * drop. The one other place strings reach a parser, held to the same rule as `setHtml`:
+ * only `Html`. The parsed document is inert, and its nodes act only once moved into a
+ * live one, so the caller answers for where they go.
+ */
+export function parseHtmlDocument(markup: Html): Document {
+  if (!(markup instanceof Html)) {
+    throw new Error(
+      "parseHtmlDocument: expected Html; build it with html`…` or vouch for it with unsafeHtml()",
+    );
+  }
+  return new DOMParser().parseFromString(markup.markup, "text/html");
+}

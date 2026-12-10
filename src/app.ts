@@ -649,9 +649,9 @@ export function createRouter({
       description:
         "Every field is optional: send only what changes. Saving a changed template, or an identity field the template renders, re-makes every scheduled send's email at once, once the client acknowledges those sends by id in `remake`; a save that leaves the email's inputs unchanged asks nothing. `GET /api/settings` lists them under `in_use` beforehand. Changing `time_zone` moves no scheduled send: each keeps its moment, and `time_zone_readings` says how each now reads.",
       example: {
-        request: { email_template: "<style>…</style>…", remake: ["s_xyz789"] },
+        request: { email_template_name: "plain", remake: ["s_xyz789"] },
         response: {
-          settings: { email_template: "…" },
+          settings: { email_template: "<!doctype html>…", email_template_name: "plain" },
           warnings: [],
           remade: [sendBrief({ fire_at: 1768467600000, remade_at: 1768460000000 })],
         },
@@ -679,7 +679,13 @@ export function createRouter({
           name: "email_template",
           type: "string",
           description:
-            "The email template's HTML. One missing the unsubscribe link or the body is a 400.",
+            "The email template's HTML, a whole document, in place of the one there was. HTML that is a built-in's word for word keeps following that built-in, so reading the template and saving it back unchanged changes nothing. One missing the unsubscribe link or the body is a 400.",
+        },
+        {
+          name: "email_template_name",
+          type: "string",
+          description:
+            "A built-in template to use, by name (`signed`, `plain`, `bare`). It discards a custom template for good: while `email_template_name` reads `custom`, read `email_template` and keep it first. Not sent with `email_template`.",
         },
         {
           name: "confirmation_email.subject",
