@@ -66,7 +66,7 @@ describe("archive / view-in-browser", () => {
     for (const html of [send.rendered_html, fakeOutbox()[0]!.html]) {
       expect(html).not.toContain("k-bar");
       expect(html).not.toContain("k-mast");
-      expect(html).not.toContain("padding-top:48px");
+      expect(html).not.toContain("padding-top:60px");
       expect(html).not.toContain(ARCHIVE_BAR_HEAD);
     }
 

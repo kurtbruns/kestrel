@@ -196,7 +196,7 @@ export const ARCHIVE_POST_HEAD =
   `.k-mast{color:#a1a1aa;border-bottom-color:#2e2e33}.k-mast a{color:#ededed}}</style>`;
 
 /** The bar's height, which the page's `<html>` makes room for above the email. */
-const BAR_HEIGHT = 48;
+const BAR_HEIGHT = 60;
 
 /**
  * The hosted post page's own styles for an email frozen with the bar anchor (SPEC §5):
