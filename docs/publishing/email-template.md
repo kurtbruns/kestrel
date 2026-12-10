@@ -1,6 +1,8 @@
 # Edit your email template
 
-You write each post in Markdown, and the template is the email it's sent as: a whole HTML document, like a layout in a static site generator. `{{ .Post.Body }}` marks where your post goes, and the rest is plain HTML around it. Kestrel sends the template as you wrote it and wraps nothing around it. It adds only the hidden preview text an inbox shows beside the subject, and a doctype, a character set, and a title if yours leaves them out. The built-in template works as it comes, so changing it is optional.
+To change how your emails look, choose **Template** in the sidebar, pick a built-in template or edit the HTML, and choose **Save changes**. The built-in template works as it comes, so changing it is optional.
+
+You write each post in Markdown, and the template is the email it's sent as: a whole HTML document, like a layout in a static site generator. `{{ .Post.Body }}` marks where your post goes, and the rest is plain HTML around it. Kestrel sends the template as you wrote it and wraps nothing around it. It adds only the hidden preview text an inbox shows beside the subject, and a doctype, a character set, and a title if yours leaves them out.
 
 ## Choose a template
 
@@ -24,7 +26,9 @@ A region is a marked part, not a general `if`: `.IsEmail` is its only condition,
 
 ## Styling
 
-Put your CSS in a `<style>` block in the template. Kestrel copies its rules onto each element when it makes the email, since most mail clients drop a `<style>` block, and keeps `@media` rules, such as a dark-mode palette, in the block. Signed and Plain style the headings, links, and quotes a post's Markdown makes, and set a quote off with a grey bar on its left. To match them in a template of your own, load one of them from the menu and change it. The page's background, the column's width, and its margins are your template's too: in Signed and Plain they are the rules for `body`, `.k-outer`, `.column`, and `.email`. Two class names mean something to Kestrel on a post's web page, and you can use them in a template of your own: whatever carries `k-bg` takes the page's background there, so the post sits on the same ground as your other pages, and whatever carries `k-outer` loses its top and bottom padding, since the page has its own bar above the post. Every other class name is yours. A `<link rel="stylesheet">` is left out of the email, and the template saves with a warning saying so: most mail clients wouldn't load it either.
+Put your CSS in a `<style>` block in the template. Kestrel copies its rules onto each element when it makes the email, since most mail clients drop a `<style>` block, and keeps `@media` rules, such as a dark-mode palette, in the block. Signed and Plain style the headings, links, and quotes a post's Markdown makes, and set a quote off with a grey bar on its left. To match them in a template of your own, load one of them from the menu and change it. The page's background, the column's width, and its margins are your template's too: in Signed and Plain they are the rules for `body`, `.k-outer`, `.column`, and `.email`. 
+
+A `<link rel="stylesheet">` is left out of the email, and the template saves with a warning saying so. Most mail clients wouldn't load it either.
 
 ## Fonts
 
@@ -38,6 +42,7 @@ A variable is replaced with its value in each email. Type it exactly as shown, o
 | --- | --- |
 | `{{ .Post.Body }}` | Your post, rendered from Markdown. Required. |
 | `{{ .Post.Subject }}` | The post's subject line. |
+| `{{ .Post.Permalink }}` | The post's own web link, which opens its page once it's sent, in your archive or not. |
 | `{{ .Publication.Name }}` | Your publication's name. |
 | `{{ .Publication.Tagline }}` | Your tagline. |
 | `{{ .Publication.Logo }}` | Your logo as an image, or nothing when no logo is set. |
@@ -46,12 +51,18 @@ A variable is replaced with its value in each email. Type it exactly as shown, o
 | `{{ .Publication.BaseURL }}` | Your publication's home page. |
 | `{{ .Email.SentTo }}` | The address this email was sent to. |
 | `{{ .Email.UnsubscribeURL }}` | This reader's unsubscribe link. Required. |
-| `{{ .Post.Permalink }}` | The post's own web link, which opens its page once it's sent, in your archive or not. |
-| `{{ .Email.ViewInBrowserURL }}` | The same link, under its older name. |
+| `{{ .Email.ViewInBrowserURL }}` | The same link as `{{ .Post.Permalink }}`, under its older name. |
 
 ## On the post's page
 
 Each sent post has a page on the web, and it shows the email as it went out, under a bar of Kestrel's own with your publication's name and the date. The bar isn't part of your template, so nothing in the template places or styles it. Posts sent before the bar existed keep the heading they were sent with.
+
+Two class names mean something to Kestrel on that page, and you can use them in a template of your own. Every other class name is yours.
+
+| Class | What the page does with it |
+| --- | --- |
+| `k-bg` | Gives the element the page's background, so the post sits on the same ground as your other pages. |
+| `k-outer` | Removes the element's top and bottom padding, since the page has its own bar above the post. |
 
 ## Test it
 
