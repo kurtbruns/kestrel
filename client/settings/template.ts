@@ -119,11 +119,10 @@ const EMAIL_TEMPLATE_VARS: TemplateVarGroup[] = [
 // preview device, not part of the email). In a real send {{ .Post.Body }} is the
 // rendered Markdown.
 const EMAIL_TEMPLATE_SAMPLE_BODY =
-  '<div style="position:relative;border:1px dashed #93a7e6;border-radius:8px;padding:20px 14px 8px;margin:0 0 6px">' +
+  '<div style="position:relative;border:1px dashed #93a7e6;border-radius:8px;padding:20px 14px 16px;margin:0 0 6px">' +
   "<span style=\"position:absolute;top:-8px;left:10px;font:650 10px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#3355cc;background:#fff;padding:0 6px\">Your post’s Markdown renders here</span>" +
   '<h2 style="margin:0 0 10px">Lorem ipsum,</h2>' +
   '<p style="margin:0">Dolor sit amet, consectetur adipiscing elit. Proin sed ex ipsum. Suspendisse vulputate nisi et odio dapibus, quis pellentesque felis sollicitudin. Proin vel cursus enim. Phasellus sollicitudin malesuada elementum. Suspendisse euismod eros turpis, ut mollis est imperdiet ut. Sed luctus accumsan erat, at eleifend purus eleifend quis.</p>' +
-  '<blockquote><p style="margin:0">Quisque vitae nibh at lorem pulvinar tincidunt, ut fringilla magna.</p></blockquote>' +
   "</div>";
 
 // Fill logic-less {{ token }} placeholders from a flat context. {{ .Post.Body }} (the

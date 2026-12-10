@@ -997,6 +997,11 @@ body.nav-resizing .sidebar {
 body.editor-mode .content {
   max-width: 900px;
 }
+/* The template editor holds the code and the sample email side by side, and the sample
+   needs an email's width to read as one, so this one view takes a wider canvas. */
+.content:has(.tpl-split) {
+  max-width: 1440px;
+}
 /* The reference room provides its own full-width bar + grid, so #app spans the
    whole area (no centering/padding) when a room is open. */
 body.tool-mode .content {
