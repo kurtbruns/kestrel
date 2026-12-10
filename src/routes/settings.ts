@@ -78,6 +78,7 @@ import { unwrap } from "../lib/unwrap";
 import { getNotifier, notifiesFake } from "../notify/channel";
 import { sampleNotification } from "../notify/compose";
 import { requireConnectedProvider } from "../providers";
+import { templateRenderErrors } from "../render/render";
 import {
   type IdentityField,
   identityFieldsInUse,
@@ -312,8 +313,12 @@ export async function update(c: RequestContext): Promise<Response> {
   let warnings: string[] = [];
   if (patch.email_template !== undefined) {
     const v = validateEmailTemplate(patch.email_template);
-    if (v.errors.length > 0) {
-      throw fieldError("email_template", v.errors.join(" "));
+    // Then what a parser makes of it: the post and the unsubscribe link have to reach the
+    // rendered email's body, which a template's text can't promise (I2).
+    const errors =
+      v.errors.length > 0 ? v.errors : await templateRenderErrors(patch.email_template);
+    if (errors.length > 0) {
+      throw fieldError("email_template", errors.join(" "));
     }
     warnings = v.warnings;
   }

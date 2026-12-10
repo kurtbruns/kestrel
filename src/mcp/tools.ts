@@ -1246,16 +1246,19 @@ export const TOOL_DEFS: ToolDef[] = [
     name: "update_template",
     title: "Update the email template",
     description:
-      "Replace the email template's HTML, which is the whole email: a complete HTML document from `<html>` down, with nothing wrapped around it. Read it first through kestrel_api_read of /api/settings (`settings.email_template`) and edit it as it stands. There is one template: saving text that is not a built-in word for word makes it the publisher's own (`settings.email_template_name` reads `custom`), which Kestrel's releases no longer update, so say so first when it reads a built-in's name. Only on the publisher's word. Save without `remake`: a save that would re-make scheduled sends is refused, listing them for the publisher (see `remake`). A template missing the unsubscribe link or the body is refused, naming the field. After a save, offer a send_test of a draft, which renders through the saved template (preview_post sends nothing), and of each send in `remade`. For the identity or addresses, use update_settings.",
+      "Replace the email template's HTML, which is the whole email: a complete HTML document from `<html>` down. Read it first through kestrel_api_read of /api/settings (`settings.email_template`) and edit it as it stands. There is one template: saving text that is not a built-in word for word makes it the publisher's own (`settings.email_template_name` reads `custom`), which Kestrel's releases no longer update, so say so first when it reads a built-in's name. Only on the publisher's word. Save without `remake`: a save that would re-make scheduled sends is refused, listing them for the publisher (see `remake`). After a save, offer a send_test of a draft, which renders through the saved template (preview_post sends nothing), and of each send in `remade`. `email_template_name` returns to a built-in instead; say first that it discards their own. For the identity or addresses, use update_settings.",
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     routes: [SAVE_SETTINGS, TIME],
     args: {
-      email_template: pick(SAVE_SETTINGS, "body", "email_template", { required: true }),
+      email_template: pick(SAVE_SETTINGS, "body", "email_template"),
+      email_template_name: pick(SAVE_SETTINGS, "body", "email_template_name"),
       remake: pick(SAVE_SETTINGS, "body", "remake", { note: REMAKE_NOTE }),
     },
     async run(api, args) {
       const clock = await readClock(api);
-      const a = await api.call(SAVE_SETTINGS, { body: only(args, ["email_template", "remake"]) });
+      const a = await api.call(SAVE_SETTINGS, {
+        body: only(args, ["email_template", "email_template_name", "remake"]),
+      });
       if (!a.ok) {
         return settingsRefused(a, clock);
       }

@@ -15,7 +15,7 @@ import type { Config } from "../env";
 import { buildImageMap } from "./image_urls";
 import { markdownToHtml } from "./markdown";
 import { sanitizeEmailHtml } from "./sanitize";
-import { emailOnlyRegionsWhole, finishDocument } from "./template";
+import { emailOnlyRegionsWhole, finishDocument, shownInBody } from "./template";
 import {
   DEFAULT_EMAIL_TEMPLATE,
   type DeliveryContext,
@@ -155,8 +155,23 @@ export async function render(
   // inliner wrote: after inlining, so no rule of the template's styles them. The result is
   // the frozen bytes, exactly what ships and what the archive serves (I3).
   const renderWith = async (tpl: string) =>
-    finishDocument(await inlineEmailCss(fillEmailTemplate(tpl, context)), { subject, preheader });
+    finishDocument(await inlineEmailCss(fillEmailTemplate(tpl, probed(context))), {
+      subject,
+      preheader,
+    });
   let html = await renderWith(template);
+  // The template's text passed validation, which reads text; what a reader gets is what a
+  // parser makes of it. A <title> before any <head>, a <head> never closed, or a <frameset>
+  // leaves the post or the unsubscribe link out of the body, so look for both in the
+  // rendered email and fall back to the default without them (I2).
+  const unshown = template === DEFAULT_EMAIL_TEMPLATE ? [] : requiredNotShown(html);
+  if (unshown.length > 0) {
+    warnings.push(
+      `The email template can’t be used, so this shows the default template. ${unshown.join(" ")}`,
+    );
+    template = DEFAULT_EMAIL_TEMPLATE;
+    html = await renderWith(template);
+  }
   // An email-only region the HTML parser rearranged (a region tag inside an attribute,
   // across elements, or around content a table pushed out, possibly the post) would make
   // the archive page drop more than the region or break its markup. The template's text
@@ -169,6 +184,7 @@ export async function render(
     template = DEFAULT_EMAIL_TEMPLATE;
     html = await renderWith(template);
   }
+  html = withoutProbe(html);
 
   // The text part's footer is fixed, not the template's, but it carries the mailing
   // address exactly when the HTML part does: a set address the template renders (SPEC
@@ -191,6 +207,67 @@ export async function render(
   ].join("\n");
 
   return { subject, html, text, warnings };
+}
+
+/** A marker written after the post's HTML for the length of a render, so the render can
+ *  tell where the post landed in the finished email, and taken out before it is frozen. A
+ *  comment, so the inliner carries it and it styles nothing; after the post, never before,
+ *  since a parser puts a comment that opens a document outside its body. */
+const POST_PROBE = "<!--kestrel:post-->";
+/** The marker as text, so it outlasts `shownInBody`, which leaves comments out. */
+const POST_PROBE_TEXT = "%%KESTREL_POST%%";
+
+const probed = (context: RenderContext): RenderContext => ({
+  ...context,
+  ".Post.Body": context[".Post.Body"] + POST_PROBE,
+});
+const withoutProbe = (html: string): string => html.split(POST_PROBE).join("");
+
+const WHERE_TO_LOOK =
+  "Check for a <head> that is never closed, a <frameset>, or the variable inside a comment, a <style>, a <script>, a <title>, a <textarea>, or a <template>.";
+
+/** What an email can't go without that a reader of this rendered email would not be shown:
+ *  the post, the unsubscribe link, or both, each as a sentence. Empty when both are there. */
+function requiredNotShown(html: string): string[] {
+  const shown = shownInBody(html.split(POST_PROBE).join(POST_PROBE_TEXT));
+  const missing: string[] = [];
+  if (!shown.includes(POST_PROBE_TEXT)) {
+    missing.push(
+      `{{ .Post.Body }} doesn’t reach the email’s body once the template is read as HTML. ${WHERE_TO_LOOK}`,
+    );
+  }
+  if (!shown.includes(UNSUB_SENTINEL)) {
+    missing.push(
+      `The unsubscribe link doesn’t reach the email’s body once the template is read as HTML. ${WHERE_TO_LOOK}`,
+    );
+  }
+  return missing;
+}
+
+/**
+ * What a template would leave out of the email it makes, found by rendering it: the save's
+ * half of the check `render` makes on every email (I2), so a template that would only ever
+ * show the default is refused when it is saved, with the reason. The values filled are
+ * stand-ins; only where the post and the unsubscribe link land is read.
+ */
+export async function templateRenderErrors(template: string): Promise<string[]> {
+  const standIn: RenderContext = {
+    ".Post.Body": "<p>Post</p>",
+    ".Post.Subject": "Subject",
+    ".Post.Permalink": "https://example.com/",
+    ".Publication.Name": "",
+    ".Publication.Tagline": "",
+    ".Publication.LogoURL": "",
+    ".Publication.Logo": "",
+    ".Publication.Address": "",
+    ".Publication.BaseURL": "https://example.com/",
+    ".Email.ViewInBrowserURL": "https://example.com/",
+  };
+  const html = finishDocument(await inlineEmailCss(fillEmailTemplate(template, probed(standIn))), {
+    subject: "Subject",
+    preheader: "",
+  });
+  return requiredNotShown(html);
 }
 
 /** The DELIVERY pass over a rendered email: fill the per-recipient (delivery-phase)

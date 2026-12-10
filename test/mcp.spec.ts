@@ -1,6 +1,7 @@
 import { createExecutionContext, SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
+import { BUILT_IN_TEMPLATES } from "../shared/email_templates";
 import type { McpTool } from "../shared/mcp";
 import { formatInTimeZone, formatLocalTime, parseLocalTime, wallAt } from "../shared/time_zone";
 import { createRouter } from "../src/app";
@@ -718,12 +719,22 @@ describe("a tool call runs its routes as the person, via Claude (SPEC §11, Who 
     const saved = await callOk("update_template", { email_template: tpl("v2"), remake: [send.id] });
     expect(saved.remade.map((s: { id: string }) => s.id)).toEqual([send.id]);
     expect(await template()).toBe(tpl("v2"));
+    // And back to a built-in by its name, which is the one way to follow Kestrel's again.
+    const back = await callOk("update_template", {
+      email_template_name: "plain",
+      remake: [send.id],
+    });
+    expect(back.remade.map((s: { id: string }) => s.id)).toEqual([send.id]);
+    expect(await template()).toBe(BUILT_IN_TEMPLATES.find((t) => t.name === "plain")?.html);
+    expect(
+      (await callOk("update_template", { email_template: tpl("v2"), remake: [send.id] })).saved,
+    ).toBe(true);
     const broken = await callTool("update_template", { email_template: "<div>no body</div>" });
     expect(broken.isError).toBe(true);
     expect(broken.text).toMatch(/\nFix: `email_template`\.$/);
     const identity = await callTool("update_template", { publication: { name: "N" } });
     expect(identity.text).toBe(
-      "`publication` isn't an argument update_template takes; it takes `email_template`, `remake`.",
+      "`publication` isn't an argument update_template takes; it takes `email_template`, `email_template_name`, `remake`.",
     );
   });
 

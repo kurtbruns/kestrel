@@ -15,7 +15,7 @@ import {
   substituteRecipient,
   UNSUB_SENTINEL,
 } from "../src/render/render";
-import { emailOnlyRegionsWhole } from "../src/render/template";
+import { emailOnlyRegionsWhole, finishDocument } from "../src/render/template";
 import {
   DEFAULT_EMAIL_TEMPLATE,
   defaultBranding,
@@ -721,6 +721,69 @@ describe("email-only regions the HTML parser rearranges", () => {
     expect(result.warnings.join(" ")).not.toMatch(/shows the default template/);
     expect(omitEmailOnly(result.html)).toContain("POSTBODY");
     expect(omitEmailOnly(result.html)).not.toContain(">u</a>");
+  });
+});
+
+// A template's text can hold the post and the unsubscribe link while the email a parser
+// makes of it shows neither, so the render reads the email, not the text.
+describe("what a parser leaves out of a template's email (I2)", () => {
+  const input = { post: post(), revision: revision("POSTBODY"), images: [] };
+  const withTemplate = (template: string) =>
+    render(input, config, { ...defaultBranding(), template });
+  const LINK = '<a href="{{ .Email.UnsubscribeURL }}">u</a>';
+
+  it.each([
+    [
+      "the unsubscribe link in a <title> with no <head> around it",
+      "<html><title>{{ .Email.UnsubscribeURL }}</title><body>{{ .Post.Body }}</body></html>",
+    ],
+    [
+      "the post and the link in a <head> that is never closed",
+      "<html><head><title>{{ .Email.UnsubscribeURL }}{{ .Post.Body }}</title><body>x</body></html>",
+    ],
+    ["the link inside a comment", `<html><body>{{ .Post.Body }}<!-- ${LINK} --></body></html>`],
+    [
+      "the link inside a <template> element",
+      `<html><body>{{ .Post.Body }}<template>${LINK}</template></body></html>`,
+    ],
+    [
+      "the post inside a <textarea>",
+      `<html><body><textarea>{{ .Post.Body }}</textarea>${LINK}</body></html>`,
+    ],
+  ])("falls back to the default template with %s", async (_what, template) => {
+    const result = await withTemplate(template);
+    expect(result.warnings.join(" ")).toMatch(
+      /The email template can’t be used, so this shows the default template\. .* doesn’t reach the email’s body/,
+    );
+    expect(result.html).toContain(`href="${UNSUB_SENTINEL}"`);
+    expect(result.html).toMatch(/<p>POSTBODY<\/p>/);
+    expect(result.html).toContain('class="k-outer"');
+  });
+
+  it("keeps a template whose post and link a reader is shown, and freezes no trace of the check", async () => {
+    const result = await withTemplate(`<html><body>{{ .Post.Body }}${LINK}</body></html>`);
+    expect(result.warnings.join(" ")).not.toMatch(/shows the default template/);
+    expect(result.html).toContain(`<p>POSTBODY</p>\n<a href="${UNSUB_SENTINEL}">u</a>`);
+    expect(result.html).not.toContain("kestrel:post");
+  });
+
+  it("puts the preview text after a <body> tag whose attribute holds a >, never inside it", () => {
+    const out = finishDocument('<html><head></head><body data-x="a>b"><p>x</p></body></html>', {
+      subject: "S",
+      preheader: "P",
+    });
+    expect(out).toContain(`<body data-x="a>b">${ARCHIVE_BAR_ANCHOR}<span style=`);
+    expect(out).toContain("P</span><p>x</p>");
+  });
+
+  it("ends the head at its own </head>, not one written in a comment or a <style>", () => {
+    const out = finishDocument(
+      '<html><head><!-- </head> --><style>a::after{content:"</head><body>"}</style></head><body>x</body></html>',
+      { subject: "S", preheader: "" },
+    );
+    expect(out).toContain(
+      '<!-- </head> --><style>a::after{content:"</head><body>"}</style><title>S</title><!--kestrel:head--></head><body><!--kestrel:bar-->',
+    );
   });
 });
 

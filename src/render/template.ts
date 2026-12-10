@@ -125,10 +125,8 @@ export interface DocumentAdditions {
  * does and writes back one `<head>` and one `<body>`, whatever the template spelled.
  */
 export function finishDocument(inlined: string, add: DocumentAdditions): string {
-  const headOpen = /<head\b[^>]*>/i.exec(inlined);
-  const headClose = headOpen ? inlined.indexOf("</head>", headOpen.index) : -1;
-  const bodyOpen = headClose < 0 ? null : /<body\b[^>]*>/i.exec(inlined.slice(headClose));
-  if (!headOpen || headClose < 0 || !bodyOpen) {
+  const at = documentParts(inlined);
+  if (!at) {
     // Not a document the inliner wrote. Send it whole inside one, so the preview text and
     // the page's anchors still have a place.
     return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(
@@ -137,9 +135,8 @@ export function finishDocument(inlined: string, add: DocumentAdditions): string 
       add.preheader,
     )}${inlined}</body></html>`;
   }
-  const headStart = headOpen.index + headOpen[0].length;
+  const { headStart, headClose, bodyStart } = at;
   const head = inlined.slice(headStart, headClose);
-  const bodyStart = headClose + bodyOpen.index + bodyOpen[0].length;
   const charset = /<meta\b[^>]*\bcharset\b/i.test(head) ? "" : '<meta charset="utf-8">';
   const title = /<title[\s>]/i.test(head) ? "" : `<title>${escapeHtml(add.subject)}</title>`;
   const doctype = /^\s*<!doctype/i.test(inlined) ? "" : "<!doctype html>";
@@ -155,6 +152,125 @@ export function finishDocument(inlined: string, add: DocumentAdditions): string 
     preheaderHtml(add.preheader) +
     inlined.slice(bodyStart)
   );
+}
+
+/** Elements whose content is text or inert markup, never something a reader is shown as
+ *  part of the email: a tag-looking run inside one is not a tag. */
+const UNSHOWN_CONTENT = new Set(["script", "style", "title", "textarea", "template"]);
+
+interface DocumentPiece {
+  kind: "comment" | "tag" | "unshown";
+  /** A tag's name, lower case; the element's for unshown content. */
+  name: string;
+  closing: boolean;
+  start: number;
+  /** One past the piece's last character. */
+  end: number;
+}
+
+/**
+ * A serialized document's comments, tags, and the content of elements a reader is never
+ * shown, in order. It reads tags as a parser does where a pattern can't: a `>` inside a
+ * quoted attribute doesn't end a tag, and nothing inside a comment, a `<style>`, a
+ * `<script>`, a `<title>`, a `<textarea>` or a `<template>` is a tag at all.
+ */
+function* documentPieces(html: string): Generator<DocumentPiece> {
+  let i = 0;
+  while (true) {
+    i = html.indexOf("<", i);
+    if (i < 0) {
+      return;
+    }
+    if (html.startsWith("<!--", i)) {
+      const close = html.indexOf("-->", i + 4);
+      const end = close < 0 ? html.length : close + 3;
+      yield { kind: "comment", name: "", closing: false, start: i, end };
+      i = end;
+      continue;
+    }
+    const opened = /^<(\/?)([a-zA-Z][a-zA-Z0-9-]*)/.exec(html.slice(i, i + 80));
+    if (!opened) {
+      i += 1;
+      continue;
+    }
+    let j = i + opened[0].length;
+    let quote = "";
+    for (; j < html.length; j++) {
+      const ch = html[j];
+      if (quote) {
+        quote = ch === quote ? "" : quote;
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === ">") {
+        break;
+      }
+    }
+    const name = (opened[2] ?? "").toLowerCase();
+    const closing = opened[1] === "/";
+    const end = Math.min(j + 1, html.length);
+    yield { kind: "tag", name, closing, start: i, end };
+    i = end;
+    if (!closing && UNSHOWN_CONTENT.has(name)) {
+      const closer = new RegExp(`</${name}\\b`, "gi");
+      closer.lastIndex = i;
+      const found = closer.exec(html);
+      const until = found ? found.index : html.length;
+      if (until > i) {
+        yield { kind: "unshown", name, closing: false, start: i, end: until };
+      }
+      i = until;
+    }
+  }
+}
+
+/** Where a document the inliner wrote divides: the end of its `<head>` tag, the start of
+ *  `</head>`, and the end of the `<body>` tag after it. Null when it has not all three. */
+function documentParts(
+  html: string,
+): { headStart: number; headClose: number; bodyStart: number } | null {
+  let headStart = -1;
+  let headClose = -1;
+  for (const piece of documentPieces(html)) {
+    if (piece.kind !== "tag") {
+      continue;
+    }
+    if (headStart < 0) {
+      if (piece.name === "head" && !piece.closing) {
+        headStart = piece.end;
+      }
+    } else if (headClose < 0) {
+      if (piece.name === "head" && piece.closing) {
+        headClose = piece.start;
+      }
+    } else if (piece.name === "body" && !piece.closing) {
+      return { headStart, headClose, bodyStart: piece.end };
+    }
+  }
+  return null;
+}
+
+/**
+ * What of a rendered email a reader can be shown: its `<body>`, without comments and
+ * without the content of `<script>`, `<style>`, `<title>`, `<textarea>` and `<template>`.
+ * The render looks here for the post and the unsubscribe link (I2): a template's text can
+ * hold both and the email neither, once a parser has read it (a `<title>` before any
+ * `<head>`, a `<head>` never closed, a `<frameset>`).
+ */
+export function shownInBody(html: string): string {
+  const at = documentParts(html);
+  if (!at) {
+    return "";
+  }
+  let out = "";
+  let from = at.bodyStart;
+  for (const piece of documentPieces(html)) {
+    if (piece.kind === "tag" || piece.end <= from) {
+      continue;
+    }
+    out += html.slice(from, Math.max(from, piece.start));
+    from = piece.end;
+  }
+  return out + html.slice(from);
 }
 
 /** The masthead's sans, spelled as every email already sent spells it (I3). */

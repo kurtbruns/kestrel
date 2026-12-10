@@ -461,6 +461,18 @@ describe("email template (wired to the render path)", () => {
     }
   });
 
+  it("refuses a template whose unsubscribe link a parser leaves out of the body, though its text holds it (I2)", async () => {
+    const before = await templateOf();
+    const res = await putSettings({
+      email_template:
+        "<html><title>{{ .Email.UnsubscribeURL }}</title><body>{{ .Post.Body }}</body></html>",
+    });
+    const body = (await res.json()) as { error: string; field?: string; message: string };
+    expect([res.status, body.error, body.field]).toEqual([400, "bad_request", "email_template"]);
+    expect(body.message).toContain("The unsubscribe link doesn’t reach the email’s body");
+    expect(await templateOf()).toEqual(before);
+  });
+
   it("refuses blank template text through the API, as a template missing its required variables, keeping the one in use", async () => {
     const custom = withUnsub();
     expect((await putSettings({ email_template: custom })).status).toBe(200);
@@ -1136,6 +1148,35 @@ describe("the stored settings keep their own shape while the wire is snake_case 
       /<td class="k-pad" style="padding:24px 32px 32px;[^"]*">\s*<div>/,
     );
     expect(send.rendered_html).toContain("</a> stored</div>");
+  });
+
+  it("leaves a scheduled send as frozen when a legacy row is saved, its template written back unchanged included (I3)", async () => {
+    await env.DB.prepare("UPDATE settings SET data = ?, updated_at = 1 WHERE id = 1")
+      .bind(JSON.stringify(STORED_1_12))
+      .run();
+    const send = await frozenSend(Date.now() + 3_600_000);
+    // Neither save asks for the send to be re-made: the template in effect is the same.
+    expect((await putSettings({ test_recipients: ["you@example.com"] })).status).toBe(200);
+    const framed = (await getSettings()).body.settings.email_template;
+    expect((await putSettings({ email_template: framed })).status).toBe(200);
+    const row = await env.DB.prepare("SELECT rendered_html FROM sends WHERE id = ?")
+      .bind(send.id)
+      .first<{ rendered_html: string }>();
+    expect(row?.rendered_html).toBe(send.rendered_html);
+  });
+
+  it("saves a legacy template back unchanged though its old frame carries it past the size cap", async () => {
+    const fragment = `${STORED_1_12.emailTemplate}<!-- ${"x".repeat(39_800)} -->`;
+    expect(fragment.length).toBeLessThan(40_000);
+    await env.DB.prepare("UPDATE settings SET data = ?, updated_at = 1 WHERE id = 1")
+      .bind(JSON.stringify({ ...STORED_1_12, emailTemplate: fragment }))
+      .run();
+    const framed = (await getSettings()).body.settings.email_template;
+    expect(framed.length).toBeGreaterThan(40_000);
+    expect((await putSettings({ email_template: framed })).status).toBe(200);
+    // Any other text over the cap is still refused.
+    expect((await putSettings({ email_template: `${framed} ` })).status).toBe(400);
+    expect((await getSettings()).body.settings.email_template).toBe(framed);
   });
 
   it("writes a save under the stored keys, so a release rolled back still reads it", async () => {

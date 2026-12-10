@@ -135,6 +135,7 @@ function columnTemplate(signed: boolean): string {
   <meta name="supported-color-schemes" content="light dark">
   <title>{{ .Post.Subject }}</title>
   <style>
+    /* Two tables hold the post in a centered column, which Outlook needs. */
 ${PAGE_CSS}${signed ? SIGNOFF_CSS : ""}
     .footer {${signed ? "\n      margin-top: 22px;" : ""}
       font-size: 12px;
@@ -175,7 +176,6 @@ ${PAGE_CSS}${signed ? SIGNOFF_CSS : ""}
   </style>
 </head>
 <body class="k-bg">
-  <!-- Two tables hold the post in a centered column, which Outlook needs. -->
   <table class="k-bg" role="presentation" width="100%" cellpadding="0" cellspacing="0">
     <tr><td class="k-outer" align="center">
     <table class="k-bg column" role="presentation" width="600" cellpadding="0" cellspacing="0">

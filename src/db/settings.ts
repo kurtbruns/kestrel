@@ -622,7 +622,13 @@ export function applyPatch(current: AppSettings, patch: SettingsPatch): AppSetti
     if (typeof patch.email_template !== "string") {
       throw new SettingsFieldError("email_template", "The email template must be text.");
     }
-    if (patch.email_template.length > MAX_TEMPLATE) {
+    // The template in use is exempt: one saved as a fragment reads back with its old frame
+    // written around it, which can carry it past the cap, and saving it back unchanged
+    // changes nothing.
+    if (
+      patch.email_template.length > MAX_TEMPLATE &&
+      patch.email_template !== current.emailTemplate.custom
+    ) {
       throw new SettingsFieldError(
         "email_template",
         `The email template must be ${MAX_TEMPLATE.toLocaleString("en-US")} characters or fewer. Shorten it, then save.`,
