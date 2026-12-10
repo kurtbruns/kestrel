@@ -6412,9 +6412,15 @@ button.set-land-head:hover {
   max-width: 976px;
   margin-inline: auto;
 }
-.tpl-mode {
+.tpl-head-actions {
+  display: flex;
   flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
   margin-left: auto;
+}
+.tpl-head-actions[hidden] {
+  display: none;
 }
 .tpl-mode .wtog-btn {
   font-size: 12.5px;
@@ -6435,9 +6441,6 @@ button.set-land-head:hover {
 .tpl-under .field-hint {
   margin: 0;
   max-width: 72ch;
-}
-.tpl-under button {
-  flex: 0 0 auto;
 }
 @media (max-width: 640px) {
   .tpl-under {

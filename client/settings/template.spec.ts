@@ -229,8 +229,13 @@ describe("template view", () => {
       expect(location.hash).toBe("#/template");
       // The view toggle sits in the page head, outside the card; the card's header holds
       // the name and where it stands.
-      expect($(".page-head-row").lastElementChild?.className).toBe("set-wtog tpl-mode");
-      expect($(".tpl-mode").hidden).toBe(false);
+      const actions = $(".page-head-row").lastElementChild as HTMLElement;
+      expect(actions.className).toBe("tpl-head-actions");
+      expect(actions.hidden).toBe(false);
+      expect([...actions.children].map((el) => el.id || el.className)).toEqual([
+        "tplTest",
+        "set-wtog tpl-mode",
+      ]);
       const header = $(".set-tpl-sample .set-preview-bar");
       expect(header.contains($("#tplModePreview"))).toBe(false);
       expect(header.contains($("#tplNameLbl"))).toBe(true);
@@ -245,7 +250,9 @@ describe("template view", () => {
       $("#tplNameLbl").click();
       expect(document.querySelector(".menu")).toBeNull();
       expect($("#tplTestLbl").textContent).toBe("Send test email");
-      expect($(".tpl-under").contains($("#tplTest"))).toBe(true);
+      // The test button is in the page head, clear of the save bar, not under the card.
+      expect($(".tpl-head-actions").contains($("#tplTest"))).toBe(true);
+      expect($(".tpl-under").children).toHaveLength(1);
       expect(editorOpen()).toBe(false);
       // The name stands in for the sample's label, and the page carries one note, not two.
       expect(document.querySelector(".set-preview-lbl")).toBeNull();
@@ -845,7 +852,9 @@ describe("template view", () => {
       expect($(".tpl-split .set-preview-lbl").textContent).toBe("Sample email");
       // Under the card: where the working copy stands, and the test button. No note here.
       expect($$(".tpl-under .field-hint").map((el) => el.id)).toEqual(["tplStatus"]);
-      expect($(".tpl-under").contains($("#tplTest"))).toBe(true);
+      // The test button is in the page head, clear of the save bar, not under the card.
+      expect($(".tpl-head-actions").contains($("#tplTest"))).toBe(true);
+      expect($(".tpl-under").children).toHaveLength(1);
       expect(document.querySelector("#tplBody .set-note")).toBeNull();
       expect($("#tplHl code").textContent).toContain("{{ .Post.Body }}");
       expect($$("#tplHl .cx-var")).toHaveLength(2); // the two tokens, highlighted

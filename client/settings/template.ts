@@ -288,8 +288,10 @@ interface TemplateSaved {
   remade: SettingsSavedResponse["remade"];
 }
 
-/** Preview | Edit, in the page head, where it stays put while the page under it changes width. */
-const MODE_TOGGLE = html`<span class="set-wtog tpl-mode" role="group" aria-label="View" hidden><button type="button" class="wtog-btn" id="tplModePreview" aria-pressed="false">Preview</button><button type="button" class="wtog-btn" id="tplModeEdit" aria-pressed="false">Edit</button></span>`;
+/** The page head's controls, the test button and then Preview | Edit: there they stay put
+ *  while the page under them changes width, clear of the save bar, and the toggle is last so
+ *  the test button's changing label never moves it. Hidden until the page has loaded. */
+const HEAD_ACTIONS = html`<span class="tpl-head-actions" hidden><button type="button" class="secondary" id="tplTest">${icon("send")}<span id="tplTestLbl">Send test email</span></button><span class="set-wtog tpl-mode" role="group" aria-label="View"><button type="button" class="wtog-btn" id="tplModePreview" aria-pressed="false">Preview</button><button type="button" class="wtog-btn" id="tplModeEdit" aria-pressed="false">Edit</button></span></span>`;
 
 /** The sample email's card: a header strip with `lead` at its left and the width toggle at
  *  its right, over the framed sample. */
@@ -311,11 +313,6 @@ function sampleHtml(lead: Html): Html {
     </div>`;
 }
 
-/** The row under the card: a line of text and the test button. */
-function underHtml(line: Html): Html {
-  return html`<div class="tpl-under">${line}<button type="button" class="secondary" id="tplTest">${icon("send")}<span id="tplTestLbl">Send test email</span></button></div>`;
-}
-
 /**
  * The Email template page (top-level "Template" nav item). Preview and Edit are two views
  * of one working copy of the template: Preview is the sample email, Edit is the code beside
@@ -334,7 +331,7 @@ export async function renderTemplate(
   setTitle(signal, "Template");
   setHtml(
     root,
-    html`<div class="tpl-page"><div class="page-head"><div class="page-head-row"><h1>Email template</h1><span id="tplInUse"></span>${MODE_TOGGLE}</div><p class="set-lede set-page-lede">The template is the whole email: an HTML document with a <code>&lt;style&gt;</code> block and <code>{{ variables }}</code> Kestrel fills in. Your post’s Markdown is rendered into <code>{{ .Post.Body }}</code>.<span id="tplWait"></span></p></div><div id="tplBody" class="muted">Loading…</div></div>`,
+    html`<div class="tpl-page"><div class="page-head"><div class="page-head-row"><h1>Email template</h1><span id="tplInUse"></span>${HEAD_ACTIONS}</div><p class="set-lede set-page-lede">The template is the whole email: an HTML document with a <code>&lt;style&gt;</code> block and <code>{{ variables }}</code> Kestrel fills in. Your post’s Markdown is rendered into <code>{{ .Post.Body }}</code>.<span id="tplWait"></span></p></div><div id="tplBody" class="muted">Loading…</div></div>`,
   );
   const bodyEl = $("#tplBody", root);
   let data: SettingsResponse;
@@ -428,7 +425,7 @@ export async function renderTemplate(
   // What the painted view repaints after a change; set by each paint.
   let refresh = () => {};
 
-  /** What both views share: the sample, the width toggle, the test button. */
+  /** What both views share: the sample and its width toggle. */
   function wireShared() {
     const frameEl = $<HTMLIFrameElement>("#tplPreview", bodyEl);
     preview = mountSampleEmailPreview(
@@ -450,7 +447,6 @@ export async function renderTemplate(
         preview.repaint();
       };
     }
-    $<HTMLButtonElement>("#tplTest", bodyEl).onclick = openTestDialog;
   }
 
   /** Flip the view. Each has its own address, so a reload and the browser's Back keep it;
@@ -477,8 +473,8 @@ export async function renderTemplate(
   // A test always sends the SAVED template (what will ship, I5). When there is an unsaved
   // change the button says so plainly: it saves first, then sends.
   function paintTestButton() {
-    $("#tplTestLbl", bodyEl).textContent = isDirty() ? "Save & send test" : "Send test email";
-    $<HTMLButtonElement>("#tplTest", bodyEl).title = isDirty()
+    $("#tplTestLbl", root).textContent = isDirty() ? "Save & send test" : "Send test email";
+    $<HTMLButtonElement>("#tplTest", root).title = isDirty()
       ? "Saves your changes first, then sends: a test always reflects the saved template that will ship."
       : "Sends a sample post through the saved template so you can see it in a real inbox.";
   }
@@ -487,7 +483,8 @@ export async function renderTemplate(
   const modeEdit = $<HTMLButtonElement>("#tplModeEdit", root);
   modePreview.onclick = () => show("preview");
   modeEdit.onclick = () => show("edit");
-  $(".tpl-mode", root).hidden = false;
+  $<HTMLButtonElement>("#tplTest", root).onclick = openTestDialog;
+  $(".tpl-head-actions", root).hidden = false;
 
   function paint() {
     scope.abort();
@@ -509,7 +506,7 @@ export async function renderTemplate(
       html`${sampleHtml(
         html`<span class="tpl-pick"><span class="tpl-name" id="tplNameLbl"></span><span class="set-preview-dot" id="tplStatus"></span></span>`,
       )}
-      ${underHtml(html`<p class="field-hint">Every post is sent in this template, so a change reaches scheduled posts too, after you confirm. Sent emails never change. Mail apps each draw an email their own way, so send yourself a test.</p>`)}`,
+      <div class="tpl-under"><p class="field-hint">Every post is sent in this template, so a change reaches scheduled posts too, after you confirm. Sent emails never change. Mail apps each draw an email their own way, so send yourself a test.</p></div>`,
     );
     wireShared();
     refresh = () => {
@@ -555,7 +552,7 @@ export async function renderTemplate(
         </div>
         ${sampleHtml(html`<span class="set-preview-titles"><span class="set-preview-lbl">Sample email</span><span class="set-preview-dot">Follows the editor as you type</span></span>`)}
       </div>
-      ${underHtml(html`<p class="field-hint" id="tplStatus"></p>`)}
+      <div class="tpl-under"><p class="field-hint" id="tplStatus"></p></div>
       <div class="set-card set-tpl-varcard">
         <div class="set-card-pad">
           <div class="set-tpl-varhead">
