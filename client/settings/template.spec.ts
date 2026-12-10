@@ -208,6 +208,10 @@ describe("template view", () => {
       expect($("#tplTestLbl").textContent).toBe("Send test email");
       expect($(".tpl-under #tplEdit span").textContent).toBe("Edit template");
       expect(editorOpen()).toBe(false);
+      // The name stands in for the sample's label, and the page carries one note, not two.
+      expect(document.querySelector(".set-preview-lbl")).toBeNull();
+      expect($$(".tpl-under .field-hint")).toHaveLength(1);
+      expect(document.querySelector("#tplBody .set-note")).toBeNull();
       expect(document.querySelector(".set-tpl-var")).toBeNull();
       const doc = loadSample();
       expect(doc.querySelector("table.signoff .name")?.textContent).toBe("Birds Weekly");
@@ -486,6 +490,11 @@ describe("template view", () => {
       expect($("#tplInUse").textContent).toContain("No posts scheduled");
       expect($(".tpl-split").contains(editor())).toBe(true);
       expect($(".tpl-split").contains($("#tplPreview"))).toBe(true);
+      // One card holds both panes, with the required pills at the code pane's foot.
+      expect($$("#tplBody .tpl-split.set-card")).toHaveLength(1);
+      expect(document.querySelector(".tpl-split .set-card")).toBeNull();
+      expect($(".tpl-pane-code").lastElementChild?.className).toBe("set-tpl-required");
+      expect($(".tpl-split .set-preview-lbl").textContent).toBe("Sample email");
       expect($("#tplHl code").textContent).toContain("{{ .Post.Body }}");
       expect($$("#tplHl .cx-var")).toHaveLength(2); // the two tokens, highlighted
       expect($("#tplGutter").textContent).toBe("1\n2\n");

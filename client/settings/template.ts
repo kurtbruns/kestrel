@@ -290,15 +290,16 @@ interface TemplateSaved {
   remade: SettingsSavedResponse["remade"];
 }
 
-/** The sample's header strip: its label, an optional template picker, the width toggle, and the test button. */
+/** The sample's header strip: the template picker, or the sample's label where there is none
+ *  (the editor), then the width toggle and the test button. */
 function sampleHtml(picker: Html | null): Html {
   return html`
     <div class="set-preview set-tpl-sample">
       <div class="set-preview-bar">
-        <span class="set-preview-titles">
-          <span class="set-preview-lbl">Sample email</span>
-          ${picker ?? html`<span class="set-preview-dot">Follows the editor as you type, with sample content</span>`}
-        </span>
+        ${
+          picker ??
+          html`<span class="set-preview-titles"><span class="set-preview-lbl">Sample email</span><span class="set-preview-dot">Follows the editor as you type</span></span>`
+        }
         <span class="set-preview-actions">
           <span class="set-wtog" role="group" aria-label="Preview width">
             <button type="button" class="wtog-btn" data-width="desktop" aria-label="Desktop" aria-pressed="true">${icon("desktop")}<span class="wtog-lbl">Desktop</span></button>
@@ -425,10 +426,9 @@ export async function renderTemplate(
         html`<span class="tpl-pick"><button type="button" class="ghost set-menu-btn tpl-name" id="tplName" aria-haspopup="menu" aria-expanded="false" aria-label="Choose a template"><span id="tplNameLbl"></span><span class="set-menu-caret"></span></button><span class="set-preview-dot" id="tplStatus"></span></span>`,
       )}
       <div class="tpl-under">
-        <p class="field-hint">Kestrel uses one template for every post. Your post’s Markdown fills the body, and email clients render differently, so send yourself a test to see it in a real inbox.</p>
+        <p class="field-hint">Every post is sent in this template, so a change reaches scheduled posts too, after you confirm. Sent emails never change. Mail apps each draw an email their own way, so send yourself a test.</p>
         <button type="button" class="secondary" id="tplEdit">${icon("editable")}<span>Edit template</span></button>
-      </div>
-      <div class="set-note">${icon("info")}<span>Saving a change while posts are scheduled applies it to their emails too, after you confirm, so nothing scheduled goes out on an older look; their content stays as it was. Sent emails are archived exactly as they went out and never change.</span></div>`,
+      </div>`,
     );
     wireSample();
     const nameBtn = $<HTMLButtonElement>("#tplName", bodyEl);
@@ -518,20 +518,13 @@ export async function renderTemplate(
         <button type="button" class="ghost" id="tplBack"><span aria-hidden="true">←</span> Template</button>
         <div class="tpl-edit-titles"><h2 id="tplEditTitle"></h2><p class="field-hint" id="tplEditSub"></p></div>
       </div>
-      <div class="tpl-split">
-        <div class="set-card tpl-split-code">
-          <div class="set-card-pad">
-            <div class="set-tpl-block">
+      <div class="set-card tpl-split">
+        <div class="tpl-pane-code">
               <div class="set-tpl-editor-head">
                 <div class="set-tpl-tools">
                   <button type="button" class="ghost set-menu-btn" id="tplExamplesBtn" aria-haspopup="menu" aria-expanded="false"><span>Start over from</span><span class="set-menu-caret"></span></button>
                   <button type="button" class="set-icon-btn" id="tplLineNums" aria-pressed="false" title="Show line numbers" aria-label="Show line numbers">${icon("lines")}</button>
                   <button type="button" class="ghost" id="tplCopyAll" title="Copy the whole template to the clipboard" aria-label="Copy the whole template">${copyFace()}</button>
-                </div>
-                <div class="set-tpl-required" aria-label="Required variables">
-                  <span class="set-req-lbl">Required</span>
-                  <span class="set-req-pill" id="reqBody"><span class="dot"></span>{{ .Post.Body }}</span>
-                  <span class="set-req-pill" id="reqUnsub"><span class="dot"></span>{{ .Email.UnsubscribeURL }}</span>
                 </div>
               </div>
               <div class="set-tpl-editor-wrap" id="tplEditorWrap">
@@ -544,9 +537,11 @@ export async function renderTemplate(
                 </div>
               </div>
               <div class="set-tpl-msgs" id="tplMsgs" hidden></div>
-            </div>
-          </div>
-          <div class="set-note">${icon("info")}<span>This is the whole email, sent as written: Kestrel adds only the hidden preview text. Save and Discard are in the bar at the bottom of the page.</span></div>
+                <div class="set-tpl-required" aria-label="Required variables">
+                  <span class="set-req-lbl">Required</span>
+                  <span class="set-req-pill" id="reqBody"><span class="dot"></span>{{ .Post.Body }}</span>
+                  <span class="set-req-pill" id="reqUnsub"><span class="dot"></span>{{ .Email.UnsubscribeURL }}</span>
+                </div>
         </div>
         ${sampleHtml(null)}
       </div>

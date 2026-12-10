@@ -6384,33 +6384,35 @@ button.set-land-head:hover {
 .set-tpl-block {
   margin-top: 0;
 }
-/* The Template page (DESIGN §8). The template's name on the sample's header is the menu
-   that picks one, so it reads as the sample's title, with its standing beside it. */
+/* The Template page (DESIGN §8). The template's name leads the sample's header and is the
+   menu that picks one, with its standing beside it, on the one row the header's other
+   controls sit on. */
 .tpl-pick {
   display: flex;
-  align-items: baseline;
+  flex: 1 1 0;
+  align-items: center;
   gap: 10px;
-  flex-wrap: wrap;
   min-width: 0;
 }
 .tpl-name {
-  margin-left: -8px;
-  padding: 2px 8px;
-  font-size: 15px;
+  flex: 0 0 auto;
   font-weight: 650;
   color: var(--fg);
 }
-/* Under the sample: what the page is for, and the way into the editor. */
+.tpl-pick .set-preview-dot {
+  font-size: 12px;
+  min-width: 0;
+}
+/* Under the sample: the one note the page carries, and the way into the editor. */
 .tpl-under {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 16px;
 }
 .tpl-under .field-hint {
   margin: 0;
-  max-width: 62ch;
+  max-width: 72ch;
 }
 .tpl-under button {
   flex: 0 0 auto;
@@ -6421,8 +6423,9 @@ button.set-land-head:hover {
     align-items: stretch;
   }
 }
-/* The editor, in place of the page: the way back and which template this is, then the code
-   beside its live sample. One column where the pane is too narrow for two. */
+/* The editor, in place of the page: the way back and which template this is, then one card
+   holding the code and its live sample as two panes with a rule between them, each under a
+   header strip of the same height. One above the other where the pane is too narrow for two. */
 .tpl-edit-head {
   display: flex;
   align-items: center;
@@ -6446,25 +6449,89 @@ button.set-land-head:hover {
 .tpl-edit-titles .field-hint {
   margin: 2px 0 0;
 }
+/* The card is as tall as the window leaves room for, above the save bar, and each pane
+   scrolls inside it, so the code and the sample stay side by side however long either is. */
 .tpl-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-  margin-bottom: 16px;
+  grid-template-rows: minmax(0, 1fr);
+  height: clamp(480px, calc(100vh - 250px), 960px);
 }
-.tpl-split > * {
+.tpl-pane-code {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--syntax-bg);
+}
+.tpl-split .set-tpl-editor-head {
+  flex: 0 0 auto;
+  min-height: 53px;
   margin: 0;
+  padding: 8px 14px;
+  background: var(--sunken);
+  border-bottom: 1px solid var(--line);
 }
 .tpl-split .set-tpl-editor-wrap {
-  height: 560px;
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+  resize: none;
+  border: 0;
+  border-radius: 0;
+}
+.tpl-split .set-tpl-msgs {
+  margin: 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+/* The two variables a template can't go without, as the code pane's foot, so the toolbar
+   above stays one row at half the page's width. */
+.tpl-split .set-tpl-required {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  background: var(--sunken);
+  border-top: 1px solid var(--line);
+}
+.tpl-split .set-preview {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--chip);
+}
+.tpl-split .set-preview-bar {
+  flex: 0 0 auto;
+}
+.tpl-split .set-email-stage {
+  flex: 1 1 0;
+  min-height: 0;
+  align-items: flex-start;
+  overflow: auto;
+}
+.tpl-split .set-preview-bar {
+  min-height: 53px;
 }
 @media (max-width: 1180px) {
   .tpl-split {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    height: auto;
   }
   .tpl-split .set-tpl-editor-wrap {
+    flex: 0 0 auto;
     height: 420px;
+  }
+  .tpl-split .set-email-stage {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+  .tpl-split .set-preview {
+    border-left: 0;
+    border-top: 1px solid var(--line);
   }
 }
 .set-tpl-editor-head {
