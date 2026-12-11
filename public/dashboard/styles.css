@@ -6431,6 +6431,10 @@ button.set-land-head:hover {
   font-weight: 650;
   color: var(--fg);
 }
+/* The caret is the one mark at rest that this heading opens, so it is as strong as the name. */
+.tpl-name .set-menu-caret {
+  opacity: 1;
+}
 .tpl-under {
   margin: 14px 0 16px;
   max-width: 72ch;
