@@ -32,7 +32,7 @@ Fix a gap in its own PR first, or ask the maintainer when the fix is a decision.
 
 On a branch off `origin/main`:
 
-1. Rename `## [Unreleased]` to `## [X.Y.Z] - <today>`, and add a fresh, empty `## [Unreleased]` above it that keeps the HTML comment hint.
+1. Rename `## [Unreleased]` to `## [X.Y.Z] - <today>`, and add a fresh, empty `## [Unreleased]` above it that keeps the HTML comment hint. Complete the release's **Upgrading from…** block as `.claude/rules/changelog.md` lays it out: the guide's link at this tag, the migrations and settings from the tree, the changed files of `template/claude/`, and every entry that carries an action.
 2. `npm version X.Y.Z --no-git-tag-version` (bumps `package.json` and `package-lock.json` together, no commit, no tag), then the client's to match: `npm version X.Y.Z --no-git-tag-version --prefix packages/kestrel`. The two packages always carry one version.
 3. At the bottom of `CHANGELOG.md`, point `[Unreleased]` at `compare/vX.Y.Z...HEAD` and add `[X.Y.Z]: …/releases/tag/vX.Y.Z`.
 4. Run the gate: `npm test`, `npm run typecheck`, `npm run check:package`, `npm run check`.
@@ -44,8 +44,8 @@ On a branch off `origin/main`:
 
 Each PR was reviewed against its own issue, so nothing has yet read the places where they meet: a line a later PR made untrue, a name it changed, an upgrade step two PRs each half-described. This review reads the release as an operator and a publisher will get it. Give it to a subagent with a fresh read, pointed at the release branch and the last tag, and have it report findings with line numbers and replacement text:
 
-- **The CHANGELOG as one story:** no two lines contradicting, no name a later PR changed, nothing missing that an operator or publisher would notice.
-- **The Upgrading paragraph as an operator coming from the last release:** every step there, in the order they run them. Then as one coming from two or more releases back, installing only this one: nothing it removes or renames that an older skill or guide reads is left out of the paragraph (`.claude/rules/changelog.md`).
+- **The CHANGELOG as one story:** each entry in the rule's shape and trimmed to it, no two entries contradicting, no name a later PR changed, nothing missing that an operator or publisher would notice.
+- **The Upgrading block as an operator coming from the last release:** its migrations, settings, and context files match the tree, every entry with an action is listed by the words it opens with, and each action says exactly what to do. Then as one coming from two or more releases back, installing only this one: nothing it removes or renames that an older skill or guide reads is left out of the block (`.claude/rules/changelog.md`).
 - **The documents end to end where the release changed them:** the docs, `docs/SPEC.md`, `docs/DESIGN.md`, the API reference, `template/claude/`, and the MCP instructions.
 - **A fresh instance and an upgraded one in local development:** one scaffolded new, and one migrated from the last release's schema with data in it.
 
