@@ -374,7 +374,7 @@ export async function renderTemplate(
       return isDirty() ? "Kept current by Kestrel." : "In use. Kept current by Kestrel.";
     }
     return isDirty()
-      ? "Custom. Kestrel releases don’t change it."
+      ? "Kestrel releases don’t change it."
       : "In use. Kestrel releases don’t change it.";
   }
   /** What the save bar adds to its message. There is one template, so saving a built-in over
@@ -396,9 +396,8 @@ export async function renderTemplate(
       ${SAMPLE_PANE}
       <div class="tpl-pane-code">
         <div class="set-tpl-editor-head">
-          <span class="set-preview-titles"><span class="set-preview-lbl">Email template</span><span class="set-preview-dot" id="tplStatus"></span></span>
+          <span class="set-preview-titles"><button type="button" class="tpl-name" id="tplName" aria-haspopup="menu" aria-expanded="false" aria-labelledby="tplNameLbl" aria-describedby="tplStatus"><span class="set-menu-btn tpl-name-row"><span id="tplNameLbl"></span><span class="set-menu-caret"></span></span><span class="set-preview-dot" id="tplStatus"></span></button></span>
           <div class="set-tpl-tools">
-            <button type="button" class="ghost set-menu-btn tpl-name" id="tplName" aria-haspopup="menu" aria-expanded="false" aria-label="Choose a template"><span id="tplNameLbl"></span><span class="set-menu-caret"></span></button>
             <button type="button" class="set-icon-btn" id="tplLineNums" aria-pressed="false" title="Show line numbers" aria-label="Show line numbers">${icon("lines")}</button>
             <button type="button" class="ghost" id="tplCopyAll" title="Copy the whole template to the clipboard" aria-label="Copy the whole template">${copyFace()}</button>
           </div>
@@ -586,6 +585,7 @@ export async function renderTemplate(
         onClick: () => load(b.html),
       })),
       signal,
+      { align: "start" },
     );
   // Line numbers: hidden by default; the toolbar toggle shows them and the choice is
   // remembered per browser (a lightweight convenience — safe to lose).

@@ -6401,9 +6401,33 @@ button.set-land-head:hover {
   box-sizing: border-box;
   min-height: 45px;
 }
+/* The template's name over its standing heads the code pane, and the two together are the
+   template menu's trigger (DESIGN §3): text in the bar's own surface, so it reads as the
+   pane's title, with a caret beside the name and a hover tint over both lines saying it
+   opens. Pulled out by its own padding so the text stands where a label's would. */
 .tpl-name {
-  flex: 0 0 auto;
-  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: flex-start;
+  gap: 1px;
+  max-width: calc(100% + 8px);
+  margin: -4px -8px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.tpl-name:hover,
+.tpl-name[aria-expanded="true"] {
+  background: var(--hover);
+}
+/* The ring sits on the button's edge, inside the bar. */
+.tpl-name:focus-visible {
+  outline-offset: 0;
+}
+.tpl-name-row {
+  font-size: 13.5px;
   font-weight: 650;
   color: var(--fg);
 }

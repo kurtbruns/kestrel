@@ -242,11 +242,12 @@ describe("template view", () => {
         "set-tpl-tools",
       ]);
       const titles = $(".set-tpl-editor-head .set-preview-titles");
-      expect(titles.children[0]?.textContent).toBe("Email template");
-      expect(titles.children[1]?.id).toBe("tplStatus");
-      expect(titles.children.length).toBe(2);
+      // The template's name over where the copy stands heads the pane, and both are the menu's trigger.
+      expect([...titles.children].map((el) => el.id)).toEqual(["tplName"]);
+      expect($("#tplName").contains($("#tplNameLbl"))).toBe(true);
+      expect($("#tplName").contains($("#tplStatus"))).toBe(true);
+      expect(document.querySelector(".set-tpl-editor-head .set-preview-lbl")).toBeNull();
       expect([...$(".set-tpl-tools").children].map((el) => el.id)).toEqual([
-        "tplName",
         "tplLineNums",
         "tplCopyAll",
       ]);
@@ -321,8 +322,12 @@ describe("template view", () => {
     it("lists exactly the three built-in templates, marking the one in use, each with what it looks like", async () => {
       await open(routes(builtIn));
       const btn = $("#tplName");
-      expect(btn.getAttribute("aria-label")).toBe("Choose a template");
-      expect(btn.contains($("#tplNameLbl"))).toBe(true);
+      // Named by the name alone and described by the standing line, though it holds both, so
+      // a screen reader says which template it is, that it opens a menu, then where it stands.
+      expect(btn.getAttribute("aria-label")).toBeNull();
+      expect(btn.getAttribute("aria-labelledby")).toBe("tplNameLbl");
+      expect($("#tplNameLbl").textContent).toBe("Signed template");
+      expect(btn.getAttribute("aria-describedby")).toBe("tplStatus");
       btn.click();
       expect(btn.getAttribute("aria-expanded")).toBe("true");
       expect(menuLabels()).toEqual(["Signed · in use", "Plain", "Bare bones"]);
@@ -478,7 +483,7 @@ describe("template view", () => {
       $(".menu-overlay").click();
       // Theirs is not what an edit goes back to: one made now is over Signed.
       typeInto(editor(), SIGNED_EDITED);
-      expect(readings()).toEqual(["Custom template", "Custom. Kestrel releases don’t change it."]);
+      expect(readings()).toEqual(["Custom template", "Kestrel releases don’t change it."]);
       $("#savebarDiscard").click();
       expect(editor().value).toBe(SIGNED);
       expect(fake.unhandled).toEqual([]);
@@ -642,27 +647,27 @@ describe("template view", () => {
     it("the custom template, edited: Custom, which releases don't change", async () => {
       await open();
       typeInto(editor(), `${TEMPLATE}<!-- v2 -->`);
-      expect(readings()).toEqual(["Custom template", "Custom. Kestrel releases don’t change it."]);
+      expect(readings()).toEqual(["Custom template", "Kestrel releases don’t change it."]);
     });
 
     it("a built-in in use, edited: Custom, and saving makes it the custom template releases don’t change", async () => {
       await open(routes(builtIn));
       typeInto(editor(), SIGNED_EDITED);
-      expect(readings()).toEqual(["Custom template", "Custom. Kestrel releases don’t change it."]);
+      expect(readings()).toEqual(["Custom template", "Kestrel releases don’t change it."]);
     });
 
     it("a built-in loaded over the custom template in use and then edited is Custom: no name of where it came from", async () => {
       await open();
       choose("Signed");
       typeInto(editor(), SIGNED_EDITED);
-      expect(readings()).toEqual(["Custom template", "Custom. Kestrel releases don’t change it."]);
+      expect(readings()).toEqual(["Custom template", "Kestrel releases don’t change it."]);
     });
 
     it("another built-in loaded over a built-in in use and then edited is Custom, whichever it was loaded from", async () => {
       await open(routes(builtIn));
       choose("Plain");
       typeInto(editor(), `${PLAIN}<!-- mine -->`);
-      expect(readings()).toEqual(["Custom template", "Custom. Kestrel releases don’t change it."]);
+      expect(readings()).toEqual(["Custom template", "Kestrel releases don’t change it."]);
     });
 
     it("the publisher's own text typed over with a built-in's, word for word: that built-in, not an edit", async () => {
@@ -750,7 +755,7 @@ describe("template view", () => {
       await open(routes(custom, [putFor(custom)]));
       choose("Signed");
       typeInto(editor(), SIGNED_EDITED);
-      expect(readings()).toEqual(["Custom template", "Custom. Kestrel releases don’t change it."]);
+      expect(readings()).toEqual(["Custom template", "Kestrel releases don’t change it."]);
       $("#savebarSave").click();
       expect(document.querySelector(".modal")).toBeNull();
       await vi.advanceTimersByTimeAsync(0);
@@ -937,7 +942,7 @@ describe("template view", () => {
       expect(bar().classList.contains("is-error")).toBe(true);
       expect($(".savebar-msg").textContent).toMatch(/no unsubscribe link/);
       expect(editor().value).toBe("<div>{{ .Post.Body }}</div>");
-      expect(readings()).toEqual(["Custom template", "Custom. Kestrel releases don’t change it."]);
+      expect(readings()).toEqual(["Custom template", "Kestrel releases don’t change it."]);
       expect($("#toasts").textContent).toBe(""); // the bar says it; no toast over it
     });
 
