@@ -338,9 +338,9 @@ describe("leaving a page with unsaved edits", () => {
       await at("#/subscribers");
       expect(confirm).toHaveBeenCalledTimes(1);
       expect(location.hash).toBe("#/template");
-      expect($("#tplNameLbl").textContent).toBe("Plain");
+      expect($("#tplNameLbl").textContent).toBe("Plain template");
       $("#savebarDiscard").click();
-      expect($("#tplNameLbl").textContent).toBe("Signed");
+      expect($("#tplNameLbl").textContent).toBe("Signed template");
       expect(unloadCancelled()).toBe(false);
       await at("#/subscribers");
       expect(confirm).toHaveBeenCalledTimes(1);
@@ -356,7 +356,7 @@ describe("leaving a page with unsaved edits", () => {
       expect(fake.calls.filter((c) => c.method === "PUT").map((c) => c.json())).toEqual([
         { email_template: builtInTemplateHtml("plain") },
       ]);
-      expect($("#tplNameLbl").textContent).toBe("Plain");
+      expect($("#tplNameLbl").textContent).toBe("Plain template");
       expect(bar().classList.contains("show")).toBe(false);
       expect(unloadCancelled()).toBe(false);
     });

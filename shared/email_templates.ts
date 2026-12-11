@@ -259,6 +259,23 @@ export function builtInTemplateHtml(name: BuiltInTemplateName): string {
   return found.html;
 }
 
+/** Text as the built-in match reads it: line endings as one kind, nothing at its ends. */
+function settled(text: string): string {
+  return text.replace(/\r\n?/g, "\n").trim();
+}
+
+/**
+ * The built-in a template's text is, or undefined for the publisher's own (SPEC §9). The
+ * text is a built-in when it reads the same apart from line endings and whitespace at its
+ * ends: a template saved to a file and written back gains a final newline, or CRLF on
+ * Windows, and that must not quietly stop a publication following its built-in. The editor
+ * and the Worker both ask here, so they name a template the same way.
+ */
+export function builtInMatching(text: string): BuiltInTemplate | undefined {
+  const wanted = settled(text);
+  return BUILT_IN_TEMPLATES.find((t) => settled(t.html) === wanted);
+}
+
 /** What a template is called on the Template page and in its messages. */
 export function templateLabel(name: EmailTemplateName): string {
   return BUILT_IN_TEMPLATES.find((t) => t.name === name)?.label ?? CUSTOM_TEMPLATE_LABEL;

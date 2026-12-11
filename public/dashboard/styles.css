@@ -6623,6 +6623,12 @@ button.set-land-head:hover {
 .set-tpl-editor:focus {
   outline: none;
 }
+.set-tpl-editor::selection {
+  /* As in the post editor: the textarea's own text is transparent, so the selection is a
+     tint over the highlighted code beneath, never the browser's own, which is a solid
+     block that hides the code in dark mode. */
+  background: var(--accent-soft);
+}
 /* With line numbers on, the gutter takes its place beside the code. */
 .set-tpl-editor-wrap.show-lines .set-tpl-gutter {
   display: block;
