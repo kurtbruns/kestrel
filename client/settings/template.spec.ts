@@ -1101,7 +1101,7 @@ describe("template view", () => {
       // The edit's input event is what the highlight, the sample, and the save bar follow.
       expect($("#tplHl code").textContent).toBe(`${editor().value}\n`);
       expect(doc.querySelector(".email.mine")).not.toBeNull();
-      expect($("#tplNameLbl").textContent).toBe("Custom");
+      expect($("#tplNameLbl").textContent).toBe("Custom template");
       expect(barShown()).toBe(true);
       expect($("#tplTestLbl").textContent).toBe("Save & send test");
       expect(fake.unhandled).toEqual([]);
