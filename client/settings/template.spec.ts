@@ -440,6 +440,17 @@ describe("template view", () => {
       expect(barMsg()).toBe("You have unsaved changes.");
     });
 
+    it("names text that is a built-in but for a final newline as that built-in, as the server will (SPEC §9)", async () => {
+      await open(routes(custom));
+      // What pasting a file's contents leaves in the editor.
+      typeInto(editor(), `${SIGNED}\n`);
+      expect(readings()).toEqual(["Signed template", "Kept current by Kestrel."]);
+      expect(barMsg()).toBe(
+        "You have unsaved changes. Saving replaces your custom template with Signed.",
+      );
+      expect(fake.unhandled).toEqual([]);
+    });
+
     it("saving Signed loaded over the publisher's own template writes Signed's HTML, with no dialog, and theirs is gone (SPEC §9)", async () => {
       await open(routes(custom, [putFor(custom)]));
       choose("Signed");
