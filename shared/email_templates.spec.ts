@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BUILT_IN_TEMPLATES,
+  builtInMatching,
   builtInTemplateHtml,
   CUSTOM_TEMPLATE_LABEL,
   DEFAULT_TEMPLATE_NAME,
@@ -198,5 +199,28 @@ describe("the frame around a template saved as a fragment (SPEC §9)", () => {
   it("gives the same text for the same fragment, so a row read twice is one template", () => {
     expect(frameLegacyTemplate(fragment)).toBe(frameLegacyTemplate(fragment));
     expect(frameLegacyTemplate("a")).not.toBe(frameLegacyTemplate("b"));
+  });
+});
+
+describe("which built-in a template's text is (SPEC §9)", () => {
+  it("is the built-in it reads the same as, each by its own name", () => {
+    for (const t of BUILT_IN_TEMPLATES) {
+      expect(builtInMatching(t.html)?.name, t.name).toBe(t.name);
+    }
+  });
+
+  it("sets aside line endings and whitespace at the text's ends, which a file adds", () => {
+    const signed = html("signed");
+    expect(builtInMatching(`${signed}\n`)?.name).toBe("signed");
+    expect(builtInMatching(`\n  ${signed}\n\n`)?.name).toBe("signed");
+    expect(builtInMatching(signed.replace(/\n/g, "\r\n"))?.name).toBe("signed");
+    expect(builtInMatching(signed.replace(/\n/g, "\r"))?.name).toBe("signed");
+  });
+
+  it("is the publisher's own for any other difference, a space inside the text included", () => {
+    const signed = html("signed");
+    expect(builtInMatching(signed.replace("</body>", " </body>"))).toBeUndefined();
+    expect(builtInMatching(signed.replace("#3355cc", "#3355cd"))).toBeUndefined();
+    expect(builtInMatching("")).toBeUndefined();
   });
 });

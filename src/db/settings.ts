@@ -20,6 +20,7 @@
 import { isValidEmail, normalizeEmail } from "../../shared/email";
 import {
   BUILT_IN_TEMPLATES,
+  builtInMatching,
   DEFAULT_TEMPLATE_NAME,
   type EmailTemplateName,
   frameLegacyTemplate,
@@ -635,10 +636,11 @@ export function applyPatch(current: AppSettings, patch: SettingsPatch): AppSetti
       );
     }
     // Text that is a built-in word for word is that built-in, so a client that reads the
-    // template and writes it back unchanged keeps following it and its later fixes. Any
+    // template and writes it back unchanged keeps following it and its later fixes, a
+    // final newline or other line endings from the file it passed through aside. Any
     // other text is the publisher's own; blank is the default.
     const text = patch.email_template;
-    const builtIn = BUILT_IN_TEMPLATES.find((t) => t.html === text);
+    const builtIn = builtInMatching(text);
     if (builtIn) {
       next.emailTemplate = { inUse: builtIn.name, custom: "" };
     } else if (text.trim()) {

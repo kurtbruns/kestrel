@@ -6,7 +6,7 @@
 
 import { vi } from "vitest";
 import {
-  BUILT_IN_TEMPLATES,
+  builtInMatching,
   builtInTemplateHtml,
   isBuiltInTemplateName,
 } from "../../shared/email_templates";
@@ -316,7 +316,7 @@ export function templateAfterPut(
   if (text === undefined) {
     return { email_template: s.email_template, email_template_name: s.email_template_name };
   }
-  const builtIn = BUILT_IN_TEMPLATES.find((t) => t.html === text);
+  const builtIn = builtInMatching(text);
   if (builtIn) {
     return { email_template: builtIn.html, email_template_name: builtIn.name };
   }

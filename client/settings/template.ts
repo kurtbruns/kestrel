@@ -3,6 +3,7 @@
 import { emailLogoHtml } from "../../shared/email_logo";
 import {
   BUILT_IN_TEMPLATES,
+  builtInMatching,
   type EmailTemplateName,
   templateLabel,
 } from "../../shared/email_templates";
@@ -327,7 +328,7 @@ export async function renderTemplate(
   setTitle(signal, "Template");
   setHtml(
     root,
-    html`<div class="tpl-page"><div class="page-head"><div class="page-head-row"><h1>Email template</h1><span id="tplInUse"></span></div><p class="set-lede set-page-lede">This is the whole email, as HTML. Kestrel fills in the <code>{{ variables }}</code> when it sends, and puts each post where <code>{{ .Post.Body }}</code> is.<span id="tplWait"></span></p></div><div id="tplBody" class="muted">Loading…</div></div>`,
+    html`<div class="tpl-page"><div class="page-head"><div class="page-head-row"><h1>Email template</h1><span id="tplInUse"></span></div><p class="set-lede set-page-lede">This is the whole email, as HTML. Kestrel fills in the <code>{{ variables }}</code> when it sends, and puts each post where <code>{{ .Post.Body }}</code> is. Start from a built-in template, or edit the HTML to make your own.<span id="tplWait"></span></p></div><div id="tplBody" class="muted">Loading…</div></div>`,
   );
   const bodyEl = $("#tplBody", root);
   let data: SettingsResponse;
@@ -363,8 +364,7 @@ export async function renderTemplate(
   const isDirty = () => text !== saved.text;
   /** Which template the working copy is: a built-in it matches word for word, else the
    *  publisher's own. The server reads a saved template the same way. */
-  const nameOf = (): EmailTemplateName =>
-    BUILT_IN_TEMPLATES.find((b) => b.html === text)?.name ?? "custom";
+  const nameOf = (): EmailTemplateName => builtInMatching(text)?.name ?? "custom";
   /** What the template in the editor is: a built-in, which releases keep current, or the
    *  publisher's own, which they don't. Whether it is saved is the save bar's to say. */
   function statusLine(): string {
@@ -510,7 +510,8 @@ export async function renderTemplate(
     );
   };
   function refresh() {
-    $("#tplNameLbl", bodyEl).textContent = templateLabel(nameOf());
+    // "Signed template", never the bare name, which reads as a state of the email (DESIGN §4).
+    $("#tplNameLbl", bodyEl).textContent = `${templateLabel(nameOf())} template`;
     $("#tplStatus", bodyEl).textContent = statusLine();
     if (tplEditor.value !== text) {
       tplEditor.value = text;

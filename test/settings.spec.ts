@@ -434,10 +434,21 @@ describe("email template (wired to the render path)", () => {
     expect(await storedTemplate()).toEqual({ inUse: "plain", custom: "" });
 
     // One character off is the publisher's own.
-    const near = `${PLAIN}\n`;
+    const near = PLAIN.replace("</body>", " </body>");
+    expect(near).not.toBe(PLAIN);
     expect((await putSettings({ email_template: near })).status).toBe(200);
     expect(await templateOf()).toEqual(["custom", near]);
     expect(await storedTemplate()).toEqual({ inUse: "custom", custom: near });
+  });
+
+  it("still follows a built-in written back from a file: a final newline and CRLF line endings aside (SPEC §9)", async () => {
+    expect((await putSettings({ email_template: withUnsub() })).status).toBe(200);
+    // What `jq -r … > template.html` or an editor on Windows hands back, unedited.
+    const fromFile = `${PLAIN.replace(/\n/g, "\r\n")}\r\n`;
+    const put = await putSettings({ email_template: fromFile });
+    expect(put.status).toBe(200);
+    expect(await templateOf()).toEqual(["plain", PLAIN]);
+    expect(await storedTemplate()).toEqual({ inUse: "plain", custom: "" });
   });
 
   it("matches text against every built-in, each stored by its own name", async () => {
