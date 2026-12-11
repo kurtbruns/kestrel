@@ -8,7 +8,12 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 ## [Unreleased]
 
-<!-- Add entries under Added / Changed / Fixed / Breaking. One short operator-facing entry each, with anything the operator must do as a nested "Action" bullet under it; see .claude/rules/changelog.md. The Upgrading block is completed when the release is cut. -->
+<!-- Add entries under Added / Changed / Fixed / Breaking; see .claude/rules/changelog.md. An entry is one or two sentences on what the person running Kestrel notices, then it stops. What they must do goes under it, as in:
+
+- Every log line carries a `message`, its event's name, and the `config.invalid` line's error text moves from `message` to `error` (SPEC §12).
+  - **Action if a log filter or alert of your own reads `message` on the `config.invalid` line:** read `error` instead.
+
+Sections from 1.29.0 down are longer and are not the model. The Upgrading block is completed when the release is cut. -->
 
 ### Changed
 

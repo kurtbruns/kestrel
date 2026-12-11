@@ -36,13 +36,15 @@ An entry is short unless the reader has to act. It says what changed, and when s
 - **One story, one entry.** When a later change reworks something already under `[Unreleased]`, edit that entry rather than adding a second one that half-contradicts it. `[Unreleased]` describes the release as it will ship, not the order the work landed in.
 - **No PR or issue numbers** (the repo's comment style keeps those out of prose).
 
-Three entries in this shape:
+Four entries in this shape, the last one Breaking:
 
 ```markdown
 - **Settings → Reader pages** has a switch, **Show latest posts on the home page** (`home.show_posts` in the API), on until you turn it off. Off, the home page is the subscribe form alone (SPEC §5, §9).
 - On a phone, tapping a field in the admin app no longer zooms the page in.
 - Every log line carries a `message`, its event's name, and the `config.invalid` line's error text moves from `message` to `error` (SPEC §12).
   - **Action if a log filter or alert of your own reads `message` on the `config.invalid` line:** read `error` instead. The Set up alerts queries need no change.
+- `fire_at` with a numeric offset (`2026-11-13T09:00-05:00`) is refused with a 400 naming the field (SPEC §6).
+  - **Action if a script of your own sends `fire_at` with an offset:** send the local time with no offset (`2026-11-13T09:00`), which is read on the publication's clock, with `time_zone` beside it for another place's; or an exact moment ending in `Z`; or epoch milliseconds.
 ```
 
 Releases through 1.29.0 were written before this shape. Their entries run long and their upgrade steps sit in one *Upgrading* paragraph. They are the record and stay as shipped; they are not the model for a new entry.
