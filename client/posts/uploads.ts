@@ -59,7 +59,7 @@ export interface TextState {
 }
 
 /**
- * One edit of the body, in the shape `replaceRange` (posts/text_edit.ts) applies as one undo
+ * One edit of the body, in the shape `replaceRange` (ui/text_edit.ts) applies as one undo
  * step: replace `from`–`to` with `text`, then select `select`, in offsets of the new text.
  */
 export interface TextEdit {

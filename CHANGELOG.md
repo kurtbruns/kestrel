@@ -28,6 +28,7 @@ To move a running instance from one version to another, follow [Upgrade to a new
 - The name at the top of a post's page, and of its web version, leads to the home page, where it led to the archive list. When the archive is served on another origin (`ARCHIVE_ORIGIN`), it still leads to the archive list there (SPEC §5).
 - Settings → Reader pages calls the home page **Home page**, where its outline read **Landing page**.
 - The masthead's button on the home page and the archive index reads **Subscribe**, where it read **Subscribe here →**. With a website set, the button comes first and the website sits in the far corner; on a narrow screen the button stays beside the name (SPEC §5).
+- In the Template page's HTML, **Tab** indents by two spaces and **Shift+Tab** outdents, on the caret's line or every selected line, where Tab used to move focus out of the editor. Each is one step of undo. To leave the editor by keyboard, press **Escape**, then **Tab**; the editor says so to a screen reader.
 
 ### Breaking
 

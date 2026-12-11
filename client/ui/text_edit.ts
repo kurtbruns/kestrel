@@ -1,8 +1,10 @@
-// Edits the post body the way typing does, so the browser keeps them in its undo history.
+// Edits a textarea the way typing does, so the browser keeps the edit in its undo history.
 // Writing a textarea's `.value` replaces its contents wholesale and wipes that history, so a
-// toolbar button or an inserted image could not be undone with ⌘Z and took everything typed
-// before it out of reach too. Going through the editing command records one undo step and
-// fires `input`, which is what repaints the highlight, marks the draft dirty, and autosaves.
+// toolbar button, an inserted image, or an indent could not be undone with ⌘Z and took
+// everything typed before it out of reach too. Going through the editing command records one
+// undo step and fires `input`, which is what the textarea's view already follows: the post
+// editor repaints, marks the draft dirty, and autosaves, and the Template page repaints its
+// sample.
 
 /**
  * Replaces `start`–`end` of the textarea with `text` as one undoable edit, then selects
@@ -18,9 +20,10 @@ export function replaceRange(
   select: { start: number; end: number },
 ): void {
   const doc = ta.ownerDocument;
-  // An image can land while the publisher types elsewhere (the subject). Taking the body's
-  // focus for the edit would blur that field, and its blur saves, so a half-typed subject would
-  // be saved; the edit lands without the focus instead, as the fallback, with no undo step.
+  // An image can land in a post's body while the publisher types elsewhere (the subject).
+  // Taking the body's focus for the edit would blur that field, and its blur saves, so a
+  // half-typed subject would be saved; the edit lands without the focus instead, as the
+  // fallback, with no undo step.
   const prior = doc.activeElement;
   const typingElsewhere =
     prior !== ta &&
@@ -31,8 +34,9 @@ export function replaceRange(
     ta.focus({ preventScroll: true }); // the edit is where the publisher is looking; never scroll
   }
   ta.setSelectionRange(start, end);
-  // The command acts on whatever has focus, so it runs only once the body really has it: a
-  // hidden textarea (the Preview tab) refuses focus, and the command would land elsewhere.
+  // The command acts on whatever has focus, so it runs only once the textarea really has it:
+  // a hidden one (the post editor's, under its Preview tab) refuses focus, and the command
+  // would land elsewhere.
   const focused = doc.activeElement === ta;
   const done =
     focused &&

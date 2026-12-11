@@ -22,10 +22,12 @@ import {
   sendSummary,
   settingsResponse,
   stubClipboard,
+  stubEditingCommands,
   stubResizeObserver,
   templateAfterPut,
   typeInto,
   unmount,
+  unstubEditingCommands,
 } from "../test/support";
 import { timeAt } from "../time_zone";
 import { mountSampleEmailPreview, renderTemplate, sampleEmailHtml } from "./template";
@@ -145,6 +147,7 @@ describe("template view", () => {
   });
   afterEach(() => {
     fake?.restore();
+    unstubEditingCommands();
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
@@ -1046,6 +1049,134 @@ describe("template view", () => {
       $("#tplLineNums").click();
       expect($("#tplEditorWrap").classList.contains("show-lines")).toBe(false);
       expect(localStorage.getItem("kestrel.tpl.lineNums")).toBe("0");
+    });
+  });
+
+  describe("Tab in the editor", () => {
+    // TEMPLATE is two lines, and its second starts here.
+    const LINE_2 = TEMPLATE.indexOf("\n") + 1;
+    /** Press a key in the editor; true when the editor took it from the browser. */
+    function key(init: KeyboardEventInit): boolean {
+      const e = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
+      editor().dispatchEvent(e);
+      return e.defaultPrevented;
+    }
+    /** The editor's text with the selection between « and ». */
+    function marked(): string {
+      const { value, selectionStart: a, selectionEnd: b } = editor();
+      return `${value.slice(0, a)}«${value.slice(a, b)}»${value.slice(b)}`;
+    }
+    const indented = (text: string) =>
+      text
+        .split("\n")
+        .map((l) => `  ${l}`)
+        .join("\n");
+
+    it("types two spaces at the caret as one edit the browser can undo, and the page follows as it does typing", async () => {
+      const ran = stubEditingCommands();
+      await open();
+      const doc = loadSample();
+      editor().focus();
+      editor().setSelectionRange(LINE_2, LINE_2);
+      expect(key({ key: "Tab" })).toBe(true); // focus stays: the browser never sees the Tab
+      expect(ran).toEqual([["insertText", "  "]]);
+      expect(marked()).toBe(`${TEMPLATE.slice(0, LINE_2)}  «»${TEMPLATE.slice(LINE_2)}`);
+      expect(document.activeElement).toBe(editor());
+      // The edit's input event is what the highlight, the sample, and the save bar follow.
+      expect($("#tplHl code").textContent).toBe(`${editor().value}\n`);
+      expect(doc.querySelector(".email.mine")).not.toBeNull();
+      expect($("#tplNameLbl").textContent).toBe("Custom");
+      expect(barShown()).toBe(true);
+      expect($("#tplTestLbl").textContent).toBe("Save & send test");
+      expect(fake.unhandled).toEqual([]);
+    });
+
+    it("indents every selected line, and Shift+Tab takes the indent off again, leaving nothing unsaved", async () => {
+      const ran = stubEditingCommands();
+      await open();
+      editor().focus();
+      editor().setSelectionRange(0, TEMPLATE.length);
+      expect(key({ key: "Tab" })).toBe(true);
+      expect(marked()).toBe(`«${indented(TEMPLATE)}»`);
+      expect(barShown()).toBe(true);
+      expect(key({ key: "Tab", shiftKey: true })).toBe(true);
+      expect(marked()).toBe(`«${TEMPLATE}»`);
+      expect(barShown()).toBe(false);
+      expect(ran).toEqual([
+        ["insertText", indented(TEMPLATE)],
+        ["insertText", TEMPLATE],
+      ]);
+      // With no indent to take, Shift+Tab still stays in the editor, and edits nothing.
+      expect(key({ key: "Tab", shiftKey: true })).toBe(true);
+      expect(ran).toHaveLength(2);
+      expect(fake.unhandled).toEqual([]);
+    });
+
+    it("Shift+Tab at a caret outdents its line by deleting only the indent", async () => {
+      const ran = stubEditingCommands();
+      await open();
+      editor().focus();
+      typeInto(editor(), "<div>\n  <p>x</p>\n</div>");
+      editor().setSelectionRange(11, 11); // inside <p>
+      expect(key({ key: "Tab", shiftKey: true })).toBe(true);
+      expect(ran).toEqual([["delete", undefined]]);
+      expect(marked()).toBe("<div>\n<p>«»x</p>\n</div>");
+      expect(fake.unhandled).toEqual([]);
+    });
+
+    it("is never a trap: after Escape, Tab and Shift+Tab are the browser's, until the editor is typed in or clicked", async () => {
+      const ran = stubEditingCommands();
+      await open();
+      editor().focus();
+      editor().setSelectionRange(0, 0);
+      expect(key({ key: "Escape" })).toBe(false);
+      expect(key({ key: "Tab" })).toBe(false); // the browser moves focus on
+      expect(key({ key: "Tab", shiftKey: true })).toBe(false);
+      expect(editor().value).toBe(TEMPLATE);
+      expect(ran).toEqual([]);
+
+      // Typing takes Tab back for the editor.
+      typeInto(editor(), `${TEMPLATE} `);
+      editor().setSelectionRange(0, 0);
+      expect(key({ key: "Tab" })).toBe(true);
+      expect(editor().value).toBe(`  ${TEMPLATE} `);
+
+      // So does a click.
+      key({ key: "Escape" });
+      editor().dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      expect(key({ key: "Tab" })).toBe(true);
+      expect(editor().value).toBe(`    ${TEMPLATE} `);
+      expect(fake.unhandled).toEqual([]);
+    });
+
+    it("leaves Tab alone during an IME's composition and with any modifier but Shift", async () => {
+      const ran = stubEditingCommands();
+      await open();
+      editor().focus();
+      editor().setSelectionRange(0, 0);
+      expect(key({ key: "Tab", isComposing: true })).toBe(false);
+      expect(key({ key: "Tab", keyCode: 229 })).toBe(false); // Safari's composition key
+      expect(key({ key: "Tab", ctrlKey: true })).toBe(false);
+      expect(key({ key: "Tab", ctrlKey: true, shiftKey: true })).toBe(false);
+      expect(key({ key: "Tab", metaKey: true })).toBe(false);
+      expect(key({ key: "Tab", altKey: true })).toBe(false);
+      // An Escape that closes the IME's candidates is the composition's, and releases nothing.
+      expect(key({ key: "Escape", isComposing: true })).toBe(false);
+      expect(ran).toEqual([]);
+      expect(editor().value).toBe(TEMPLATE);
+      expect(key({ key: "Tab" })).toBe(true);
+      expect(fake.unhandled).toEqual([]);
+    });
+
+    it("says in the editor's description what Tab does and how to leave, for a screen reader", async () => {
+      await open();
+      const id = editor().getAttribute("aria-describedby");
+      expect(id).toBe("tplEditorKeys");
+      expect($(`#${id}`).textContent).toBe(
+        "Tab indents and Shift+Tab outdents. To leave the editor, press Escape, then Tab or Shift+Tab.",
+      );
+      expect($(`#${id}`).className).toBe("visually-hidden");
+      expect(fake.unhandled).toEqual([]);
     });
   });
 
