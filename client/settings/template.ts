@@ -26,6 +26,7 @@ import { highlightTemplate } from "../ui/highlight";
 import { escapeHtml, type Html, html, parseHtmlDocument, setHtml, unsafeHtml } from "../ui/html";
 import { icon } from "../ui/icons";
 import { savebar } from "../ui/savebar";
+import { replaceRange } from "../ui/text_edit";
 import { busy, modal, openMenu, renderError, toast } from "../ui/widgets";
 import { addressDocsLink } from "./identity";
 import {
@@ -36,6 +37,7 @@ import {
   savedToast,
   withRemakeConfirm,
 } from "./remake";
+import { tabEdit } from "./template_tab";
 import { guardUnsaved } from "./unsaved";
 
 const message = describeError;
@@ -406,7 +408,8 @@ export async function renderTemplate(
             <div class="set-tpl-gutter" id="tplGutter" aria-hidden="true">1</div>
             <div class="set-tpl-code">
               <pre class="set-tpl-hl" id="tplHl" aria-hidden="true"><code></code></pre>
-              <textarea id="tplEditor" class="set-tpl-editor" spellcheck="false" wrap="off" aria-label="Email template HTML"></textarea>
+              <textarea id="tplEditor" class="set-tpl-editor" spellcheck="false" wrap="off" aria-label="Email template HTML" aria-describedby="tplEditorKeys"></textarea>
+              <span class="visually-hidden" id="tplEditorKeys">Tab indents and Shift+Tab outdents. To leave the editor, press Escape, then Tab or Shift+Tab.</span>
             </div>
           </div>
         </div>
@@ -533,6 +536,41 @@ export async function renderTemplate(
     text = tplEditor.value;
     preview.repaint();
     refresh();
+  });
+  // Tab is the editor's, as in a code editor: it indents, and Shift+Tab outdents
+  // (template_tab.ts). The edit goes in as typing does, so the browser can undo it and the
+  // `input` listener above repaints everything that follows the text. A keyboard user has to be
+  // able to leave, so Escape hands the next Tab or Shift+Tab back to the browser, which moves
+  // focus, until the editor is typed in or clicked again; the editor's description says so.
+  let tabLeaves = false;
+  tplEditor.addEventListener("keydown", (e) => {
+    // A key that belongs to an IME's composition (Safari reports one with isComposing false
+    // and keyCode 229) is not the editor's to read.
+    if (e.isComposing || e.keyCode === 229) {
+      return;
+    }
+    if (e.key === "Escape") {
+      tabLeaves = true;
+      return;
+    }
+    // With any other modifier Tab is the browser's or the system's (Ctrl+Tab changes tabs).
+    if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey || tabLeaves) {
+      return;
+    }
+    e.preventDefault();
+    const edit = tabEdit(
+      { text: tplEditor.value, start: tplEditor.selectionStart, end: tplEditor.selectionEnd },
+      e.shiftKey,
+    );
+    if (edit) {
+      replaceRange(tplEditor, edit.start, edit.end, edit.insert, edit.select);
+    }
+  });
+  tplEditor.addEventListener("input", () => {
+    tabLeaves = false;
+  });
+  tplEditor.addEventListener("pointerdown", () => {
+    tabLeaves = false;
   });
   // The template menu lists the built-ins, as templates to load: the publisher's own is
   // not one of them, since there is one template and theirs is either in use or gone.

@@ -14,6 +14,8 @@ The template's name above the code, such as **Signed template**, is a menu of Ke
 
 Change the HTML and the sample follows as you type. Choose **Save changes** and your version becomes your **Custom** template and the one in use. Releases never change it, so a later fix to the built-in you started from isn't applied to yours. The release's notes say what changed in a built-in, and you or Claude can make the same change in yours.
 
+In the HTML, **Tab** indents by two spaces and **Shift+Tab** takes an indent off, on the line you're on or on every line you've selected. To move out of the editor with the keyboard, press **Escape**, then **Tab**.
+
 There is one template, so your custom template is kept only while it's the one in use. Loading a built-in and saving replaces it for good, and the bar with **Save changes** says so before you save. To keep a copy, choose **Copy** in the editor first and paste it somewhere safe.
 
 ## What every template needs

@@ -69,6 +69,7 @@ import { highlightMarkdown } from "../ui/highlight";
 import { type Html, html, setHtml } from "../ui/html";
 import { type IconName, icon } from "../ui/icons";
 import { modifiedKeyEdits, shortcutKey, shortcutLabel, shortcutLetter } from "../ui/shortcut";
+import { replaceRange } from "../ui/text_edit";
 import { busy, fieldError, modal, renderError, toast } from "../ui/widgets";
 import { bannerActedBy, changedBy, whoActed } from "../who_acted";
 import { activeSend, postAction } from "./actions";
@@ -93,7 +94,6 @@ import {
   showSlugRefusal,
 } from "./publishing";
 import { answerNewer, type Conflict, conflictFromError, RevisionTracker } from "./revisions";
-import { replaceRange } from "./text_edit";
 import {
   insertPlaceholder,
   placeholderFor,

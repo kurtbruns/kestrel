@@ -3,7 +3,7 @@
 // already carries its markup it takes the markup off, so a second click undoes the first
 // instead of stacking marks. Link and Indent are the exceptions: taking a link apart would
 // throw away its address, and stacking an indent is how a list nests. Pure, so the view only
-// applies the edit (posts/text_edit.ts), as one step the browser can undo.
+// applies the edit (ui/text_edit.ts), as one step the browser can undo.
 //
 // Link goes where the publisher's next keystroke is needed: on selected words, which are the
 // link text already, it selects the address, so a paste replaces it; with nothing selected it
