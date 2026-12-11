@@ -29,6 +29,10 @@ To move a running instance from one version to another, follow [Upgrade to a new
 - Settings → Reader pages calls the home page **Home page**, where its outline read **Landing page**.
 - The masthead's button on the home page and the archive index reads **Subscribe**, where it read **Subscribe here →**. With a website set, the button comes first and the website sits in the far corner; on a narrow screen the button stays beside the name (SPEC §5).
 
+### Fixed
+
+- Selected text in the template editor shows as a soft tint over the code, as it does in the post editor. In dark mode the selection was a solid block that hid the code under it.
+
 ### Breaking
 
 - The email template is the whole email, an HTML document from `<html>` down, and Kestrel no longer wraps a page and a column around it, so a template sets its own background, width, and margins and what you read in it is what is sent (SPEC §9). Kestrel still adds the hidden preview text, and a doctype, character set, and title where a template has none. A template you saved before is converted once, by writing the old wrapper around it, so its emails look as they did; it becomes your Custom template. A publication that never changed its template uses the built-in Signed, and gets later fixes to it. A template whose `{{ .Post.Body }}` or `{{ .Email.UnsubscribeURL }}` sits only in its `<head>`, or whose `<head>` is never closed, is refused. In the API, `email_template` reads as the whole document in use, a built-in's included, and writing it saves a custom template, unless the text is a built-in word for word, a final newline or other line endings aside, which keeps following that built-in; a client that sent a fragment should send a whole document: a fragment still saves, with a warning, and is sent as written, with no column, padding, or font around it. A publication that once saved the old starter template without changing it holds it as its own, so it reads as Custom and keeps the old frame.
