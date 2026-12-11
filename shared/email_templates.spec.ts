@@ -97,6 +97,23 @@ describe("the built-in email templates (SPEC §9)", () => {
     }
   });
 
+  it("link Signed's logo and name to the home page, each with its own link, the name keeping its color", () => {
+    const signed = html("signed");
+    expect(signed).toContain(
+      '<td><a href="{{ .Publication.BaseURL }}">{{ .Publication.Logo }}</a></td>',
+    );
+    expect(signed).toContain(
+      '<div class="name"><a href="{{ .Publication.BaseURL }}">{{ .Publication.Name }}</a></div>',
+    );
+    expect(signed).toContain('<div class="tagline">{{ .Publication.Tagline }}</div>');
+    // Without a rule of its own the name's link takes `.email a`'s color, light and dark.
+    expect(signed).toMatch(/\.signoff \.name a \{\s*color: #18181b;\s*text-decoration: none;\s*\}/);
+    expect(signed).toMatch(/\.signoff \.name a \{\s*color: #ededed !important;\s*\}/);
+    // The footer sits as far under the sign-off as the rule sits above it.
+    expect(signed).toMatch(/\.email \.rule \{[^}]*margin: 28px 0;/);
+    expect(signed).toMatch(/\.footer \{\s*margin-top: 28px;/);
+  });
+
   it("make Plain Signed without the sign-off, and nothing else", () => {
     const signed = html("signed");
     const plain = html("plain");

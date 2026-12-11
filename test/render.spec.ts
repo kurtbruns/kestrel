@@ -728,7 +728,8 @@ describe("email-only regions the HTML parser rearranges", () => {
 // at all, never a made-up one, and never the sending address's name, which is the sender's.
 describe("the publication name in the email (SPEC §9)", () => {
   const input = () => ({ post: post(), revision: revision("# Hi\n\nbody"), images: [] });
-  const signOffName = (html: string) => /<div class="name"[^>]*>([^<]*)<\/div>/.exec(html)?.[1];
+  const signOffName = (html: string) =>
+    /<div class="name"[^>]*><a [^>]*>([^<]*)<\/a><\/div>/.exec(html)?.[1];
 
   function brandingFrom(fromAddress: string, name = "") {
     const cfg = { ...config, fromAddress };

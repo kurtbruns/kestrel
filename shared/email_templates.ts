@@ -87,6 +87,10 @@ const SIGNOFF_CSS = `
     .signoff .name {
       font: 600 17px/1.2 ${SERIF_STACK};
     }
+    .signoff .name a {
+      color: #18181b;
+      text-decoration: none;
+    }
     .signoff .tagline {
       font-size: 13px;
       color: #52525b;
@@ -97,16 +101,23 @@ const SIGNOFF_DARK_CSS = `
       .signoff .name {
         color: #ededed !important;
       }
+      .signoff .name a {
+        color: #ededed !important;
+      }
       .signoff .tagline {
         color: #a1a1aa !important;
       }`;
 
+// The logo and the name each link the publication's home page with a link of their own: one
+// link around the table is dropped by Outlook and some other mail apps. The template
+// language has no condition on the logo, so with none set its link is there and empty,
+// which shows as nothing.
 const SIGNOFF_HTML = `
         <table class="signoff" role="presentation" cellpadding="0" cellspacing="0">
           <tr>
-            <td>{{ .Publication.Logo }}</td>
+            <td><a href="{{ .Publication.BaseURL }}">{{ .Publication.Logo }}</a></td>
             <td>
-              <div class="name">{{ .Publication.Name }}</div>
+              <div class="name"><a href="{{ .Publication.BaseURL }}">{{ .Publication.Name }}</a></div>
               <div class="tagline">{{ .Publication.Tagline }}</div>
             </td>
           </tr>
@@ -137,7 +148,7 @@ function columnTemplate(signed: boolean): string {
   <style>
     /* Two tables hold the post in a centered column, which Outlook needs. */
 ${PAGE_CSS}${signed ? SIGNOFF_CSS : ""}
-    .footer {${signed ? "\n      margin-top: 22px;" : ""}
+    .footer {${signed ? "\n      margin-top: 28px;" : ""}
       font-size: 12px;
       line-height: 1.7;
       color: #8a8a93;
