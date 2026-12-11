@@ -346,6 +346,22 @@ describe("reader pages section (SPEC §5)", () => {
     expect(frame().srcdoc).toContain("/api/reader-pages/reading/post");
   });
 
+  it("makes the frame as tall as the whole page, the room above the body for a post's bar included", async () => {
+    await open();
+    row("reading", "Post page").click();
+    await settle();
+    // happy-dom loads no srcdoc, so the page is written in as the browser would load it.
+    const doc = frame().contentDocument!;
+    doc.open();
+    doc.write(
+      '<html style="padding-top:60px"><body style="margin:0"><div class="k-bar"></div><p>Post</p></body></html>',
+    );
+    doc.close();
+    Object.defineProperty(doc.body, "scrollHeight", { configurable: true, value: 537 });
+    frame().dispatchEvent(new Event("load"));
+    expect(frame().style.height).toBe("597px");
+  });
+
   it("offers the same pages as one grouped select, numbering a journey's steps", async () => {
     await open();
     const select = $<HTMLSelectElement>("#rpSelect");

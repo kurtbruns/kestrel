@@ -20,7 +20,7 @@ import { webAddress } from "../../shared/web_address";
 import { apiText, describeError } from "../api";
 import { onAbort } from "../lifecycle";
 import { $, $$ } from "../ui/dom";
-import { framedCopy } from "../ui/email_frame";
+import { framedCopy, framedPageHeight } from "../ui/email_frame";
 import { type Html, html } from "../ui/html";
 import { type IconName, icon } from "../ui/icons";
 import { toast } from "../ui/widgets";
@@ -331,7 +331,8 @@ export function mountReaderPages(
   };
 
   const fitHeight = () => {
-    const h = frame.contentDocument?.body?.scrollHeight;
+    const page = frame.contentDocument;
+    const h = page ? framedPageHeight(page) : null;
     if (h) {
       frame.style.height = `${h}px`;
     }
