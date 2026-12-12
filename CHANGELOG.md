@@ -15,6 +15,10 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 Sections from 1.29.0 down are longer and are not the model. The Upgrading block is completed when the release is cut. -->
 
+### Added
+
+- The API can read the built-in email templates without switching to one, at `GET /api/settings/template/built-ins`. Claude can now show you a built-in, or start a custom template from it, while your own template stays as it is.
+
 ### Changed
 
 - Release notes are shorter from this release: an entry says what changed in a sentence or two, with anything you must do under it as an **Action** line. **Upgrading from…** becomes a short list of the release's migrations, settings, changed Claude files, and the entries that carry an action.

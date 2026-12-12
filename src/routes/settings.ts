@@ -25,10 +25,12 @@
  * where their destination is set.
  */
 
+import { BUILT_IN_TEMPLATES } from "../../shared/email_templates";
 import { fromHeader } from "../../shared/publication";
 import {
   ADDRESS_NOT_PRINTED,
   type AlertTestResponse,
+  type BuiltInTemplatesResponse,
   type DeploymentView,
   type InUseView,
   type LogoResponse,
@@ -221,6 +223,17 @@ export async function get(c: RequestContext): Promise<Response> {
     in_use: await inUseView(c.env, settings, c.config),
     notification_status: await notificationStatus(c.env.DB),
   };
+  return json(body);
+}
+
+/**
+ * The built-in templates as this release ships them (SPEC §9), so a client that has only the
+ * API can read one without switching to it, which would discard a custom template. Read-only
+ * and the same for every publication: using one stays `email_template_name` on the settings
+ * save, so the template has one way to be written.
+ */
+export function listTemplates(_c: RequestContext): Response {
+  const body: BuiltInTemplatesResponse = { templates: [...BUILT_IN_TEMPLATES] };
   return json(body);
 }
 
