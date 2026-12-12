@@ -901,18 +901,17 @@ describe("a tool call runs its routes as the person, via Claude (SPEC §11, Who 
     });
   });
 
-  it("reads the built-in templates through the escape hatch, the list and each by name, without switching to one (SPEC §9)", async () => {
-    const list = await callTool("kestrel_api_read", { path: "/api/settings/templates" });
+  it("reads the built-in templates through the escape hatch, without switching to one (SPEC §9)", async () => {
+    await callOk("update_template", { email_template: tpl("mine") });
+    const list = await callTool("kestrel_api_read", { path: "/api/settings/template/built-ins" });
     expect(list.isError).toBe(false);
     expect(JSON.parse(list.text)).toEqual({ templates: BUILT_IN_TEMPLATES });
-    for (const t of BUILT_IN_TEMPLATES) {
-      const one = await callTool("kestrel_api_read", { path: `/api/settings/templates/${t.name}` });
-      expect(one.isError, t.name).toBe(false);
-      expect(JSON.parse(one.text).html, t.name).toBe(t.html);
-    }
-    const unknown = await callTool("kestrel_api_read", { path: "/api/settings/templates/nope" });
-    expect(unknown.isError).toBe(true);
-    expect(unknown.text).toMatch(/^Refused: HTTP 404 not_found\./);
+    // A read: the publisher's own template is still the one in use.
+    const settings = await callTool("kestrel_api_read", { path: "/api/settings" });
+    expect(JSON.parse(settings.text).settings).toMatchObject({
+      email_template: tpl("mine"),
+      email_template_name: "custom",
+    });
   });
 
   it("reads any other admin GET through the escape hatch, and never a write or a dev route", async () => {

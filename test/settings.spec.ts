@@ -2,7 +2,6 @@ import { createExecutionContext, SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BUILT_IN_TEMPLATES, frameLegacyTemplate } from "../shared/email_templates";
-import type { BuiltInTemplateResponse } from "../shared/settings";
 import {
   BRANDING_LOGO_KEY,
   DEFAULT_CONFIRMATION_EMAIL,
@@ -454,7 +453,7 @@ describe("email template (wired to the render path)", () => {
 
   it("lists the built-ins in menu order, each as the Template page has it, without switching to any (SPEC §9)", async () => {
     expect((await putSettings({ email_template: withUnsub() })).status).toBe(200);
-    const res = await SELF.fetch(`${base}/api/settings/templates`, { headers: AUTH });
+    const res = await SELF.fetch(`${base}/api/settings/template/built-ins`, { headers: AUTH });
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("application/json");
     expect(await res.json()).toEqual({ templates: BUILT_IN_TEMPLATES });
@@ -463,25 +462,8 @@ describe("email template (wired to the render path)", () => {
     expect(await templateOf()).toEqual(["custom", withUnsub()]);
   });
 
-  it("reads each built-in by its name, and answers 404 for a name no built-in has (SPEC §9)", async () => {
-    for (const t of BUILT_IN_TEMPLATES) {
-      const res = await SELF.fetch(`${base}/api/settings/templates/${t.name}`, { headers: AUTH });
-      expect(res.status, t.name).toBe(200);
-      const body = (await res.json()) as BuiltInTemplateResponse;
-      expect(body, t.name).toEqual(t);
-      expect(body.html, t.name).toBe(t.html);
-    }
-    for (const name of ["custom", "Signed", "nope"]) {
-      const res = await SELF.fetch(`${base}/api/settings/templates/${name}`, { headers: AUTH });
-      expect(res.status, name).toBe(404);
-      expect(await res.json(), name).toMatchObject({ error: "not_found" });
-    }
-  });
-
   it("gates the built-in templates as the rest of the admin surface", async () => {
-    for (const path of ["/api/settings/templates", "/api/settings/templates/plain"]) {
-      expect((await SELF.fetch(`${base}${path}`)).status, path).toBe(401);
-    }
+    expect((await SELF.fetch(`${base}/api/settings/template/built-ins`)).status).toBe(401);
   });
 
   it("matches text against every built-in, each stored by its own name", async () => {

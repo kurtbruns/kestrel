@@ -352,15 +352,12 @@ export interface SettingsResponse {
 }
 
 /**
- * GET /api/settings/templates/:name: one built-in template as the release ships it (SPEC §9),
- * the same record the Template page's menu lists. Release content, never the publication's
- * own template, which is `email_template` on the settings.
+ * GET /api/settings/template/built-ins: every built-in template as the release ships it
+ * (SPEC §9), in the order the Template page's menu lists them. Release content, never the
+ * publication's own template, which is `email_template` on the settings.
  */
-export type BuiltInTemplateResponse = BuiltInTemplate;
-
-/** GET /api/settings/templates: every built-in, in the order the menu lists them. */
 export interface BuiltInTemplatesResponse {
-  templates: BuiltInTemplateResponse[];
+  templates: BuiltInTemplate[];
 }
 
 /**

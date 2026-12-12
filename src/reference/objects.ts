@@ -6,6 +6,7 @@
  * editor word them with, so the reference can't describe them differently.
  */
 
+import type { BuiltInTemplate } from "../../shared/email_templates";
 import { DAILY_WRITES_SEND_RECIPIENTS, FREE_PLAN_LIST } from "../../shared/free_plan";
 import type { ImportPlanResponse } from "../../shared/imports";
 import type { Post, RevisionResponse } from "../../shared/posts";
@@ -30,7 +31,7 @@ import {
   type SendView,
   STUCK_THRESHOLD_MS,
 } from "../../shared/sends";
-import type { BuiltInTemplateResponse, SettingsResponse } from "../../shared/settings";
+import type { SettingsResponse } from "../../shared/settings";
 import {
   CAUSE_MEANING,
   FLAG_MEANING,
@@ -1253,7 +1254,7 @@ export const OBJECTS: Record<ObjectKey, Omit<ReferenceObject, "key">> = {
       label: "Plain",
       description: "Your post and the footer links, with no sign-off.",
       html: "<!doctype html>…",
-    } satisfies BuiltInTemplateResponse,
+    } satisfies BuiltInTemplate,
   },
   provider: {
     resource: "settings",

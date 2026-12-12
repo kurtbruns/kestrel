@@ -18,7 +18,7 @@ In the HTML, **Tab** indents by two spaces and **Shift+Tab** takes an indent off
 
 There is one template, so your custom template is kept only while it's the one in use. Loading a built-in and saving replaces it for good, and the bar with **Save changes** says so before you save. To keep a copy, choose **Copy** in the editor first and paste it somewhere safe.
 
-Looking at a built-in changes nothing until you save. Claude can read any built-in too without switching to it (`GET /api/settings/templates` in the API), so you can ask it what Plain looks like, how your custom template differs from Signed, or to start a template of your own from one, and your template stays as it is.
+Looking at a built-in changes nothing until you save. Claude can read any built-in too without switching to it (`GET /api/settings/template/built-ins` in the API), so you can ask it what Plain looks like, how your custom template differs from Signed, or to start a template of your own from one, and your template stays as it is.
 
 ## What every template needs
 
