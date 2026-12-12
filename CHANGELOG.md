@@ -15,6 +15,10 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 Sections from 1.29.0 down are longer and are not the model. The Upgrading block is completed when the release is cut. -->
 
+### Added
+
+- An email template can leave out a part while a publication value isn't set: `{{ if .Publication.Logo }} … {{ end }}`, with any `.Publication` variable as the condition (SPEC §9). The built-in templates don't use it yet.
+
 ### Changed
 
 - Release notes are shorter from this release: an entry says what changed in a sentence or two, with anything you must do under it as an **Action** line. **Upgrading from…** becomes a short list of the release's migrations, settings, changed Claude files, and the entries that carry an action.

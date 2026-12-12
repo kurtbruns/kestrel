@@ -24,7 +24,19 @@ Kestrel won't save a template without `{{ .Post.Body }}` and `{{ .Email.Unsubscr
 
 Wrap a part in `{{ if .IsEmail }}` and `{{ end }}` to keep it off each post's public page. The built-in templates do this with the unsubscribe link, the View in browser link, and the mailing address.
 
-A region is a marked part, not a general `if`: `.IsEmail` is its only condition, there's no `else`, and regions don't nest. Kestrel won't save a template with a region left open, an `{{ end }}` with nothing to close, another condition, or `{{ .Post.Body }}` inside a region, which would leave the post's page empty. Keep each region's two tags inside the same element, outside any attribute, and not loose between a table's rows or cells, where the browser would move what's inside. A template that breaks that rule saves, but every email shows the built-in template instead until it's fixed, and the preview and a test say so. An unsubscribe link inside a region is fine, since every email still carries it.
+Wrap a part in `{{ if .Publication.Logo }}` and `{{ end }}` to leave it out while you have no logo. Without it, a link around `{{ .Publication.Logo }}` would be sent empty:
+
+```html
+{{ if .Publication.Logo }}
+  <a href="{{ .Publication.BaseURL }}">{{ .Publication.Logo }}</a>
+{{ end }}
+```
+
+Any `.Publication` variable in the table below works as the condition. The part is kept when the value is set and left out when it's empty. Kestrel decides this when it makes the email, so the email and the post's page always match. The sample on the **Template** page follows it too. It shows a sample name and tagline while yours are blank, so a part that depends on either shows in the sample until you set them.
+
+A region is a marked part, not a general `if`: there's no `else`, no `not`, and no comparison. One region can't contain another, with one exception: a `.Publication` region can sit inside `{{ if .IsEmail }}`, as a line for your mailing address in the footer would. Kestrel won't save a template with a region left open, an `{{ end }}` with nothing to close, or a condition it doesn't support. It also refuses `{{ .Post.Body }}` inside any region, and `{{ .Email.UnsubscribeURL }}` inside a `.Publication` region, since an email could then go out without its post or its unsubscribe link. An unsubscribe link inside `{{ if .IsEmail }}` is fine, since every email still carries it.
+
+Keep each region's two tags inside the same element, outside any attribute, and not loose between a table's rows or cells, where the browser would move what's inside. A template that breaks that rule with an `{{ if .IsEmail }}` region saves, but every email shows the built-in template instead until it's fixed, and the preview and a test say so.
 
 ## Styling
 
@@ -70,4 +82,4 @@ Two class names mean something to Kestrel on that page, and you can use them in 
 
 **Send test email** on the **Template** page sends a sample post through your saved template, so you see it in a real inbox. With an unsaved change, the button reads **Save & send test**, since a test always uses the saved template.
 
-A change to the template, or to a publication detail it shows, re-makes the email of every scheduled post, with the same content and send time. Kestrel asks before it saves, and each re-made post then asks you to send a new test. A change is refused while a post is within its last few minutes before sending. Posts already sending or sent never change.
+A change to the template, or to a publication detail it shows or tests in a region, re-makes the email of every scheduled post, with the same content and send time. Kestrel asks before it saves, and each re-made post then asks you to send a new test. A change is refused while a post is within its last few minutes before sending. Posts already sending or sent never change.
