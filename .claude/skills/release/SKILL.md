@@ -32,7 +32,7 @@ Fix a gap in its own PR first, or ask the maintainer when the fix is a decision.
 
 On a branch off `origin/main`:
 
-1. Rename `## [Unreleased]` to `## [X.Y.Z] - <today>`, and add a fresh, empty `## [Unreleased]` above it that keeps the HTML comment hint. Complete the release's **Upgrading from…** block as `.claude/rules/changelog.md` lays it out: the guide's link at this tag, the migrations and settings from the tree, the changed files of `template/claude/`, and every entry that carries an action.
+1. Rename `## [Unreleased]` to `## [X.Y.Z] - <today>`, and add a fresh, empty `## [Unreleased]` above it that keeps the HTML comment hint. Complete the release's **Upgrading from…** block as `.claude/rules/changelog.md` lays it out: the guide's link at this tag, the migrations and settings from the tree, the changed files of `template/claude/`, and every entry that carries an action. In an entry for a built-in email template, make the template's path a link to that file at this tag (`https://github.com/kurtbruns/kestrel/blob/vX.Y.Z/shared/email_templates/<name>.ts`).
 2. `npm version X.Y.Z --no-git-tag-version` (bumps `package.json` and `package-lock.json` together, no commit, no tag), then the client's to match: `npm version X.Y.Z --no-git-tag-version --prefix packages/kestrel`. The two packages always carry one version.
 3. At the bottom of `CHANGELOG.md`, point `[Unreleased]` at `compare/vX.Y.Z...HEAD` and add `[X.Y.Z]: …/releases/tag/vX.Y.Z`.
 4. Run the gate: `npm test`, `npm run typecheck`, `npm run check:package`, `npm run check`.
