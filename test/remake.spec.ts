@@ -259,6 +259,26 @@ describe("a template or identity change re-makes the scheduled emails", () => {
     expect((await readJson(asks)).error).toBe("remake_required");
   });
 
+  it("a variable the template only tests as a condition re-makes on a change, as one it prints does (SPEC §9)", async () => {
+    const conditional = `<html><body><div>{{ .Post.Body }}{{ if .Publication.Address }}<p class="mail">By post too</p>{{ end }}<a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a></div></body></html>`;
+    expect((await putSettings({ email_template: conditional })).status).toBe(200);
+    expect((await getSettings()).in_use.identity_fields).toEqual(["address"]);
+    const a = await schedule(await makeDraft("Post A"));
+    expect((await getSend(a.id)).rendered_html).not.toContain("By post too");
+
+    // Setting the address adds the region to the email, so the save asks first.
+    const asks = await putSettings({ publication: { address: "12 Marsh Lane" } });
+    expect(asks.status).toBe(409);
+    expect((await readJson(asks)).error).toBe("remake_required");
+    const saved = await putSettings({ publication: { address: "12 Marsh Lane" }, remake: [a.id] });
+    expect(saved.status).toBe(200);
+    expect((await readJson(saved)).remade.map((s: { id: string }) => s.id)).toEqual([a.id]);
+    expect((await getSend(a.id)).rendered_html).toContain("By post too");
+
+    // A field the template neither prints nor tests still asks nothing.
+    expect((await putSettings({ publication: { tagline: "Weekly" } })).status).toBe(200);
+  });
+
   it("a scheduled send's frozen text part carries the address exactly when its frozen HTML does, and follows a re-make (SPEC §9)", async () => {
     const text = async (id: string) =>
       (await SELF.fetch(`${base}/api/sends/${id}/email?format=text`, { headers: AUTH })).text();

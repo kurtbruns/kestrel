@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { BUILT_IN_TEMPLATES } from "../shared/email_templates";
+import { SET_CONDITIONS } from "../shared/template_regions";
 import { EMAIL_ONLY_CLOSE, EMAIL_ONLY_OPEN, omitEmailOnly } from "../src/render/template";
 import {
   DEFAULT_EMAIL_TEMPLATE,
   type DeliveryContext,
+  EMAIL_TEMPLATE_VARIABLES,
   fillDeliveryTokens,
   fillEmailTemplate,
   identityFieldsInUse,
@@ -295,15 +297,129 @@ describe("email-only regions ({{ if .IsEmail }} … {{ end }})", () => {
     );
   });
 
-  it("refuses any condition but .IsEmail, once, without a second error for its {{ end }}", () => {
-    const errors = validateEmailTemplate(`${base}{{ if .Publication.Address }}a{{ end }}`).errors;
-    expect(errors).toEqual([
-      "{{ if .Publication.Address }} isn’t supported. The one condition is {{ if .IsEmail }}.",
+  it("refuses a condition it doesn't support, once, naming the ones it does, without a second error for its {{ end }}", () => {
+    for (const cond of [
+      ".Post.Subject",
+      ".Email.SentTo",
+      // Never empty, so a region on it would always be kept.
+      ".Publication.BaseURL",
+      "not .Publication.Logo",
+      ".Nope",
+    ]) {
+      expect(validateEmailTemplate(`${base}{{ if ${cond} }}a{{ end }}`).errors, cond).toEqual([
+        `{{ if ${cond} }} isn’t supported. The conditions are .IsEmail, .Publication.Name, .Publication.Tagline, .Publication.LogoURL, .Publication.Logo, .Publication.Address.`,
+      ]);
+    }
+  });
+});
+
+describe("set-value regions ({{ if .Publication.Logo }} … {{ end }}, SPEC §9)", () => {
+  const errorsOf = (tpl: string) => validateEmailTemplate(tpl).errors;
+  const LOGO_LINK =
+    '{{ if .Publication.Logo }}<a href="{{ .Publication.BaseURL }}">{{ .Publication.Logo }}</a>{{ end }}';
+
+  it("takes every publication variable that can be empty as a condition, each one the render fills before the freeze", () => {
+    expect([...SET_CONDITIONS]).toEqual(
+      EMAIL_TEMPLATE_VARIABLES.filter(
+        (v) => v.startsWith(".Publication.") && v !== ".Publication.BaseURL",
+      ),
+    );
+    for (const cond of SET_CONDITIONS) {
+      expect(validateEmailTemplate(doc(`${base}{{ if ${cond} }}a{{ end }}`)), cond).toEqual({
+        errors: [],
+        warnings: [],
+      });
+    }
+  });
+
+  it("keeps the region, its tags gone, when the value is set", () => {
+    expect(fillEmailTemplate(`<p>a</p>${LOGO_LINK}<p>b</p>`, ctx)).toBe(
+      `<p>a</p><a href="https://app.example/">${ctx[".Publication.Logo"]}</a><p>b</p>`,
+    );
+  });
+
+  it("leaves the whole region out when the value is empty, and only that region", () => {
+    const none = { ...ctx, ".Publication.Logo": "", ".Publication.Tagline": "" };
+    expect(fillEmailTemplate(`<p>a</p>${LOGO_LINK}<p>b</p>`, none)).toBe("<p>a</p><p>b</p>");
+    expect(
+      fillEmailTemplate(
+        "{{if .Publication.Tagline}}<i>{{ .Publication.Tagline }}</i>{{end}}{{ if .Publication.Name }}<b>{{ .Publication.Name }}</b>{{ end }}",
+        none,
+      ),
+    ).toBe("<b>Ben &amp; &quot;Co&quot;</b>");
+  });
+
+  it("decides a region inside an email-only one, which stays between its markers either way", () => {
+    const footer =
+      "{{ if .IsEmail }}<p>u</p>{{ if .Publication.Address }}<p>{{ .Publication.Address }}</p>{{ end }}{{ end }}";
+    expect(validateEmailTemplate(doc(base + footer))).toEqual({ errors: [], warnings: [] });
+    expect(fillEmailTemplate(footer, ctx)).toBe(
+      `${EMAIL_ONLY_OPEN}<p>u</p><p>1 Main St</p>${EMAIL_ONLY_CLOSE}`,
+    );
+    expect(fillEmailTemplate(footer, { ...ctx, ".Publication.Address": "" })).toBe(
+      `${EMAIL_ONLY_OPEN}<p>u</p>${EMAIL_ONLY_CLOSE}`,
+    );
+  });
+
+  it("refuses any other nesting, naming the two regions", () => {
+    const nested =
+      "A region can’t contain another, except a publication variable’s inside {{ if .IsEmail }}. Close the first with {{ end }}.";
+    expect(
+      errorsOf(
+        `${base}{{ if .Publication.Name }}a{{ if .Publication.Tagline }}b{{ end }}{{ end }}`,
+      ),
+    ).toEqual([
+      `{{ if .Publication.Tagline }} can’t be inside {{ if .Publication.Name }}. ${nested}`,
+    ]);
+    expect(
+      errorsOf(`${base}{{ if .Publication.Name }}a{{ if .IsEmail }}b{{ end }}{{ end }}`),
+    ).toEqual([`{{ if .IsEmail }} can’t be inside {{ if .Publication.Name }}. ${nested}`]);
+    // One level only: a third region has no place even inside the allowed pair.
+    expect(
+      errorsOf(
+        `${base}{{ if .IsEmail }}{{ if .Publication.Name }}{{ if .Publication.Logo }}x{{ end }}{{ end }}{{ end }}`,
+      ),
+    ).toEqual([`{{ if .Publication.Logo }} can’t be inside {{ if .Publication.Name }}. ${nested}`]);
+  });
+
+  it("refuses the post body or the unsubscribe link inside one, which an empty value would drop (I2)", () => {
+    expect(
+      errorsOf(
+        '{{ if .Publication.Name }}{{ .Post.Body }}{{ end }}<a href="{{ .Email.UnsubscribeURL }}">u</a>',
+      ),
+    ).toEqual([
+      "{{ .Post.Body }} can’t be inside {{ if .Publication.Name }}: an email sent while that value is empty would have no post.",
+    ]);
+    const unsub =
+      "{{ .Email.UnsubscribeURL }} can’t be inside {{ if .Publication.Address }}: an email sent while that value is empty would have no unsubscribe link.";
+    expect(
+      errorsOf(
+        '{{ .Post.Body }}{{ if .Publication.Address }}<a href="{{ .Email.UnsubscribeURL }}">u</a>{{ end }}',
+      ),
+    ).toEqual([unsub]);
+    // Inside an email-only region too, and with a second link outside it.
+    expect(
+      errorsOf(
+        '{{ .Post.Body }}<a href="{{ .Email.UnsubscribeURL }}">u</a>{{ if .IsEmail }}{{ if .Publication.Address }}<a href="{{ .Email.UnsubscribeURL }}">u</a>{{ end }}{{ end }}',
+      ),
+    ).toEqual([unsub]);
+  });
+
+  it("names the region left open", () => {
+    expect(errorsOf(`${base}{{ if .Publication.Logo }}x`)).toEqual([
+      "{{ if .Publication.Logo }} is never closed. Add {{ end }} after the part it wraps.",
     ]);
   });
 });
 
 describe("identityFieldsInUse", () => {
+  it("counts a variable used only as a condition, the logo without its alt text's name (SPEC §9)", () => {
+    expect(identityFieldsInUse("{{ if .Publication.Address }}x{{ end }}")).toEqual(["address"]);
+    expect(identityFieldsInUse("{{ if .Publication.Tagline }}x{{ end }}")).toEqual(["tagline"]);
+    expect(identityFieldsInUse("{{ if .Publication.LogoURL }}x{{ end }}")).toEqual(["logo_url"]);
+    expect(identityFieldsInUse("{{ if .Publication.Logo }}x{{ end }}")).toEqual(["logo_url"]);
+  });
+
   it("reads the logo token as rendering the logo and, as its alt text, the name", () => {
     expect(identityFieldsInUse("{{ .Publication.Logo }}")).toEqual(["logo_url", "name"]);
     expect(identityFieldsInUse(DEFAULT_EMAIL_TEMPLATE).sort()).toEqual([

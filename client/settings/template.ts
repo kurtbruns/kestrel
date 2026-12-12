@@ -14,6 +14,7 @@ import {
   type SettingsSavedResponse,
   type TemplateTestResponse,
 } from "../../shared/settings";
+import { resolveRegions } from "../../shared/template_regions";
 import { api, describeError } from "../api";
 import { notConnectedTestLine, providerNotConnected, withNoProviderNote } from "../deployment";
 import { mount, onAbort, setTitle, type ViewHandle } from "../lifecycle";
@@ -104,11 +105,15 @@ const EMAIL_TEMPLATE_VARS: TemplateVarGroup[] = [
     ],
   },
   {
-    group: "Email only",
+    group: "Regions",
     vars: [
       {
         token: "{{ if .IsEmail }} … {{ end }}",
         desc: "Reports whether this is the email or the web version. Put your unsubscribe link and address inside; the web version leaves them out.",
+      },
+      {
+        token: "{{ if .Publication.Logo }} … {{ end }}",
+        desc: "Reports whether you have a logo. Put the link around your logo inside, and it’s left out until you add one. Your name, tagline, logo URL, and address work the same way.",
       },
     ],
   },
@@ -131,15 +136,17 @@ const EMAIL_TEMPLATE_SAMPLE_BODY =
 // Fill logic-less {{ token }} placeholders from a flat context. {{ .Post.Body }} (the
 // rendered Markdown) and {{ .Publication.Logo }} (built with its own escaping) are raw
 // HTML; every other value is escaped, so a stray < or "
-// in a name can't break the surrounding markup. An unknown token renders empty, and the
-// region tags ({{ if .IsEmail }}, {{ end }}) render nothing: the sample is the email, which
-// carries the region's content. A string
+// in a name can't break the surrounding markup. An unknown token renders empty. The
+// regions are resolved as the render resolves them (shared/template_regions.ts): an
+// email-only region's tags render nothing, since the sample is the email, which carries
+// the region's content, and a set-value region ({{ if .Publication.Logo }}) is kept or
+// left out by the value the sample shows for it. A string
 // builder by nature: the template is the publisher's own HTML, filled in and vouched for
 // at the preview's boundary (mountSampleEmailPreview).
 const RAW_TOKENS = new Set([".Post.Body", ".Publication.Logo"]);
 function fillEmailTemplate(template: string, ctx: Record<string, string>): string {
-  const unmarked = String(template).replace(/\{\{\s*(?:if\b[^}]*|end)\s*\}\}/g, "");
-  return unmarked.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_m, key: string) =>
+  const resolved = resolveRegions(String(template), (variable) => !!ctx[variable]);
+  return resolved.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_m, key: string) =>
     RAW_TOKENS.has(key) ? ctx[key] || "" : escapeHtml(ctx[key] ?? ""),
   );
 }
