@@ -38,3 +38,17 @@ describe("the app's serif in the editor", () => {
     expect(editorCss).toContain(`--font: ${SANS_STACK.replaceAll("'", '"')};`);
   });
 });
+
+describe("the app's sans in the built-in templates", () => {
+  it("is the only sans a built-in template names, spelled as shared/fonts.ts spells it", () => {
+    // A built-in spells its fonts out, so nothing but this holds them to the stacks.
+    const withoutComments = (text: string) =>
+      text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--[\s\S]*?-->/g, "");
+    const count = (text: string, what: string) => text.split(what).length - 1;
+    for (const name of ["signed", "plain"]) {
+      const html = withoutComments(BUILT_IN_TEMPLATES.find((t) => t.name === name)?.html ?? "");
+      expect(count(html, SANS_STACK), name).toBe(1);
+      expect(count(html, "sans-serif"), name).toBe(1);
+    }
+  });
+});
