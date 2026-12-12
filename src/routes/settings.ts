@@ -25,10 +25,13 @@
  * where their destination is set.
  */
 
+import { BUILT_IN_TEMPLATES } from "../../shared/email_templates";
 import { fromHeader } from "../../shared/publication";
 import {
   ADDRESS_NOT_PRINTED,
   type AlertTestResponse,
+  type BuiltInTemplateResponse,
+  type BuiltInTemplatesResponse,
   type DeploymentView,
   type InUseView,
   type LogoResponse,
@@ -70,7 +73,7 @@ import {
   readForm,
   readJsonObject,
 } from "../lib/body";
-import { badRequest, HttpError, json } from "../lib/errors";
+import { badRequest, HttpError, json, notFound } from "../lib/errors";
 import { stripImageMetadata, unreadableImageMessage } from "../lib/image_metadata";
 import { imageLabelConflict, imageTypeOf } from "../lib/image_types";
 import { errorText, log } from "../lib/log";
@@ -85,7 +88,7 @@ import {
   resolveTemplate,
   validateEmailTemplate,
 } from "../render/template_engine";
-import type { Principal, RequestContext } from "../router";
+import { type Principal, param, type RequestContext } from "../router";
 import { viewSendsInOrder } from "../send/describe";
 import { insideLead, saveSettingsRemaking } from "../send/remake";
 import { notificationSenderFrom } from "../services/sender";
@@ -221,6 +224,28 @@ export async function get(c: RequestContext): Promise<Response> {
     in_use: await inUseView(c.env, settings, c.config),
     notification_status: await notificationStatus(c.env.DB),
   };
+  return json(body);
+}
+
+/**
+ * The built-in templates as this release ships them (SPEC §9), so a client that has only the
+ * API can read one without switching to it, which would discard a custom template. Read-only
+ * and the same for every publication: using one stays `email_template_name` on the settings
+ * save, so the template has one way to be written.
+ */
+export function listTemplates(_c: RequestContext): Response {
+  const body: BuiltInTemplatesResponse = { templates: [...BUILT_IN_TEMPLATES] };
+  return json(body);
+}
+
+/** One built-in template by its name; a name no built-in has is a 404. */
+export function getTemplate(c: RequestContext): Response {
+  const name = param(c, "name");
+  const found = BUILT_IN_TEMPLATES.find((t) => t.name === name);
+  if (!found) {
+    throw notFound("template");
+  }
+  const body: BuiltInTemplateResponse = found;
   return json(body);
 }
 

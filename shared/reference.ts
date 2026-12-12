@@ -79,6 +79,7 @@ export type ObjectKey =
   | "suppression"
   | "import_plan"
   | "settings"
+  | "built_in_template"
   | "provider";
 
 /**

@@ -626,6 +626,30 @@ export function createRouter({
     },
     {
       method: "GET",
+      path: "/api/settings/templates",
+      access: "admin",
+      resource: "settings",
+      title: "List the built-in templates",
+      summary:
+        "The built-in email templates this release ships, in the order the Template page lists them, each with its HTML.",
+      description:
+        "Read-only, and the same for every publication: these are the built-ins as shipped, not the publication's template, which is `email_template` in `GET /api/settings`. Read one here to show what it looks like, to start a custom template from it, or to compare it with a custom one, without switching to it. Using one is `email_template_name` on `PUT /api/settings`.",
+      returns: { object: "built_in_template", as: "templates", list: true },
+      handler: settingsRoutes.listTemplates,
+    },
+    {
+      method: "GET",
+      path: "/api/settings/templates/:name",
+      access: "admin",
+      resource: "settings",
+      title: "Get a built-in template",
+      summary: "One built-in email template by its name (`signed`, `plain`, `bare`).",
+      description: "A name no built-in has is a 404. Read-only, as the list is.",
+      returns: { object: "built_in_template" },
+      handler: settingsRoutes.getTemplate,
+    },
+    {
+      method: "GET",
       path: "/api/provider",
       access: "admin",
       resource: "settings",
@@ -685,7 +709,7 @@ export function createRouter({
           name: "email_template_name",
           type: "string",
           description:
-            "A built-in template to use, by name (`signed`, `plain`, `bare`). It discards a custom template for good: while `email_template_name` reads `custom`, read `email_template` and keep it first. Not sent with `email_template`.",
+            "A built-in template to use, by name (`signed`, `plain`, `bare`). `GET /api/settings/templates` reads them without using one. It discards a custom template for good: while `email_template_name` reads `custom`, read `email_template` and keep it first. Not sent with `email_template`.",
         },
         {
           name: "confirmation_email.subject",

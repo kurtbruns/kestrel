@@ -4,7 +4,7 @@
 // consumes them; one definition, so neither can drift.
 
 import type { BuildInfo } from "./build";
-import type { EmailTemplateName } from "./email_templates";
+import type { BuiltInTemplate, EmailTemplateName } from "./email_templates";
 import type { TestNotSent } from "./posts";
 import type { RefusingCause } from "./provider";
 import type { SendView } from "./sends";
@@ -349,6 +349,18 @@ export interface SettingsResponse {
   deployment: DeploymentView;
   in_use: InUseView;
   notification_status: NotificationStatusView;
+}
+
+/**
+ * GET /api/settings/templates/:name: one built-in template as the release ships it (SPEC §9),
+ * the same record the Template page's menu lists. Release content, never the publication's
+ * own template, which is `email_template` on the settings.
+ */
+export type BuiltInTemplateResponse = BuiltInTemplate;
+
+/** GET /api/settings/templates: every built-in, in the order the menu lists them. */
+export interface BuiltInTemplatesResponse {
+  templates: BuiltInTemplateResponse[];
 }
 
 /**
