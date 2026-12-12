@@ -175,6 +175,27 @@ describe("web version", () => {
     expect(document.title).toBe("Herons (web version) - Kestrel");
   });
 
+  it("makes the frame as tall as the whole page, the room above the body for the page's bar included", async () => {
+    location.hash = "#/web/post/p1";
+    fake = fakeApi([
+      { path: "/api/posts/p1/web", reply: htmlReply },
+      { path: "/api/posts/p1", reply: postReply("draft") },
+    ]);
+    await mount((r, s) => renderWebVersion("p1", r, s));
+    await settle();
+    const frame = $<HTMLIFrameElement>(".web-frame");
+    // happy-dom loads no srcdoc, so the page is written in as the browser would load it.
+    const doc = frame.contentDocument!;
+    doc.open();
+    doc.write(
+      '<html style="padding-top:60px"><body style="margin:0"><div class="k-bar"></div><p>hello</p><p class="footer">Powered by Kestrel</p></body></html>',
+    );
+    doc.close();
+    Object.defineProperty(doc.body, "scrollHeight", { configurable: true, value: 1518 });
+    frame.dispatchEvent(new Event("load"));
+    expect(frame.style.height).toBe("1578px");
+  });
+
   it("still shows the page, with a bar that names no stage or address, when the post can't be read", async () => {
     location.hash = "#/web/post/p1";
     fake = fakeApi([

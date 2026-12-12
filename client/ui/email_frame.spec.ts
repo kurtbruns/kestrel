@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { openLinksInNewTab } from "./email_frame";
+import { framedPageHeight, openLinksInNewTab } from "./email_frame";
 
 describe("openLinksInNewTab", () => {
   it("sends every link to a new tab with no opener and no referrer, whatever it said", () => {
@@ -28,5 +28,41 @@ describe("openLinksInNewTab", () => {
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
     link.dispatchEvent(click);
     expect(click.defaultPrevented).toBe(true);
+  });
+});
+
+describe("framedPageHeight", () => {
+  /** A frame's document, written in as the browser would load it, its body `tall` px. */
+  const framed = (markup: string, tall: number): Document => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const doc = frame.contentDocument!;
+    doc.open();
+    doc.write(markup);
+    doc.close();
+    Object.defineProperty(doc.body, "scrollHeight", { configurable: true, value: tall });
+    return doc;
+  };
+
+  it("is the body's height for a page with nothing around its body", () => {
+    const doc = framed('<body style="margin:0"><p>Post</p></body>', 1518);
+    expect(framedPageHeight(doc)).toBe(1518);
+  });
+
+  it("counts the room a post's page leaves above the body for its bar, so the foot of the page shows", () => {
+    const doc = framed(
+      '<html style="padding-top:60px"><body style="margin:0"><div class="k-bar"></div><p>Post</p></body></html>',
+      1518,
+    );
+    expect(framedPageHeight(doc)).toBe(1578);
+  });
+
+  it("counts the margins a template gave its body", () => {
+    const doc = framed('<body style="margin:10px 0 30px"><p>Post</p></body>', 300);
+    expect(framedPageHeight(doc)).toBe(340);
+  });
+
+  it("is nothing while the page has no height", () => {
+    expect(framedPageHeight(framed('<body style="margin:0"></body>', 0))).toBeNull();
   });
 });
