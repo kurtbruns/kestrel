@@ -113,7 +113,7 @@ const EMAIL_TEMPLATE_VARS: TemplateVarGroup[] = [
       },
       {
         token: "{{ if .Publication.Logo }} … {{ end }}",
-        desc: "Keeps what’s inside only while the value is set, here your logo. Works with any Publication variable, so a link around a logo or a line for an address is left out with it.",
+        desc: "Reports whether you have a logo. Put the link around your logo inside, and it’s left out until you add one. Any Publication variable works the same way.",
       },
     ],
   },
