@@ -209,10 +209,35 @@ Never restore past a send that went out, or an unsubscribe recorded since the bo
 
 ## When a built-in email template changes
 
-A release can fix or improve a built-in email template (Signed, Plain, or Bare bones). Its notes say so, and the **Action** line under that entry says what changed in the HTML. What to do depends on the template the newsletter uses, which **Template** in the editor names.
+A release can fix or improve a built-in email template (Signed, Plain, or Bare bones). Its notes say which one, what a reader of the email sees, and what changed in it. What to do depends on the template the newsletter uses, which **Template** in the editor names.
 
 - **A built-in template:** nothing. The change is in the newsletter's emails from the deploy on. A post already scheduled keeps the email it was made with, since a scheduled email is never changed without the publisher. To give it the new template, the publisher cancels it and schedules it again.
-- **A custom template:** no release changes it, so it doesn't have the fix. Read what changed in the entry's **Action** line and make the same change to it on the **Template** page, or ask Claude to. Then choose **Send test email**. If the change doesn't matter to the custom template, leave it as it is.
+- **A custom template:** no release changes it, so it doesn't have the change. See what changed, as below, and make the same change to it on the **Template** page, or ask Claude to. Then choose **Send test email**. If the change doesn't matter to the custom template, leave it as it is.
+
+### See what changed in a built-in
+
+Each built-in is one file in Kestrel's repository that holds its whole HTML: `signed.ts`, `plain.ts`, or `bare.ts`. Every release from 1.30.0 has the file as that release shipped it. Compare the file at the release you were on with the file at the release you moved to. Replace `1.30.0` with the first, `X.Y.Z` with the second, and `signed` with the template the notes name:
+
+```bash
+diff <(curl -fsS https://raw.githubusercontent.com/kurtbruns/kestrel/v1.30.0/shared/email_templates/signed.ts) <(curl -fsS https://raw.githubusercontent.com/kurtbruns/kestrel/vX.Y.Z/shared/email_templates/signed.ts)
+```
+
+A line starting `<` is the template as it was, and a line starting `>` is the template as it is now. No output means the template didn't change between the two.
+
+- **One comparison covers every release between the two,** so run it once when you skip releases.
+- **A release before 1.30.0 has no file,** and the command reports an error for it. Read the template's entry in the notes of 1.30.0, which links its change, and compare from 1.30.0 for anything later.
+
+### Which custom templates this is for
+
+Kestrel supports bringing a built-in's change into a custom template only when that template started as the built-in and was edited. Such a template still opens with the built-in's comment, which names it:
+
+```html
+<!-- Kestrel's Signed template. Updates automatically with Kestrel until you edit it. -->
+```
+
+The lines the comparison shows are then lines your template has, unless you changed them yourself. The comment says which built-in the template started from, not which release, so where a line isn't in yours as the comparison shows it, decide that part by hand.
+
+For any other custom template Kestrel promises nothing. That is one you wrote from nothing, one whose comment you removed, and one saved before 1.29.0, when the comment first shipped. The comparison still shows what changed, and whether a like change belongs in yours is your call.
 
 ## Skipping releases
 

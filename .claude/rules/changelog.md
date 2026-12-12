@@ -31,12 +31,12 @@ An entry is short unless the reader has to act. It says what changed, and when s
 - **An action goes under its entry,** as a nested bullet that opens `**Action required:**` when every operator does it, or `**Action if you …:**` when only some do (a script of their own that reads a renamed field, an alert on a renamed line, a custom template). It says exactly what to do, with each name or value before → after. One nested bullet for each kind of operator it applies to. An entry that asks nothing has none.
 - **Breaking.** The first sentence says what now behaves differently, and each thing now refused gets its own sentence. A Breaking entry may run longer than the rest, since the upgrade skill reads each one to the person for a go-ahead.
 - **The operator's Claude context.** A change to `template/claude/` (the context `kestrel init` writes into an instance) gets an entry naming the file, what changed in it, and why in a clause, since an operator who edited theirs merges it by hand. A change that bears on safety, such as a new caution, says so.
-- **A built-in email template.** A change to one (`shared/email_templates.ts`) reaches only publications that use it unchanged; a custom template never gets it (SPEC §9). The entry says which template and what a reader of the email sees, in words and not measurements. Under it, `**Action if you have a custom template:**` gives the change itself as data, each rule or element before → after, one to a line, with no prose, so an operator, or their Claude, can make the same change from the entry alone. This is the one entry that names markup.
+- **A built-in email template.** A change to one (a file under `shared/email_templates/`, each the whole HTML of one template) reaches only publications that use it unchanged; a custom template never gets it (SPEC §9). The entry says which template and what a reader of the email sees, in words and not measurements, then names what changed in a clause (the rule or element, never its before and after) and the template's file by path, the one entry that names a file. It carries no markup: the upgrade compares that file between the two releases (the upgrade guide), which can't leave part of a change out and covers a skipped release. Under it, `**Action if you have a custom template:**` says it doesn't get the change and points to the guide's section. When the release is cut, the path becomes a link to the file at the release's tag.
 - **A docs-only change** is one entry, however many pages it touches: it names each page and what it now covers, in one sentence.
 - **One story, one entry.** When a later change reworks something already under `[Unreleased]`, edit that entry rather than adding a second one that half-contradicts it. `[Unreleased]` describes the release as it will ship, not the order the work landed in.
 - **No PR or issue numbers** (the repo's comment style keeps those out of prose).
 
-Four entries in this shape, the last one Breaking:
+Five entries in this shape, the fourth one Breaking and the last a built-in template's:
 
 ```markdown
 - **Settings → Reader pages** has a switch, **Show latest posts on the home page** (`home.show_posts` in the API), on until you turn it off. Off, the home page is the subscribe form alone (SPEC §5, §9).
@@ -45,6 +45,8 @@ Four entries in this shape, the last one Breaking:
   - **Action if a log filter or alert of your own reads `message` on the `config.invalid` line:** read `error` instead. The Set up alerts queries need no change.
 - `fire_at` with a numeric offset (`2026-11-13T09:00-05:00`) is refused with a 400 naming the field (SPEC §6).
   - **Action if a script of your own sends `fire_at` with an offset:** send the local time with no offset (`2026-11-13T09:00`), which is read on the publication's clock, with `time_zone` beside it for another place's; or an exact moment ending in `Z`; or epoch milliseconds.
+- The built-in Signed template links the sign-off's logo and publication name to the home page, and its footer sits a little lower. It changes the sign-off's markup and the `.signoff .name a` and `.footer` rules in `shared/email_templates/signed.ts`.
+  - **Action if you have a custom template:** it doesn't get the change. To see it and bring it into yours, follow When a built-in email template changes in the upgrade guide.
 ```
 
 Releases through 1.29.0 were written before this shape. Their entries run long and their upgrade steps sit in one *Upgrading* paragraph. They are the record and stay as shipped; they are not the model for a new entry.

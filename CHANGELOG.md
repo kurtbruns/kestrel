@@ -23,6 +23,7 @@ Sections from 1.29.0 down are longer and are not the model. The Upgrading block 
 
 - Release notes are shorter from this release: an entry says what changed in a sentence or two, with anything you must do under it as an **Action** line. **Upgrading from…** becomes a short list of the release's migrations, settings, changed Claude files, and the entries that carry an action.
 - The upgrade guide and the upgrade skill in your instance's Claude files (`skills/upgrade/SKILL.md`) read each **Action** line under an entry, since that is where a release now says what to do. The change doesn't bear on safety.
+- When a release changes a built-in email template, its notes no longer carry the markup: the upgrade guide and the upgrade skill (`skills/upgrade/SKILL.md`) compare that template's file between the two releases and show the difference. Bringing it into a custom template is supported for one that started as the built-in (SPEC §9). The change doesn't bear on safety.
 
 ### Fixed
 

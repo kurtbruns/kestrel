@@ -12,7 +12,7 @@ The template's name above the code, such as **Signed template**, is a menu of Ke
 
 ## Write your own
 
-Change the HTML and the sample follows as you type. Choose **Save changes** and your version becomes your **Custom** template and the one in use. Releases never change it, so a later fix to the built-in you started from isn't applied to yours. The release's notes say what changed in a built-in, and you or Claude can make the same change in yours.
+Change the HTML and the sample follows as you type. Choose **Save changes** and your version becomes your **Custom** template and the one in use. Releases never change it, so a later fix to the built-in you started from isn't applied to yours. The release's notes say when a built-in changed, and the upgrade shows what changed in it, so you or Claude can make the same change in yours.
 
 In the HTML, **Tab** indents by two spaces and **Shift+Tab** takes an indent off, on the line you're on or on every line you've selected. To move out of the editor with the keyboard, press **Escape**, then **Tab**.
 
