@@ -6,6 +6,7 @@
  * editor word them with, so the reference can't describe them differently.
  */
 
+import type { BuiltInTemplate } from "../../shared/email_templates";
 import { DAILY_WRITES_SEND_RECIPIENTS, FREE_PLAN_LIST } from "../../shared/free_plan";
 import type { ImportPlanResponse } from "../../shared/imports";
 import type { Post, RevisionResponse } from "../../shared/posts";
@@ -881,6 +882,23 @@ const IMPORT_PLAN_FIELDS: ReferenceField[] = [
   },
 ];
 
+const BUILT_IN_TEMPLATE_FIELDS: ReferenceField[] = [
+  {
+    name: "name",
+    type: "string",
+    description:
+      "Its name (`signed`, `plain`, or `bare`): what `email_template_name` reads while the publication follows it, and takes to use it.",
+  },
+  { name: "label", type: "string", description: "Its name for people, as the editor shows it." },
+  { name: "description", type: "string", description: "One line on what its email looks like." },
+  {
+    name: "html",
+    type: "string",
+    description:
+      "Its HTML, a whole document: what `email_template` reads while the publication follows it. Saved as `email_template` word for word it keeps following this built-in; changed, it becomes the publisher's own.",
+  },
+];
+
 const SETTINGS_FIELDS: ReferenceField[] = [
   {
     name: "settings",
@@ -1224,6 +1242,19 @@ export const OBJECTS: Record<ObjectKey, Omit<ReferenceObject, "key">> = {
       },
       notification_status: { last_sent: null, last_failure: null },
     } satisfies Abridged<SettingsResponse>,
+  },
+  built_in_template: {
+    resource: "settings",
+    title: "The built-in template object",
+    description:
+      "One email template Kestrel ships, as this release has it. Read-only, and not the publication's template: that is `email_template` on the settings, which follows a built-in while `email_template_name` reads its name.",
+    fields: BUILT_IN_TEMPLATE_FIELDS,
+    example: {
+      name: "plain",
+      label: "Plain",
+      description: "Your post and the footer links, with no sign-off.",
+      html: "<!doctype html>…",
+    } satisfies BuiltInTemplate,
   },
   provider: {
     resource: "settings",

@@ -24,7 +24,7 @@ The upgrade starts from a clean repository. A release can also ask you to change
 
     It prints the version, such as `1.24.0`.
 
-3. Read the [release notes](https://github.com/kurtbruns/kestrel/releases) for every version after yours, up to the one you're moving to. Each release opens with **Upgrading from…**, which names its migrations, its settings, and the Claude files it changes, and lists the entries that ask something of you. An entry that does has an **Action** line under it saying what to do. Releases through 1.29.0 put every step in the **Upgrading from…** paragraph instead. A release's **Breaking** entries say what changed underneath you. If you're more than one release behind, read [Skipping releases](#skipping-releases) too.
+3. Read the [release notes](https://github.com/kurtbruns/kestrel/releases) for every version after yours, up to the one you're moving to. Each release opens with **Upgrading from…**, which names its migrations, its settings, and the Claude files it changes. It also lists the entries that ask something of you. An entry that does has an **Action** line under it saying what to do. Releases through 1.29.0 put every step in the **Upgrading from…** paragraph instead. A release's **Breaking** entries say what changed underneath you. If you're more than one release behind, read [Skipping releases](#skipping-releases) too.
 
 Nothing has changed yet. If you aren't going on, stop here.
 
@@ -212,32 +212,29 @@ Never restore past a send that went out, or an unsubscribe recorded since the bo
 A release can fix or improve a built-in email template (Signed, Plain, or Bare bones). Its notes say which one, what a reader of the email sees, and what changed in it. What to do depends on the template the newsletter uses, which **Template** in the editor names.
 
 - **A built-in template:** nothing. The change is in the newsletter's emails from the deploy on. A post already scheduled keeps the email it was made with, since a scheduled email is never changed without the publisher. To give it the new template, the publisher cancels it and schedules it again.
-- **A custom template:** no release changes it, so it doesn't have the change. See what changed, as below, and make the same change to it on the **Template** page, or ask Claude to. Then choose **Send test email**. If the change doesn't matter to the custom template, leave it as it is.
+- **A custom template:** no release changes it, so it doesn't have the change. To bring the change into it, follow the steps below. If the change doesn't matter to the custom template, leave it as it is.
 
-### See what changed in a built-in
+1. Compare the built-in at the release you upgraded from with the built-in at the release you run now. Replace `OLD_VERSION` and `NEW_VERSION` with the two versions, such as `1.30.0`. Replace `signed` with `plain` or `bare` if the notes name that template:
 
-Each built-in is one file in Kestrel's repository that holds its whole HTML: `signed.ts`, `plain.ts`, or `bare.ts`. Every release from 1.30.0 has the file as that release shipped it. Compare the file at the release you were on with the file at the release you moved to. Replace `1.30.0` with the first, `X.Y.Z` with the second, and `signed` with the template the notes name:
+    ```bash
+    diff <(curl -fsS https://raw.githubusercontent.com/kurtbruns/kestrel/vOLD_VERSION/shared/email_templates/signed.ts) <(curl -fsS https://raw.githubusercontent.com/kurtbruns/kestrel/vNEW_VERSION/shared/email_templates/signed.ts)
+    ```
 
-```bash
-diff <(curl -fsS https://raw.githubusercontent.com/kurtbruns/kestrel/v1.30.0/shared/email_templates/signed.ts) <(curl -fsS https://raw.githubusercontent.com/kurtbruns/kestrel/vX.Y.Z/shared/email_templates/signed.ts)
-```
+    Each file holds the template's whole HTML. Lines that start with `<` are the template as it was. Lines that start with `>` are the template as it is now. One comparison covers every release between the two, so run it once when you skip releases.
 
-A line starting `<` is the template as it was, and a line starting `>` is the template as it is now. No output means the template didn't change between the two.
+    A release before 1.30.0 has no file to compare, and `curl` prints `The requested URL returned error: 404`. Use `1.30.0` as `OLD_VERSION`, and read the template's entry in the notes of 1.30.0 for what that release changed.
 
-- **One comparison covers every release between the two,** so run it once when you skip releases.
-- **A release before 1.30.0 has no file,** and the command reports an error for it. Read the template's entry in the notes of 1.30.0, which links its change, and compare from 1.30.0 for anything later.
+2. In the editor, open **Template** and read the first lines of the custom template. A template that started as a built-in keeps that built-in's comment:
 
-### Which custom templates this is for
+    ```html
+    <!-- Kestrel's Signed template. Updates automatically with Kestrel until you edit it. -->
+    ```
 
-Kestrel supports bringing a built-in's change into a custom template only when that template started as the built-in and was edited. Such a template still opens with the built-in's comment, which names it:
+    With the comment, the lines the comparison shows are in the custom template, unless the publisher changed them. Without it, the template was written separately, or saved before 1.29.0, and the change may not fit. The publisher decides whether a similar change belongs in it.
 
-```html
-<!-- Kestrel's Signed template. Updates automatically with Kestrel until you edit it. -->
-```
+3. Make the same change to the HTML on the **Template** page, or ask Claude to, and choose **Save changes**.
 
-The lines the comparison shows are then lines your template has, unless you changed them yourself. The comment says which built-in the template started from, not which release, so where a line isn't in yours as the comparison shows it, decide that part by hand.
-
-For any other custom template Kestrel promises nothing. That is one you wrote from nothing, one whose comment you removed, and one saved before 1.29.0, when the comment first shipped. The comparison still shows what changed, and whether a like change belongs in yours is your call.
+4. Choose **Send test email**. The test arrives with the change.
 
 ## Skipping releases
 
