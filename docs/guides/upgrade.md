@@ -24,7 +24,7 @@ The upgrade starts from a clean repository. A release can also ask you to change
 
     It prints the version, such as `1.24.0`.
 
-3. Read the [release notes](https://github.com/kurtbruns/kestrel/releases) for every version after yours, up to the one you're moving to. Each release opens with an **Upgrading from…** paragraph that says what to do. Its **Breaking** entries say what changed underneath you. If you're more than one release behind, read [Skipping releases](#skipping-releases) too.
+3. Read the [release notes](https://github.com/kurtbruns/kestrel/releases) for every version after yours, up to the one you're moving to. Each release opens with **Upgrading from…**, which names its migrations, its settings, and the Claude files it changes, and lists the entries that ask something of you. An entry that does has an **Action** line under it saying what to do. Releases through 1.29.0 put every step in the **Upgrading from…** paragraph instead. A release's **Breaking** entries say what changed underneath you. If you're more than one release behind, read [Skipping releases](#skipping-releases) too.
 
 Nothing has changed yet. If you aren't going on, stop here.
 
@@ -62,7 +62,7 @@ Each step here changes only your instance's repository. Together they change the
 
     It names each file Kestrel ships in `.claude/` and says what to do with it. A file you added there is left alone. A file you haven't edited takes Kestrel's change with `npm run check-context -- --update`. A file you've edited is never overwritten: merge Kestrel's change into it, by hand or with Claude. [What check-context reports](#what-check-context-reports) explains each answer.
 
-4. If the release's **Upgrading from…** paragraph names a setting to add or remove, change `wrangler.jsonc` as it says. When you remove one, remove any comment that describes it too.
+4. If the release's **Upgrading from…** names a setting to add or remove, change `wrangler.jsonc` as it says. When you remove one, remove any comment that describes it too.
 
 5. Check the configuration and the types:
 
@@ -209,20 +209,20 @@ Never restore past a send that went out, or an unsubscribe recorded since the bo
 
 ## When a built-in email template changes
 
-A release can fix or improve a built-in email template (Signed, Plain, or Bare bones). Its notes say so, and say what changed in the HTML. What to do depends on the template the newsletter uses, which **Template** in the editor names.
+A release can fix or improve a built-in email template (Signed, Plain, or Bare bones). Its notes say so, and the **Action** line under that entry says what changed in the HTML. What to do depends on the template the newsletter uses, which **Template** in the editor names.
 
 - **A built-in template:** nothing. The change is in the newsletter's emails from the deploy on. A post already scheduled keeps the email it was made with, since a scheduled email is never changed without the publisher. To give it the new template, the publisher cancels it and schedules it again.
-- **A custom template:** no release changes it, so it doesn't have the fix. Read what changed in the release's notes and make the same change to it on the **Template** page, or ask Claude to. Then choose **Send test email**. If the change doesn't matter to the custom template, leave it as it is.
+- **A custom template:** no release changes it, so it doesn't have the fix. Read what changed in the entry's **Action** line and make the same change to it on the **Template** page, or ask Claude to. Then choose **Send test email**. If the change doesn't matter to the custom template, leave it as it is.
 
 ## Skipping releases
 
-If you're more than one release behind, upgrade straight to the release you're moving to, in one pass through this guide. Each paragraph names an `npm install` of its own release, but you install only the target, once. Section 2 brings in every release between: `sync-migrations` copies each migration you don't have, and `check-context` compares from the release in your last commit.
+If you're more than one release behind, upgrade straight to the release you're moving to, in one pass through this guide. A release through 1.29.0 names an `npm install` of its own in its **Upgrading from…** paragraph, but you install only the target, once. Section 2 brings in every release between: `sync-migrations` copies each migration you don't have, and `check-context` compares from the release in your last commit.
 
-Do every other step each paragraph names, oldest release first, where it falls in this guide. Keep in mind:
+Do every other step each release names, in its **Upgrading from…** and in each **Action** line, oldest release first, where it falls in this guide. Keep in mind:
 
-- A number in a paragraph counts that release alone. If one says it changes two of your Claude Code files, `check-context` can report more, counting every release you skip.
+- A number in a release's notes counts that release alone. If one says it changes two of your Claude Code files, `check-context` can report more, counting every release you skip.
 - A release's change to how you upgrade isn't in force until that release is installed. Until the install, you upgrade on the guide and skill you have now. After it, the new release's guide applies from the step after the install, so a new check in a later step, such as one before the database changes, holds in this upgrade. A change to the upgrade skill, or to a step at or before the install, is guaranteed only from your next upgrade: the skill you started with stays loaded, even once `check-context` brings in the new one.
-- A paragraph may say it removed or renamed something your current skill or guide uses, such as a file or a command. Use what it names instead.
+- A release's **Upgrading from…** may say it removed or renamed something your current skill or guide uses, such as a file or a command. Use what it names instead.
 
 ## What check-context reports
 

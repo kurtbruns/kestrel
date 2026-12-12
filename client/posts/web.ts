@@ -10,7 +10,12 @@
 import type { PostResponse } from "../../shared/posts";
 import { ApiError, api, apiText, describeError } from "../api";
 import { mount, onAbort, setTitle } from "../lifecycle";
-import { EMAIL_FRAME_SANDBOX, framedCopy, openLinksInNewTab } from "../ui/email_frame";
+import {
+  EMAIL_FRAME_SANDBOX,
+  framedCopy,
+  framedPageHeight,
+  openLinksInNewTab,
+} from "../ui/email_frame";
 import { type Html, html, setHtml } from "../ui/html";
 import { renderError } from "../ui/widgets";
 import { savesSettled } from "./pending_save";
@@ -138,10 +143,10 @@ export async function renderWebVersion(
       // open beside this one.
       setTitle(signal, page.title ? `${page.title} (web version)` : "Web version");
       // The frame is as tall as the post, so the window scrolls the page and the strip
-      // above goes up with it rather than staying pinned. Measured on the body, which is
-      // content-sized, and kept fitted as fonts, images, and the window's width change it.
+      // above goes up with it rather than staying pinned. Kept fitted as fonts, images,
+      // and the window's width change the page.
       const fitFrame = () => {
-        const h = page.body?.scrollHeight;
+        const h = framedPageHeight(page);
         if (h) {
           frame.style.height = `${h}px`;
         }

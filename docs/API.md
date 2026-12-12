@@ -66,7 +66,7 @@ A `HEAD` to any path answers as its `GET` does, gate included, with no body, so 
 
 ## When the wire changes
 
-The wire changes only in a release, and every change that can break a client is listed under *Breaking* in `CHANGELOG.md`, with what to do in that release's Upgrading paragraph, which gives each renamed route, field, and value old to new. Kestrel's versions look like Semantic Versioning but aren't (`CHANGELOG.md`, `.claude/rules/release.md`): the middle number counts releases and goes up with each one, whether or not it breaks anything, and a patch is fixes only, never a break. So a client author reads the Breaking entries between the version they built against and the one they move to, and never judges compatibility from the number alone.
+The wire changes only in a release, and every change that can break a client is listed under *Breaking* in `CHANGELOG.md`, with what to do in an Action line under the entry, which gives each renamed route, field, and value old to new (a release through 1.29.0 gives it in its Upgrading paragraph). Kestrel's versions look like Semantic Versioning but aren't (`CHANGELOG.md`, `.claude/rules/release.md`): the middle number counts releases and goes up with each one, whether or not it breaks anything, and a patch is fixes only, never a break. So a client author reads the Breaking entries between the version they built against and the one they move to, and never judges compatibility from the number alone.
 
 ## Resources
 
