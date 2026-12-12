@@ -32,7 +32,7 @@ Wrap a part in `{{ if .Publication.Logo }}` and `{{ end }}` to leave it out whil
 {{ end }}
 ```
 
-Any `.Publication` variable in the table below works as the condition. The part is kept when the value is set and left out when it's empty. Kestrel decides this when it makes the email, so the email and the post's page always match. The sample on the **Template** page follows it too. It shows a sample name and tagline while yours are blank, so a part that depends on either shows in the sample until you set them.
+`.Publication.Name`, `.Publication.Tagline`, `.Publication.LogoURL`, and `.Publication.Address` work as the condition too. The part is kept when the value is set and left out when it's empty. Kestrel decides this when it makes the email, so the email and the post's page always match. The sample on the **Template** page follows it too. It shows a sample name and tagline while yours are blank, so a part that depends on either shows in the sample until you set them.
 
 A region is a marked part, not a general `if`: there's no `else`, no `not`, and no comparison. One region can't contain another, with one exception: a `.Publication` region can sit inside `{{ if .IsEmail }}`, as a line for your mailing address in the footer would. Kestrel won't save a template with a region left open, an `{{ end }}` with nothing to close, or a condition it doesn't support. It also refuses `{{ .Post.Body }}` inside any region, and `{{ .Email.UnsubscribeURL }}` inside a `.Publication` region, since an email could then go out without its post or its unsubscribe link. An unsubscribe link inside `{{ if .IsEmail }}` is fine, since every email still carries it.
 

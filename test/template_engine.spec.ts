@@ -298,9 +298,16 @@ describe("email-only regions ({{ if .IsEmail }} … {{ end }})", () => {
   });
 
   it("refuses a condition it doesn't support, once, naming the ones it does, without a second error for its {{ end }}", () => {
-    for (const cond of [".Post.Subject", ".Email.SentTo", "not .Publication.Logo", ".Nope"]) {
+    for (const cond of [
+      ".Post.Subject",
+      ".Email.SentTo",
+      // Never empty, so a region on it would always be kept.
+      ".Publication.BaseURL",
+      "not .Publication.Logo",
+      ".Nope",
+    ]) {
       expect(validateEmailTemplate(`${base}{{ if ${cond} }}a{{ end }}`).errors, cond).toEqual([
-        `{{ if ${cond} }} isn’t supported. The conditions are .IsEmail, .Publication.Name, .Publication.Tagline, .Publication.LogoURL, .Publication.Logo, .Publication.Address, .Publication.BaseURL.`,
+        `{{ if ${cond} }} isn’t supported. The conditions are .IsEmail, .Publication.Name, .Publication.Tagline, .Publication.LogoURL, .Publication.Logo, .Publication.Address.`,
       ]);
     }
   });
@@ -311,9 +318,11 @@ describe("set-value regions ({{ if .Publication.Logo }} … {{ end }}, SPEC §9)
   const LOGO_LINK =
     '{{ if .Publication.Logo }}<a href="{{ .Publication.BaseURL }}">{{ .Publication.Logo }}</a>{{ end }}';
 
-  it("takes every publication variable as a condition, each one the render fills before the freeze", () => {
+  it("takes every publication variable that can be empty as a condition, each one the render fills before the freeze", () => {
     expect([...SET_CONDITIONS]).toEqual(
-      EMAIL_TEMPLATE_VARIABLES.filter((v) => v.startsWith(".Publication.")),
+      EMAIL_TEMPLATE_VARIABLES.filter(
+        (v) => v.startsWith(".Publication.") && v !== ".Publication.BaseURL",
+      ),
     );
     for (const cond of SET_CONDITIONS) {
       expect(validateEmailTemplate(doc(`${base}{{ if ${cond} }}a{{ end }}`)), cond).toEqual({
@@ -409,7 +418,6 @@ describe("identityFieldsInUse", () => {
     expect(identityFieldsInUse("{{ if .Publication.Tagline }}x{{ end }}")).toEqual(["tagline"]);
     expect(identityFieldsInUse("{{ if .Publication.LogoURL }}x{{ end }}")).toEqual(["logo_url"]);
     expect(identityFieldsInUse("{{ if .Publication.Logo }}x{{ end }}")).toEqual(["logo_url"]);
-    expect(identityFieldsInUse("{{ if .Publication.BaseURL }}x{{ end }}")).toEqual([]);
   });
 
   it("reads the logo token as rendering the logo and, as its alt text, the name", () => {

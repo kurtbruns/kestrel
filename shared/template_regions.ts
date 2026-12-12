@@ -10,15 +10,14 @@ export const REGION_TAG = /\{\{\s*(?:if\b\s*([^}]*?)|end)\s*\}\}/g;
 export const IS_EMAIL = ".IsEmail";
 
 /** The conditions of a set-value region, kept when the variable's value is not empty and
- *  left out when it is, as Hugo's `if` reads an empty string: the publication's variables,
- *  which are the ones a publisher may leave unset. */
+ *  left out when it is, as Hugo's `if` reads an empty string: the publication's variables
+ *  a publisher may leave unset. `.Publication.BaseURL` is never empty, so it is not one. */
 export const SET_CONDITIONS = [
   ".Publication.Name",
   ".Publication.Tagline",
   ".Publication.LogoURL",
   ".Publication.Logo",
   ".Publication.Address",
-  ".Publication.BaseURL",
 ] as const;
 
 export type SetCondition = (typeof SET_CONDITIONS)[number];

@@ -17,7 +17,7 @@ Sections from 1.29.0 down are longer and are not the model. The Upgrading block 
 
 ### Added
 
-- An email template can leave out a part while a publication value isn't set: `{{ if .Publication.Logo }} … {{ end }}`, with any `.Publication` variable as the condition (SPEC §9). The built-in templates don't use it yet.
+- An email template can leave out a part while a publication value isn't set: `{{ if .Publication.Logo }} … {{ end }}`, or `.Publication.Name`, `.Publication.Tagline`, `.Publication.LogoURL`, or `.Publication.Address` as the condition (SPEC §9). The built-in templates don't use it yet.
 
 ### Changed
 

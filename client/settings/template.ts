@@ -113,7 +113,7 @@ const EMAIL_TEMPLATE_VARS: TemplateVarGroup[] = [
       },
       {
         token: "{{ if .Publication.Logo }} … {{ end }}",
-        desc: "Reports whether you have a logo. Put the link around your logo inside, and it’s left out until you add one. Any Publication variable works the same way.",
+        desc: "Reports whether you have a logo. Put the link around your logo inside, and it’s left out until you add one. Your name, tagline, logo URL, and address work the same way.",
       },
     ],
   },
