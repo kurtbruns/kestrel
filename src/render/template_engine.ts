@@ -1,8 +1,11 @@
 /**
  * The email template engine: a publisher-authored HTML document with a `<style>` block
  * and logic-less `{{ .Variables }}`, filled and CSS-inlined at render time (SPEC §9). One
- * construct goes beyond a placeholder: `{{ if .IsEmail }} … {{ end }}` marks a region as
- * email-only, which the render keeps between inert markers and the archive page omits.
+ * construct goes beyond a placeholder, a region, `{{ if <condition> }} … {{ end }}`, of two
+ * kinds: `{{ if .IsEmail }}` marks it email-only, which the render keeps between inert
+ * markers and the archive page omits; `{{ if .Publication.Logo }}`, or another publication
+ * variable, keeps it only while that value is set, decided at the render, so the frozen
+ * email and its page agree (shared/template_regions.ts reads both).
  *
  * One token registry (`TOKENS`) is the single source of truth for every variable — the
  * pass that fills it (`render` vs `delivery`) and how its value is escaped. Two resolvers
@@ -29,6 +32,15 @@ import wasmModule from "@css-inline/css-inline-wasm/index_bg.wasm";
 import { builtInTemplateHtml, DEFAULT_TEMPLATE_NAME } from "../../shared/email_templates";
 import { senderName } from "../../shared/publication";
 import type { IdentityField } from "../../shared/settings";
+import {
+  IS_EMAIL,
+  REGION_TAG,
+  regionKind,
+  resolveRegions,
+  SET_CONDITIONS,
+  type SetCondition,
+  templateConditions,
+} from "../../shared/template_regions";
 import type { AppSettings } from "../db/settings";
 import { publicationLogoUrl } from "../db/settings";
 import type { Config } from "../env";
@@ -136,31 +148,23 @@ export function deliverySentinels(): readonly { key: DeliveryKey; sentinel: stri
 
 const TOKEN = /\{\{\s*([\w.]+)\s*\}\}/g;
 
-/** A region tag: `{{ if <condition> }}` (the condition in group 1) or `{{ end }}` (no
- *  group 1). Read before placeholders, since `TOKEN` would take `{{ end }}` for one. */
-const REGION_TAG = /\{\{\s*(?:if\b\s*([^}]*?)|end)\s*\}\}/g;
+// A set-value condition reads its value from the render context, so each is a render-phase
+// token: a delivery-phase one has no value until a recipient does, after the freeze (I3).
+SET_CONDITIONS satisfies readonly RenderKey[];
 
-/** The one condition a region may take. */
-const IS_EMAIL = ".IsEmail";
-
-/** The template with its region tags turned into the inert markers. A tag validation
- *  refuses (any other condition) renders empty, as an unknown placeholder does. */
-function markEmailOnlyRegions(html: string): string {
-  return html.replace(REGION_TAG, (_m, cond: string | undefined) => {
-    if (cond === undefined) {
-      return EMAIL_ONLY_CLOSE;
-    }
-    return cond === IS_EMAIL ? EMAIL_ONLY_OPEN : "";
-  });
-}
-
-/** RENDER pass. Mark the email-only regions, then substitute `{{ token }}` for each
- *  render-phase token (escaped per the registry; `.Post.Body` raw) and freeze each
- *  delivery-phase token to its sentinel, so the per-recipient pass can fill it later.
- *  Logic-less: a token is only ever replaced by a value, and a region is kept whole in
- *  the frozen bytes, not decided here. An unknown token renders empty (validation warns). */
+/** RENDER pass. Resolve the regions, then substitute `{{ token }}` for each render-phase
+ *  token (escaped per the registry; `.Post.Body` raw) and freeze each delivery-phase
+ *  token to its sentinel, so the per-recipient pass can fill it later. Nothing executes:
+ *  a token is only ever replaced by a value, an email-only region is kept whole between
+ *  its markers, and a set-value region is kept or left out by whether its variable's
+ *  value in `ctx` is empty, so the frozen bytes already hold the outcome. An unknown
+ *  token renders empty (validation warns). */
 export function fillEmailTemplate(html: string, ctx: RenderContext): string {
-  return markEmailOnlyRegions(html).replace(TOKEN, (_m, key: string) => {
+  const resolved = resolveRegions(html, (variable) => ctx[variable] !== "", {
+    open: EMAIL_ONLY_OPEN,
+    close: EMAIL_ONLY_CLOSE,
+  });
+  return resolved.replace(TOKEN, (_m, key: string) => {
     const spec = (TOKENS as Record<string, TokenSpec>)[key];
     if (!spec) {
       return "";
@@ -210,7 +214,7 @@ export function templateTokens(html: string): Set<string> {
 
 export type { IdentityField };
 
-const IDENTITY_TOKENS: ReadonlyArray<[token: string, fields: IdentityField[]]> = [
+const IDENTITY_TOKENS: ReadonlyArray<[token: SetCondition, fields: IdentityField[]]> = [
   [".Publication.Name", ["name"]],
   [".Publication.Tagline", ["tagline"]],
   [".Publication.LogoURL", ["logo_url"]],
@@ -221,15 +225,24 @@ const IDENTITY_TOKENS: ReadonlyArray<[token: string, fields: IdentityField[]]> =
 
 /**
  * The identity fields `template` renders. The identity reaches the frozen bytes only
- * through the `.Publication.*` tokens, so a field the template does not reference is
- * not an input to the email: changing it alters no scheduled send, and the re-make
- * guard (SPEC §9) leaves it alone. The built-in template renders all four.
+ * through the `.Publication.*` tokens, printed or tested as a region's condition, so a
+ * field the template does not reference is not an input to the email: changing it alters
+ * no scheduled send, and the re-make guard (SPEC §9) leaves it alone. A variable used only
+ * as a condition counts, since setting or clearing it adds or removes the region. The
+ * built-in template renders all four.
  */
 export function identityFieldsInUse(template: string): IdentityField[] {
   const tokens = templateTokens(template);
-  const fields = IDENTITY_TOKENS.filter(([token]) => tokens.has(token)).flatMap(([, f]) => f);
+  const conditions = templateConditions(template);
+  const fields = IDENTITY_TOKENS.flatMap(([token, printed]) => [
+    ...(tokens.has(token) ? printed : []),
+    // As a condition the logo is only there or not, which its alt text never decides.
+    ...(conditions.has(token) ? printed.filter((f) => token !== LOGO || f !== "name") : []),
+  ]);
   return [...new Set(fields)];
 }
+
+const LOGO: SetCondition = ".Publication.Logo";
 
 /**
  * Whether a settings save changes what an email would go out as: the template's text, an
@@ -283,45 +296,68 @@ const HTML_ELEMENT = /<html[\s>]/i;
 export const NO_HTML_ELEMENT =
   "This template has no <html> element. It is sent as written, with no column, padding, or font around it. Start from a built-in template if you want those.";
 
-/** `{{ .Post.Body }}`, looked for inside an email-only region. */
+/** `{{ .Post.Body }}` and the unsubscribe link, looked for inside a region. */
 const POST_BODY = /\{\{\s*\.Post\.Body\s*\}\}/;
+const UNSUBSCRIBE_URL = /\{\{\s*\.Email\.UnsubscribeURL\s*\}\}/;
 
-/** What is wrong with a template's email-only regions: a condition other than
- *  `.IsEmail`, a region inside another, an `{{ end }}` with nothing to close, a region
- *  never closed, or the post body inside one (the public page would have no post). An
- *  unsupported condition still opens a region, so its own `{{ end }}` isn't reported too. */
+/** The conditions a region may take, as the error for any other names them. */
+const CONDITIONS = [IS_EMAIL, ...SET_CONDITIONS].join(", ");
+
+/** What is wrong with a template's regions: a condition that isn't supported, a region
+ *  inside another (but a set-value region may sit in an email-only one, as a mailing
+ *  address in the footer does), an `{{ end }}` with nothing to close, a region never
+ *  closed, the post body inside an email-only region (the public page would have no post),
+ *  or the post body or the unsubscribe link inside a set-value region (an email sent while
+ *  the value is empty would have none, I2). An unsupported condition still opens a region,
+ *  so its own `{{ end }}` isn't reported too. */
 function regionErrors(html: string): string[] {
   const errors: string[] = [];
-  let openAt = -1;
+  const open: { tag: string; kind: ReturnType<typeof regionKind>; from: number }[] = [];
   for (const m of html.matchAll(REGION_TAG)) {
     const cond = m[1];
-    const at = m.index ?? 0;
     if (cond === undefined) {
-      if (openAt < 0) {
-        errors.push("{{ end }} has no {{ if .IsEmail }} to close.");
-      } else if (POST_BODY.test(html.slice(openAt, at))) {
+      const closed = open.pop();
+      if (!closed) {
+        errors.push("{{ end }} has no {{ if … }} to close.");
+        continue;
+      }
+      const inside = html.slice(closed.from, m.index);
+      if (closed.kind === "email" && POST_BODY.test(inside)) {
         errors.push(
           "{{ .Post.Body }} can’t be inside {{ if .IsEmail }}: the archived post would have no content.",
         );
       }
-      openAt = -1;
+      if (closed.kind === "set" && POST_BODY.test(inside)) {
+        errors.push(
+          `{{ .Post.Body }} can’t be inside ${closed.tag}: an email sent while that value is empty would have no post.`,
+        );
+      }
+      if (closed.kind === "set" && UNSUBSCRIBE_URL.test(inside)) {
+        errors.push(
+          `{{ .Email.UnsubscribeURL }} can’t be inside ${closed.tag}: an email sent while that value is empty would have no unsubscribe link.`,
+        );
+      }
       continue;
     }
-    if (cond !== IS_EMAIL) {
-      const tag = cond ? `{{ if ${cond} }}` : "{{ if }}";
-      errors.push(`${tag} isn’t supported. The one condition is {{ if .IsEmail }}.`);
+    const tag = cond ? `{{ if ${cond} }}` : "{{ if }}";
+    const kind = regionKind(cond);
+    if (kind === "other") {
+      errors.push(`${tag} isn’t supported. The conditions are ${CONDITIONS}.`);
     }
-    if (openAt >= 0) {
-      errors.push("An email-only region can’t contain another. Close the first with {{ end }}.");
+    const outer = open.at(-1);
+    if (outer && !(open.length === 1 && outer.kind === "email" && kind === "set")) {
+      errors.push(
+        `${tag} can’t be inside ${outer.tag}. A region can’t contain another, except a publication variable’s inside {{ if .IsEmail }}. Close the first with {{ end }}.`,
+      );
     }
-    openAt = at + m[0].length;
+    open.push({ tag, kind, from: m.index + m[0].length });
   }
-  if (openAt >= 0) {
-    errors.push("{{ if .IsEmail }} is never closed. Add {{ end }} after the email-only part.");
+  for (const unclosed of open) {
+    errors.push(`${unclosed.tag} is never closed. Add {{ end }} after the part it wraps.`);
   }
   if (/\{\{\s*else\s*\}\}/.test(html)) {
     errors.push(
-      "{{ else }} isn’t supported. A region is shown in the email and left out of the archived post; there is no alternative.",
+      "{{ else }} isn’t supported. A region is kept or left out; there is no alternative.",
     );
   }
   return errors;

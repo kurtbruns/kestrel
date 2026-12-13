@@ -2,17 +2,35 @@
 
 All notable changes to Kestrel are recorded here.
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). A version is `MAJOR.RELEASE.PATCH`, which looks like [Semantic Versioning](https://semver.org/spec/v2.0.0.html) but is not: the major changes rarely, at the maintainer's call; the release counts releases and goes up with each one, whether or not it breaks anything; and a patch is fixes only, never a feature or a break. So a release can carry breaking changes without a new major: they are listed under *Breaking*, with what to do in its *Upgrading* paragraph, and moving from `1.1` to `1.2` means reading them. How an entry is written, and how a release is cut, lives in [`.claude/rules/changelog.md`](.claude/rules/changelog.md).
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). A version is `MAJOR.RELEASE.PATCH`, which looks like [Semantic Versioning](https://semver.org/spec/v2.0.0.html) but is not: the major changes rarely, at the maintainer's call; the release counts releases and goes up with each one, whether or not it breaks anything; and a patch is fixes only, never a feature or a break. So a release can carry breaking changes without a new major: they are listed under *Breaking*, each with what to do in an **Action** line under it (in the release's *Upgrading* paragraph, through 1.29.0), and moving from `1.1` to `1.2` means reading them. How an entry is written, and how a release is cut, lives in [`.claude/rules/changelog.md`](.claude/rules/changelog.md).
 
 To move a running instance from one version to another, follow [Upgrade to a new release](docs/guides/upgrade.md), which is also served in the editor's Docs tab. Read every entry between your version and the target first.
 
 ## [Unreleased]
 
-<!-- Add entries under Added / Changed / Fixed / Breaking. One operator-facing line each; see .claude/rules/changelog.md. Upgrade steps (a migration, a new setting) go once, in the Upgrading paragraph, never on an entry. -->
+<!-- Add entries under Added / Changed / Fixed / Breaking; see .claude/rules/changelog.md. An entry is one or two sentences on what the person running Kestrel notices, then it stops. What they must do goes under it, as in:
+
+- Every log line carries a `message`, its event's name, and the `config.invalid` line's error text moves from `message` to `error` (SPEC §12).
+  - **Action if a log filter or alert of your own reads `message` on the `config.invalid` line:** read `error` instead.
+
+Sections from 1.29.0 down are longer and are not the model. The Upgrading block is completed when the release is cut. -->
+
+### Added
+
+- An email template can leave out a part while a publication value isn't set: `{{ if .Publication.Logo }} … {{ end }}`, or `.Publication.Name`, `.Publication.Tagline`, `.Publication.LogoURL`, or `.Publication.Address` as the condition (SPEC §9).
+- The API can read the built-in email templates without switching to one, at `GET /api/settings/template/built-ins`. Claude can now show you a built-in, or start a custom template from it, while your own template stays as it is.
 
 ### Changed
 
-- The built-in Signed template links the sign-off's logo and publication name to the publication's home page, and its footer sits a little lower, 28px under the sign-off where it was 22px. A custom template is unchanged (SPEC §9).
+- Release notes are shorter from this release: an entry says what changed in a sentence or two, with anything you must do under it as an **Action** line. **Upgrading from…** becomes a short list of the release's migrations, settings, changed Claude files, and the entries that carry an action.
+- The upgrade guide and the upgrade skill in your instance's Claude files (`skills/upgrade/SKILL.md`) read each **Action** line under an entry, since that is where a release now says what to do. The change doesn't bear on safety.
+- The built-in Signed template links the sign-off's logo and publication name to the publication's home page, and its footer sits a little lower. It changes the sign-off's two cells and the `.signoff .name a` and `.footer` rules in `shared/email_templates/signed.ts`.
+  - **Action if you have a custom template:** it doesn't get the change. To see it and bring it into yours, follow When a built-in email template changes in the upgrade guide. No earlier release has the file to compare with, so read the change in [the file's history](https://github.com/kurtbruns/kestrel/commits/main/shared/email_templates/signed.ts). The logo's link sits inside `{{ if .Publication.Logo }}`, which templates can use from this release.
+- When a release changes a built-in email template, its notes no longer carry the markup: the upgrade guide and the upgrade skill (`skills/upgrade/SKILL.md`) compare that template's file between the two releases and show the difference. Bringing it into a custom template is supported for one that started as the built-in (SPEC §9). The change doesn't bear on safety.
+
+### Fixed
+
+- A post's web version in the editor, and the **Post page** preview in **Settings → Reader pages**, show the whole page. Since 1.29.0 the bottom 60px were cut off, the height of the bar across the top of a post's page, which hid the page's footer.
 
 ## [1.29.0] - 2026-12-11
 

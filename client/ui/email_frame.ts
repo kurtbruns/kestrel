@@ -39,6 +39,34 @@ export function openLinksInNewTab(doc: Document): void {
   }
 }
 
+/**
+ * How tall a frame has to be to show the whole of a framed page, or null while the page has
+ * no height yet. The body is the measure, because it is content-sized: the root's own
+ * `scrollHeight` is floored at the frame's height, so it grows with the page but never
+ * shrinks back. The body's margins sit outside its height, and so do the root's padding and
+ * border, which is where a post's page makes room for its bar (SPEC §5): left out, the frame
+ * comes up short by the bar's height and the foot of the page is cut off.
+ */
+export function framedPageHeight(doc: Document): number | null {
+  const body = doc.body;
+  const view = doc.defaultView;
+  if (!body?.scrollHeight || !view) {
+    return null;
+  }
+  const px = (value: string) => parseFloat(value) || 0;
+  const ofBody = view.getComputedStyle(body);
+  const ofRoot = view.getComputedStyle(doc.documentElement);
+  return Math.ceil(
+    body.scrollHeight +
+      px(ofBody.marginTop) +
+      px(ofBody.marginBottom) +
+      px(ofRoot.paddingTop) +
+      px(ofRoot.paddingBottom) +
+      px(ofRoot.borderTopWidth) +
+      px(ofRoot.borderBottomWidth),
+  );
+}
+
 /** `markup` placed first in the document's <head> (never a <header>), or first in the
  *  document when it has none. */
 function intoHead(doc: string, markup: string): string {

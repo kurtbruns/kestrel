@@ -451,6 +451,21 @@ describe("email template (wired to the render path)", () => {
     expect(await storedTemplate()).toEqual({ inUse: "plain", custom: "" });
   });
 
+  it("lists the built-ins in menu order, each as the Template page has it, without switching to any (SPEC §9)", async () => {
+    expect((await putSettings({ email_template: withUnsub() })).status).toBe(200);
+    const res = await SELF.fetch(`${base}/api/settings/template/built-ins`, { headers: AUTH });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("application/json");
+    expect(await res.json()).toEqual({ templates: BUILT_IN_TEMPLATES });
+    expect(BUILT_IN_TEMPLATES.map((t) => t.name)).toEqual(["signed", "plain", "bare"]);
+    // A read: the custom template is still the one in use.
+    expect(await templateOf()).toEqual(["custom", withUnsub()]);
+  });
+
+  it("gates the built-in templates as the rest of the admin surface", async () => {
+    expect((await SELF.fetch(`${base}/api/settings/template/built-ins`)).status).toBe(401);
+  });
+
   it("matches text against every built-in, each stored by its own name", async () => {
     for (const t of BUILT_IN_TEMPLATES) {
       expect((await putSettings({ email_template: t.html })).status, t.name).toBe(200);

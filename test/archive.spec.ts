@@ -200,6 +200,47 @@ describe("archive / view-in-browser", () => {
     expect(bar).toBeLessThan(pill);
   });
 
+  it("keeps a set-value region in the frozen email and on the post's page when its value is set, and leaves it out of both when empty (SPEC §9)", async () => {
+    const template =
+      '<html><body><div>{{ .Post.Body }}{{ if .Publication.Tagline }}<p class="tag">{{ .Publication.Tagline }}</p>{{ end }}{{ if .IsEmail }}<a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a>{{ if .Publication.Address }}<p class="mail">{{ .Publication.Address }}</p>{{ end }}{{ end }}</div></body></html>';
+    await updateSettings(env.DB, {
+      email_template: template,
+      publication: { tagline: "", address: "" },
+    });
+    const without = await sendPost("No tagline", "first post");
+    const bare = (await latestSentSendForPost(env.DB, without.id))!.rendered_html!;
+    expect(bare).toContain("first post");
+    expect(bare).not.toContain('class="tag"');
+    expect(bare).not.toContain('class="mail"');
+    expect(bare).not.toContain("{{");
+    const barePage = await (await SELF.fetch(`${base}/archive/${without.slug}`)).text();
+    expect(barePage).toContain("first post");
+    expect(barePage).not.toContain('class="tag"');
+
+    await updateSettings(env.DB, { publication: { tagline: "Weekly", address: "12 Marsh Lane" } });
+    clearFakeOutbox();
+    // The reader is seeded already, so this one goes out through the sweep directly.
+    const due = await dueSend({ subject: "With tagline", markdown: "second post" });
+    await sweep(env);
+    const withValues = (await posts.getPost(env.DB, due.post_id))!;
+    const full = (await latestSentSendForPost(env.DB, withValues.id))!.rendered_html!;
+    expect(full).toContain('<p class="tag">Weekly</p>');
+    // The address is decided inside the email-only region, which stays whole around it.
+    expect(full).toMatch(
+      new RegExp(
+        `${EMAIL_ONLY_OPEN}<a [^>]*>Unsubscribe</a><p class="mail">12 Marsh Lane</p>${EMAIL_ONLY_CLOSE}`,
+      ),
+    );
+    expect(fakeOutbox()[0]!.html).toContain('<p class="mail">12 Marsh Lane</p>');
+    const fullPage = await (await SELF.fetch(`${base}/archive/${withValues.slug}`)).text();
+    expect(fullPage).toContain('<p class="tag">Weekly</p>');
+    expect(fullPage).not.toContain("12 Marsh Lane");
+    // The first post's page is its frozen email still: a value set later adds nothing (I3).
+    expect(await (await SELF.fetch(`${base}/archive/${without.slug}`)).text()).not.toContain(
+      'class="tag"',
+    );
+  });
+
   it("keeps the built-in footer's email-only part in the sent email and leaves it off the archive page", async () => {
     await updateSettings(env.DB, { publication: { address: "12 Marsh Lane" } });
     try {

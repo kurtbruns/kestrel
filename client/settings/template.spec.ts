@@ -124,6 +124,32 @@ describe("built-in templates in the sample", () => {
     }
   });
 
+  it("keeps a set-value region when the sample has the value and leaves it out when not, as the email will", () => {
+    const template =
+      '<div id="sign">{{ if .Publication.Logo }}<a id="logo" href="{{ .Publication.BaseURL }}">{{ .Publication.Logo }}</a>{{ end }}</div>{{ if .IsEmail }}<p id="foot">Unsubscribe{{ if .Publication.Address }}<span id="mail">{{ .Publication.Address }}</span>{{ end }}</p>{{ end }}';
+    const parse = (filled: string) => new DOMParser().parseFromString(filled, "text/html");
+    const none = sampleEmailHtml(template, id);
+    expect(none).not.toContain("{{");
+    expect(parse(none).querySelector("#sign")?.innerHTML).toBe("");
+    expect(parse(none).querySelector("#foot")?.textContent).toBe("Unsubscribe");
+
+    const set = parse(
+      sampleEmailHtml(template, {
+        ...id,
+        logoUrl: "https://m.example/logo.png",
+        address: "PO Box 1142",
+      }),
+    );
+    expect(set.querySelector("#logo img")?.getAttribute("src")).toBe("https://m.example/logo.png");
+    expect(set.querySelector("#mail")?.textContent).toBe("PO Box 1142");
+  });
+
+  it("follows the stand-in a blank name or tagline previews as, so the region shows where the value will go", () => {
+    const template = "{{ if .Publication.Tagline }}<i>{{ .Publication.Tagline }}</i>{{ end }}";
+    expect(sampleEmailHtml(template, id)).toBe("<i>Your tagline</i>");
+    expect(sampleEmailHtml(template, { ...id, tagline: "Weekly" })).toBe("<i>Weekly</i>");
+  });
+
   it("fills the post's and the publication's addresses with links that go nowhere", () => {
     const filled = sampleEmailHtml(
       '<a id="post" href="{{ .Post.Permalink }}">Post</a><a id="home" href="{{ .Publication.BaseURL }}">Home</a><a id="old" href="{{ .Email.ViewInBrowserURL }}">Old</a>',
@@ -802,6 +828,10 @@ describe("template view", () => {
       expect($$(".set-tpl-var code").map((c) => c.textContent)).toContain(
         "{{ .Email.UnsubscribeURL }}",
       );
+      // The two kinds of region are listed together, after the variables.
+      expect(
+        $$(".set-tpl-vargroup:last-child .set-tpl-var code").map((c) => c.textContent),
+      ).toEqual(["{{ if .IsEmail }} … {{ end }}", "{{ if .Publication.Logo }} … {{ end }}"]);
       expect(loadSample().querySelector(".email.mine a")?.textContent).toBe("Unsubscribe");
       expect(barShown()).toBe(false);
       expect(fake.unhandled).toEqual([]);

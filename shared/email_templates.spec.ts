@@ -53,11 +53,12 @@ describe("the built-in email templates (SPEC §9)", () => {
     "%s keeps its unsubscribe link, the link to the post's page, and the address in one email-only region",
     (_name, template) => {
       expect(count(template, "{{ if .IsEmail }}")).toBe(1);
-      expect(count(template, "{{ end }}")).toBe(1);
-      const region = template.slice(
-        template.indexOf("{{ if .IsEmail }}"),
-        template.indexOf("{{ end }}"),
-      );
+      // The region ends at the first {{ end }} after it opens: Signed has another region
+      // before it, around its logo's link.
+      const from = template.indexOf("{{ if .IsEmail }}");
+      const to = template.indexOf("{{ end }}", from);
+      expect(to).toBeGreaterThan(from);
+      const region = template.slice(from, to);
       expect(region).toContain('<a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a>');
       expect(region).toContain('<a href="{{ .Post.Permalink }}">View in browser</a>');
       expect(region).toContain("{{ .Publication.Address }}");
@@ -97,10 +98,10 @@ describe("the built-in email templates (SPEC §9)", () => {
     }
   });
 
-  it("link Signed's logo and name to the home page, each with its own link, the name keeping its color", () => {
+  it("link Signed's logo and name to the home page, each with its own link, the logo's only while there is a logo, the name keeping its color", () => {
     const signed = html("signed");
     expect(signed).toContain(
-      '<td><a href="{{ .Publication.BaseURL }}">{{ .Publication.Logo }}</a></td>',
+      '<td>{{ if .Publication.Logo }}<a href="{{ .Publication.BaseURL }}">{{ .Publication.Logo }}</a>{{ end }}</td>',
     );
     expect(signed).toContain(
       '<div class="name"><a href="{{ .Publication.BaseURL }}">{{ .Publication.Name }}</a></div>',
