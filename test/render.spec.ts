@@ -484,8 +484,9 @@ describe("render (the single render path)", async () => {
     expect(bare.html).not.toMatch(/<img[^>]*class="logo"/);
     expect(bare.html).not.toMatch(/src=""/);
     expect(bare.html).toContain("Field Notes");
-    // Nor a link with nothing in it where the logo's link would be (SPEC §9).
+    // Nor a link or a cell with nothing in it where the logo would be (SPEC §9).
     expect(bare.html).not.toMatch(/<a\b[^>]*>\s*<\/a>/);
+    expect(bare.html).not.toMatch(/<td\b[^>]*>\s*<\/td>/);
 
     const logoUrl = "https://media.example/branding/logo?v=1";
     const signed = await render(input, config, {

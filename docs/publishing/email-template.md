@@ -26,13 +26,15 @@ Kestrel won't save a template without `{{ .Post.Body }}` and `{{ .Email.Unsubscr
 
 Wrap a part in `{{ if .IsEmail }}` and `{{ end }}` to keep it off each post's public page. The built-in templates do this with the unsubscribe link, the View in browser link, and the mailing address.
 
-Wrap a part in `{{ if .Publication.Logo }}` and `{{ end }}` to leave it out while you have no logo. Without it, a link around `{{ .Publication.Logo }}` would be sent empty. The built-in Signed template wraps its logo's link this way:
+Wrap a part in `{{ if .Publication.Logo }}` and `{{ end }}` to leave it out while you have no logo. Without it, a link around `{{ .Publication.Logo }}` would be sent empty:
 
 ```html
 {{ if .Publication.Logo }}
   <a href="{{ .Publication.BaseURL }}">{{ .Publication.Logo }}</a>
 {{ end }}
 ```
+
+The built-in Signed template wraps the whole cell that holds its logo this way.
 
 `.Publication.Name`, `.Publication.Tagline`, `.Publication.LogoURL`, and `.Publication.Address` work as the condition too. The part is kept when the value is set and left out when it's empty. Kestrel decides this when it makes the email, so the email and the post's page always match. The sample on the **Template** page follows it too. It shows a sample name and tagline while yours are blank, so a part that depends on either shows in the sample until you set them.
 
