@@ -17,13 +17,15 @@ Sections from 1.29.0 down are longer and are not the model. The Upgrading block 
 
 ### Added
 
-- An email template can leave out a part while a publication value isn't set: `{{ if .Publication.Logo }} … {{ end }}`, or `.Publication.Name`, `.Publication.Tagline`, `.Publication.LogoURL`, or `.Publication.Address` as the condition (SPEC §9). The built-in templates don't use it yet.
+- An email template can leave out a part while a publication value isn't set: `{{ if .Publication.Logo }} … {{ end }}`, or `.Publication.Name`, `.Publication.Tagline`, `.Publication.LogoURL`, or `.Publication.Address` as the condition (SPEC §9).
 - The API can read the built-in email templates without switching to one, at `GET /api/settings/template/built-ins`. Claude can now show you a built-in, or start a custom template from it, while your own template stays as it is.
 
 ### Changed
 
 - Release notes are shorter from this release: an entry says what changed in a sentence or two, with anything you must do under it as an **Action** line. **Upgrading from…** becomes a short list of the release's migrations, settings, changed Claude files, and the entries that carry an action.
 - The upgrade guide and the upgrade skill in your instance's Claude files (`skills/upgrade/SKILL.md`) read each **Action** line under an entry, since that is where a release now says what to do. The change doesn't bear on safety.
+- The built-in Signed template links the sign-off's logo and publication name to the publication's home page, and its footer sits a little lower. It changes the sign-off's two cells and the `.signoff .name a` and `.footer` rules in `shared/email_templates/signed.ts`.
+  - **Action if you have a custom template:** it doesn't get the change. To see it and bring it into yours, follow When a built-in email template changes in the upgrade guide. No earlier release has the file to compare with, so read the change in [the file's history](https://github.com/kurtbruns/kestrel/commits/main/shared/email_templates/signed.ts). The logo's link sits inside `{{ if .Publication.Logo }}`, which templates can use from this release.
 - When a release changes a built-in email template, its notes no longer carry the markup: the upgrade guide and the upgrade skill (`skills/upgrade/SKILL.md`) compare that template's file between the two releases and show the difference. Bringing it into a custom template is supported for one that started as the built-in (SPEC §9). The change doesn't bear on safety.
 
 ### Fixed

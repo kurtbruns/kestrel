@@ -53,11 +53,12 @@ describe("the built-in email templates (SPEC §9)", () => {
     "%s keeps its unsubscribe link, the link to the post's page, and the address in one email-only region",
     (_name, template) => {
       expect(count(template, "{{ if .IsEmail }}")).toBe(1);
-      expect(count(template, "{{ end }}")).toBe(1);
-      const region = template.slice(
-        template.indexOf("{{ if .IsEmail }}"),
-        template.indexOf("{{ end }}"),
-      );
+      // The region ends at the first {{ end }} after it opens: Signed has another region
+      // before it, around its logo's link.
+      const from = template.indexOf("{{ if .IsEmail }}");
+      const to = template.indexOf("{{ end }}", from);
+      expect(to).toBeGreaterThan(from);
+      const region = template.slice(from, to);
       expect(region).toContain('<a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a>');
       expect(region).toContain('<a href="{{ .Post.Permalink }}">View in browser</a>');
       expect(region).toContain("{{ .Publication.Address }}");
@@ -95,6 +96,23 @@ describe("the built-in email templates (SPEC §9)", () => {
         `  <!-- Kestrel's ${label} template. Updates automatically with Kestrel until you edit it. -->`,
       ]);
     }
+  });
+
+  it("link Signed's logo and name to the home page, each with its own link, the logo's only while there is a logo, the name keeping its color", () => {
+    const signed = html("signed");
+    expect(signed).toContain(
+      '<td>{{ if .Publication.Logo }}<a href="{{ .Publication.BaseURL }}">{{ .Publication.Logo }}</a>{{ end }}</td>',
+    );
+    expect(signed).toContain(
+      '<div class="name"><a href="{{ .Publication.BaseURL }}">{{ .Publication.Name }}</a></div>',
+    );
+    expect(signed).toContain('<div class="tagline">{{ .Publication.Tagline }}</div>');
+    // Without a rule of its own the name's link takes `.email a`'s color, light and dark.
+    expect(signed).toMatch(/\.signoff \.name a \{\s*color: #18181b;\s*text-decoration: none;\s*\}/);
+    expect(signed).toMatch(/\.signoff \.name a \{\s*color: #ededed !important;\s*\}/);
+    // The footer sits as far under the sign-off as the rule sits above it.
+    expect(signed).toMatch(/\.email \.rule \{[^}]*margin: 28px 0;/);
+    expect(signed).toMatch(/\.footer \{\s*margin-top: 28px;/);
   });
 
   it("make Plain Signed without the sign-off, and nothing else", () => {

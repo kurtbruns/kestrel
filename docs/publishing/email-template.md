@@ -8,7 +8,7 @@ You write each post in Markdown, and the template is the email it's sent as: a w
 
 Choose **Template** in the sidebar. The page shows a sample email in your template, beside the template's HTML.
 
-The template's name above the code, such as **Signed template**, is a menu of Kestrel's built-in templates. **Signed**, the one a new publication starts with, ends each post with your logo, name, and tagline. **Plain** has just your post and the footer links. **Bare bones** has no styling at all, so it reads in each mail app's own font and colors. Pick one to load it, then choose **Save changes** to use it, or **Discard** to keep what you had. You never have to read the HTML to change templates: the sample shows each one as you pick it. A built-in template is kept current by Kestrel's releases, so a fix to it reaches your emails when your instance is upgraded. The comment at the top of each one says so.
+The template's name above the code, such as **Signed template**, is a menu of Kestrel's built-in templates. **Signed**, the one a new publication starts with, ends each post with your logo, name, and tagline, with the logo and the name linking your home page. **Plain** has just your post and the footer links. **Bare bones** has no styling at all, so it reads in each mail app's own font and colors. Pick one to load it, then choose **Save changes** to use it, or **Discard** to keep what you had. You never have to read the HTML to change templates: the sample shows each one as you pick it. A built-in template is kept current by Kestrel's releases, so a fix to it reaches your emails when your instance is upgraded. The comment at the top of each one says so.
 
 ## Write your own
 
@@ -26,7 +26,7 @@ Kestrel won't save a template without `{{ .Post.Body }}` and `{{ .Email.Unsubscr
 
 Wrap a part in `{{ if .IsEmail }}` and `{{ end }}` to keep it off each post's public page. The built-in templates do this with the unsubscribe link, the View in browser link, and the mailing address.
 
-Wrap a part in `{{ if .Publication.Logo }}` and `{{ end }}` to leave it out while you have no logo. Without it, a link around `{{ .Publication.Logo }}` would be sent empty:
+Wrap a part in `{{ if .Publication.Logo }}` and `{{ end }}` to leave it out while you have no logo. Without it, a link around `{{ .Publication.Logo }}` would be sent empty. The built-in Signed template wraps its logo's link this way:
 
 ```html
 {{ if .Publication.Logo }}

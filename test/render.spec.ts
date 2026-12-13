@@ -484,6 +484,8 @@ describe("render (the single render path)", async () => {
     expect(bare.html).not.toMatch(/<img[^>]*class="logo"/);
     expect(bare.html).not.toMatch(/src=""/);
     expect(bare.html).toContain("Field Notes");
+    // Nor a link with nothing in it where the logo's link would be (SPEC §9).
+    expect(bare.html).not.toMatch(/<a\b[^>]*>\s*<\/a>/);
 
     const logoUrl = "https://media.example/branding/logo?v=1";
     const signed = await render(input, config, {
@@ -495,6 +497,8 @@ describe("render (the single render path)", async () => {
       /<img[^>]*class="logo"[^>]*src="https:\/\/media\.example\/branding\/logo\?v=1"/,
     );
     expect(signed.html).toMatch(/<img[^>]*alt="Field Notes"/);
+    // The logo is a link to the home page.
+    expect(signed.html).toMatch(/<a\b[^>]*href="[^"]+"[^>]*>\s*<img[^>]*class="logo"/);
   });
 
   it("ships light+dark support: advertises the color-scheme and keeps a dark @media block", async () => {
@@ -728,7 +732,8 @@ describe("email-only regions the HTML parser rearranges", () => {
 // at all, never a made-up one, and never the sending address's name, which is the sender's.
 describe("the publication name in the email (SPEC §9)", () => {
   const input = () => ({ post: post(), revision: revision("# Hi\n\nbody"), images: [] });
-  const signOffName = (html: string) => /<div class="name"[^>]*>([^<]*)<\/div>/.exec(html)?.[1];
+  const signOffName = (html: string) =>
+    /<div class="name"[^>]*><a [^>]*>([^<]*)<\/a><\/div>/.exec(html)?.[1];
 
   function brandingFrom(fromAddress: string, name = "") {
     const cfg = { ...config, fromAddress };

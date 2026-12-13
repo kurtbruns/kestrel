@@ -8,6 +8,11 @@
 // share is made in both files, and a spec holds them to that
 // (shared/email_templates.spec.ts). The font names are spelled out and held equal to
 // shared/fonts.ts by a spec (client/settings/fonts.spec.ts).
+//
+// The sign-off's logo and name each link the publication's home page with a link of their
+// own: one link around the table is dropped by Outlook and some other mail apps. The logo's
+// link sits inside {{ if .Publication.Logo }}, so a publication with no logo gets no empty
+// link.
 
 export const SIGNED_TEMPLATE = `<!doctype html>
 <html lang="en">
@@ -80,13 +85,17 @@ export const SIGNED_TEMPLATE = `<!doctype html>
     .signoff .name {
       font: 600 17px/1.2 Georgia, 'Times New Roman', serif;
     }
+    .signoff .name a {
+      color: #18181b;
+      text-decoration: none;
+    }
     .signoff .tagline {
       font-size: 13px;
       color: #52525b;
       margin-top: 2px;
     }
     .footer {
-      margin-top: 22px;
+      margin-top: 28px;
       font-size: 12px;
       line-height: 1.7;
       color: #8a8a93;
@@ -118,6 +127,9 @@ export const SIGNED_TEMPLATE = `<!doctype html>
       .signoff .name {
         color: #ededed !important;
       }
+      .signoff .name a {
+        color: #ededed !important;
+      }
       .signoff .tagline {
         color: #a1a1aa !important;
       }
@@ -141,9 +153,9 @@ export const SIGNED_TEMPLATE = `<!doctype html>
 
         <table class="signoff" role="presentation" cellpadding="0" cellspacing="0">
           <tr>
-            <td>{{ .Publication.Logo }}</td>
+            <td>{{ if .Publication.Logo }}<a href="{{ .Publication.BaseURL }}">{{ .Publication.Logo }}</a>{{ end }}</td>
             <td>
-              <div class="name">{{ .Publication.Name }}</div>
+              <div class="name"><a href="{{ .Publication.BaseURL }}">{{ .Publication.Name }}</a></div>
               <div class="tagline">{{ .Publication.Tagline }}</div>
             </td>
           </tr>
