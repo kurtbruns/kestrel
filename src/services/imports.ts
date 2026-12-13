@@ -229,7 +229,7 @@ export async function planImport(
   const tooMany = (rows: string) =>
     new HttpError(
       "too_many_rows",
-      `The file has ${rows} rows; one import takes at most ${maxRows.toLocaleString("en-US")}.${maxRowsReason ? ` ${maxRowsReason}` : ""} Split it into files of up to ${maxRows.toLocaleString("en-US")} rows.`,
+      `The file has ${rows} rows; one import takes at most ${maxRows.toLocaleString("en-US")}.${maxRowsReason ? ` ${maxRowsReason}` : ""} Split it into files of up to ${maxRows.toLocaleString("en-US")} rows and import them one at a time, or import the whole file from a terminal with \`npx kestrel import\`, which splits it for you.`,
       { field: "file", limit: maxRows },
     );
   // A file far over the limit is refused on its line count, before the parse whose CPU would

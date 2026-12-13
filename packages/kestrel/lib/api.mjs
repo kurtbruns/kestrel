@@ -82,6 +82,22 @@ const VALUED = {
   F: "fields",
 };
 
+/** A `--client` name as the server would read it, or a UsageError saying what one may be. */
+export function checkedClient(name) {
+  const client = name.trim();
+  if (client.length > CLIENT_NAME_MAX || !new RegExp(CLIENT_NAME_PATTERN).test(client)) {
+    throw new UsageError(
+      `--client takes one short lowercase word, its parts joined by hyphens (my-script), up to ${CLIENT_NAME_MAX} characters.`,
+    );
+  }
+  if (client === EDITOR_CLIENT) {
+    throw new UsageError(
+      "--client editor is refused: only the editor names itself the editor, since some acts only a person in the editor may confirm. Name your own program, or leave --client out.",
+    );
+  }
+  return client;
+}
+
 /**
  * Read `kestrel api`'s argv. A call is a method and a path, `--form`, `-f`, and `-F`
  * repeatable; `--list [resource]`, `help`, and `help <resource>` list the routes, and
@@ -135,20 +151,7 @@ export function parseApiArgs(argv) {
     }
   }
   if (opts.client !== undefined) {
-    opts.client = opts.client.trim();
-    if (
-      opts.client.length > CLIENT_NAME_MAX ||
-      !new RegExp(CLIENT_NAME_PATTERN).test(opts.client)
-    ) {
-      throw new UsageError(
-        `--client takes one short lowercase word, its parts joined by hyphens (my-script), up to ${CLIENT_NAME_MAX} characters.`,
-      );
-    }
-    if (opts.client === EDITOR_CLIENT) {
-      throw new UsageError(
-        "--client editor is refused: only the editor names itself the editor, since some acts only a person in the editor may confirm. Name your own program, or leave --client out.",
-      );
-    }
+    opts.client = checkedClient(opts.client);
   }
   if (opts.local && opts.url !== undefined) {
     // Sending to one and dropping the other would leave the caller wrong about where it went.
@@ -206,6 +209,7 @@ export function chooseInstance({
   dir = process.cwd(),
   signIns,
   note = (line) => process.stderr.write(`${line}\n`),
+  command = "api",
 }) {
   if (url) {
     return instanceOrigin(url);
@@ -222,14 +226,14 @@ export function chooseInstance({
   if (named.length === 1) {
     const origin = instanceOrigin(named[0]);
     note(
-      `kestrel api: calling ${origin}, this folder's instance. Pass --url to call a different one.`,
+      `kestrel ${command}: calling ${origin}, this folder's instance. Pass --url to call a different one.`,
     );
     return origin;
   }
   const origins = Object.keys(signIns);
   if (origins.length === 1) {
     note(
-      `kestrel api: calling ${origins[0]}, the only instance you're signed in to. Pass --url to call a different one.`,
+      `kestrel ${command}: calling ${origins[0]}, the only instance you're signed in to. Pass --url to call a different one.`,
     );
     return origins[0];
   }
@@ -444,12 +448,13 @@ function refuseUnlessLocal(args, named) {
 
 /**
  * How a run reaches its instance: a function that sends one request there and answers the
- * Response. A loopback address, given or in KESTREL_URL, is a dev server, which has no sign-in:
- * its own human token is minted as the editor's is (SPEC §10). Anything else is the stored
- * sign-in, refreshed as it needs. Under `KESTREL_LOCAL_ONLY` only this directory's dev server
- * is reached, however the call names it.
+ * Response, with the instance's address as its `origin`. A loopback address, given or in
+ * KESTREL_URL, is a dev server, which has no sign-in: its own human token is minted as the
+ * editor's is (SPEC §10). Anything else is the stored sign-in, refreshed as it needs. Under
+ * `KESTREL_LOCAL_ONLY` only this directory's dev server is reached, however the call names it.
+ * `command` is the command running, as its notes and refusals name it.
  */
-async function instanceCaller(args, client) {
+export async function instanceCaller(args, client, command = "api") {
   const named = args.url || process.env.KESTREL_URL || undefined;
   const guarded = !args.local && localOnly();
   if (guarded) {
@@ -458,13 +463,15 @@ async function instanceCaller(args, client) {
   if (args.local || guarded || (named && isLoopback(instanceOrigin(named)))) {
     const { base, token } = await connectDevServer(
       args.local || guarded ? undefined : instanceOrigin(named),
-      "api",
+      command,
       "human",
     );
-    return (path, init = {}) => bearerFetch(`${base}${path}`, token, { ...init, client });
+    const call = (path, init = {}) => bearerFetch(`${base}${path}`, token, { ...init, client });
+    return Object.assign(call, { origin: base });
   }
-  const origin = chooseInstance({ url: args.url, signIns: readSignIns() });
-  return (path, init = {}) => signedInFetch(origin, path, { ...init, client });
+  const origin = chooseInstance({ url: args.url, signIns: readSignIns(), command });
+  const call = (path, init = {}) => signedInFetch(origin, path, { ...init, client });
+  return Object.assign(call, { origin });
 }
 
 /** The instance's OpenAPI document, read through `call`, or a refusal saying why there is none. */

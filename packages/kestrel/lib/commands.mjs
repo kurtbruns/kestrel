@@ -139,6 +139,30 @@ match the release it runs. A field the route doesn't take is refused before the 
   KESTREL_LOCAL_ONLY=1          refuse any call but one to this directory's dev server, so a
                                 call that leaves --local off never reaches a deployed instance`,
   },
+  {
+    name: "import",
+    runs: "client",
+    summary: "bring a list in from a file of any size",
+    usage: `Usage: kestrel import <file> [--dry-run] [--approve <code>] [options]
+
+  Bring a list in from a file in Kestrel's import format (a .csv, or a .txt plain list),
+  however many rows it holds. The file is split into imports of the size the instance takes,
+  every one is planned before anything is written, and you approve the whole plan once. Each
+  is planned again before its commit, and one that would no longer do what you approved stops
+  the run. A run that stops partway resumes when you run it again.
+
+  --dry-run                     plan it all and print what it would do; write nothing
+  --approve <code>              import without asking, if the plan is still the one a run
+                                printed this code for; without a terminal, the only way to import
+  --plain-list-status <status>  what a .txt's addresses are: subscribed (the default),
+                                unsubscribed, or bounced
+  --url <url>, --local, --client <name>
+                                which instance, and your script's name, as kestrel api takes them
+
+It converts nothing: put another service's export in Kestrel's format first. Beside the file
+it writes <file>.import-rows.csv, each row that won't be confirmed with its outcome, and, while
+an import is unfinished, <file>.import-progress.json.`,
+  },
 ];
 
 /** The names of the commands that run from the instance package. */

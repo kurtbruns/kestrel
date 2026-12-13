@@ -51,8 +51,27 @@ A few things hold whatever the file says:
 
 ## Limits
 
-- **Rows.** Up to 10,000 in one import, or 1,000 on Cloudflare's free Workers plan. The import screen says which applies. Split a larger list into several files, and import them one at a time.
+- **Rows.** Up to 10,000 in one import, or 1,000 on Cloudflare's free Workers plan. The import screen says which applies. For a larger list, see [A list larger than one import](your-list.md#a-list-larger-than-one-import), below.
 - **The free plan.** On the free Workers plan, an import that would take your list past about 1,000 subscribers recommends Workers Paid, and so do the Dashboard and the Subscribers screen once it's past. A send to more than about 5,000 warns too. None of these stops anything.
+
+## A list larger than one import
+
+A larger list comes in as several imports. You can split the file yourself and import the pieces one at a time under **Subscribers → Import**, or let the `kestrel import` command do it from a terminal:
+
+```bash
+npx kestrel import subscribers.csv --dry-run
+```
+
+It takes a file already in Kestrel's format, of any size, and splits it into imports your instance takes, keeping every row of one address together. Run it in your instance's repository, after `npx kestrel login` with your instance's address. With `--dry-run` it only plans: it shows what the whole list would do, by outcome, and writes nothing.
+
+Without `--dry-run`, it shows the same plan, then asks once, with the attestation when anyone would be confirmed. On your yes, it imports each piece, planning it again first. If a piece would no longer do what you approved, because your list changed in the meantime, it stops there and imports nothing more.
+
+- **It resumes.** A run that stops partway leaves a progress file beside your list. Run the same command again, and it shows the plan for what is left and carries on from there.
+- **It lists what won't be confirmed.** Beside your file it writes `subscribers.csv.import-rows.csv`: every row that won't be imported as a subscriber, with its row number and outcome.
+- **It never grows a scheduled post.** If the import would add people to a scheduled post, it stops before writing anything. Cancel the post or wait until it has sent, then run the command again.
+- **Without a terminal to ask at,** as when Claude runs it, it prints a code with the plan and imports only when run again with `--approve` and that code. Claude shows you the plan and the attestation first, and runs it on your yes.
+
+A list of a quarter of a million rows is 25 imports on Workers Paid.
 
 ## Taking your list out
 
@@ -147,7 +166,7 @@ A subscriber an import confirmed is **confirmed**, like anyone who confirmed in 
 
 ### Limits in detail
 
-- **Rows:** up to 10,000 in one import. On the free Workers plan's limits it's 1,000, since that plan's processing time per request can't plan and commit more. A setting on your instance tells Kestrel which plan it's on, as [As your list grows](../guides/as-your-list-grows.md) describes.
+- **Rows:** up to 10,000 in one import; `kestrel import` splits a larger file into several. On the free Workers plan's limits it's 1,000, since that plan's processing time per request can't plan and commit more. A setting on your instance tells Kestrel which plan it's on, as [As your list grows](../guides/as-your-list-grows.md) describes.
 - **Size:** an import request of at most 10 MB, and at most 500 bytes of `evidence` a row.
 - **The free Workers plan:** it suits a list of up to about 1,000 subscribers. Past about 5,000, one send can use up the day's database writes and stop the newsletter until midnight UTC. An import's plan recommends Workers Paid when it would leave more than 1,000 confirmed subscribers, and the Dashboard and the Subscribers screen say the same while the list is past it. A scheduled post to more than 5,000 recipients warns before it's scheduled, and its banner repeats the warning while it's scheduled. None of these stops anything. [As your list grows](../guides/as-your-list-grows.md) has the numbers behind them.
 

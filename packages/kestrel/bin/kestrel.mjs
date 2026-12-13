@@ -43,5 +43,6 @@ await main(process.argv.slice(2), {
     login: signIn("loginCommand"),
     logout: signIn("logoutCommand"),
     api: async (argv) => (await import("../lib/api.mjs")).apiCommand(argv),
+    import: async (argv) => (await import("../lib/import.mjs")).importCommand(argv),
   },
 });

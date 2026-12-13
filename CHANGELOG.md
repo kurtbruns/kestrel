@@ -19,15 +19,19 @@ Sections from 1.29.0 down are longer and are not the model. The Upgrading block 
 
 - An email template can leave out a part while a publication value isn't set: `{{ if .Publication.Logo }} … {{ end }}`, or `.Publication.Name`, `.Publication.Tagline`, `.Publication.LogoURL`, or `.Publication.Address` as the condition (SPEC §9).
 - The API can read the built-in email templates without switching to one, at `GET /api/settings/template/built-ins`. Claude can now show you a built-in, or start a custom template from it, while your own template stays as it is.
+- `npx kestrel import <file>` brings in a list in Kestrel's import format of any size, as several imports under one approval, and resumes if it stops partway; `--dry-run` only plans (SPEC §7). Without a terminal it imports only when given back the code it printed with the plan, as `--approve <code>`.
 
 ### Changed
 
+- An import refused as `too_many_rows` or `body_too_large` now names `npx kestrel import` as the way to bring in the whole file.
+- The migrate-list skill in your instance's Claude files (`skills/migrate-list/SKILL.md`) plans and imports with `kestrel import`, so a long list takes one approval and attestation, where each piece took its own. It also compares the rows that won't be confirmed by script, never in the conversation. The change bears on safety: the attestation is now asked once for the whole list.
 - The built-in Signed template links the sign-off's logo and publication name to the publication's home page, and its footer sits a little lower. It changes the sign-off's two cells and the `.signoff .name a` and `.footer` rules in `shared/email_templates/signed.ts`. A custom template is unchanged.
 - The upgrade guide and the upgrade skill in your instance's Claude files (`skills/upgrade/SKILL.md`) read each **Action** line under an entry, where a release now says what to do. When a release changes a built-in email template, they compare that template's file between the two releases and show the difference, which the notes no longer carry as markup. Bringing it into a custom template is supported for one that started as the built-in (SPEC §9). `CLAUDE.md` there says a save re-makes scheduled sends for an identity field the template shows or tests in a region. Neither change bears on safety.
 
 ### Fixed
 
 - An image that is a link keeps its alt text in an email's plain-text part and in the inbox preview text, as `[alt] (address)`. It had shown as the address alone.
+- Committing an import no longer gets slower as the list gets longer. Importing 10,000 rows into a list of 60,000 took over a minute.
 - A post's web version in the editor, and the **Post page** preview in **Settings → Reader pages**, show the whole page. Since 1.29.0 the bottom 60px were cut off, the height of the bar across the top of a post's page, which hid the page's footer.
 
 ## [1.29.0] - 2026-12-11
