@@ -80,7 +80,7 @@ When a release breaks something downstream, a patch that no longer applies or a 
 
 Each merge to `main` deploys. Watch both Deploy runs go green, then check what visitors get:
 
-- **Site:** a docs page the release changed shows the new text, and the site names the new version.
+- **Site:** it reports `vX.Y.Z`, and each landing edit the release needed is on the live page.
 - **Demo:** it reports `vX.Y.Z`, and a fresh sandbox lists the seeded posts.
 
 The commands are each repository's own, in the Check it live step of the skill that opened its PR. Run them from there and never from memory: how the demo answers a first request, and where the site serves a page, are theirs to change.
