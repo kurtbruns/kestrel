@@ -358,6 +358,38 @@ describe("render (the single render path)", async () => {
     expect(set.text).toBe([...footer, "PO Box 1142, Portland, OR 97207", ""].join("\n"));
   });
 
+  it("leaves the address out of the text part while the template only tests it, or prints it in a region that is left out (SPEC §9)", async () => {
+    const input = { post: post(), revision: revision("body"), images: [] };
+    const address = "PO Box 1142, Portland, OR 97207";
+    const unsub = '<a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a>';
+    const tested = await render(input, config, {
+      ...defaultBranding(),
+      template: `{{ .Post.Body }}{{ if .Publication.Address }}<p>By post too</p>{{ end }}${unsub}`,
+      address,
+    });
+    expect(tested.html).toContain("By post too");
+    expect(tested.html).not.toContain(address);
+    expect(tested.text).not.toContain(address);
+    // Printed, but inside the tagline's region, and no tagline is set.
+    const inRegion = `{{ .Post.Body }}{{ if .Publication.Tagline }}<p>{{ .Publication.Address }}</p>{{ end }}${unsub}`;
+    const dropped = await render(input, config, {
+      ...defaultBranding(),
+      template: inRegion,
+      tagline: "",
+      address,
+    });
+    expect(dropped.html).not.toContain(address);
+    expect(dropped.text).not.toContain(address);
+    const kept = await render(input, config, {
+      ...defaultBranding(),
+      template: inRegion,
+      tagline: "Weekly",
+      address,
+    });
+    expect(kept.html).toContain(address);
+    expect(kept.text.endsWith(`${address}\n`)).toBe(true);
+  });
+
   it("leaves the address out of the text part while the template leaves out its placeholder, so the parts agree (SPEC §9)", async () => {
     const input = { post: post(), revision: revision("body"), images: [] };
     const address = "PO Box 1142, Portland, OR 97207";
@@ -794,6 +826,13 @@ describe("the text part shows what the post says (SPEC §10)", () => {
   it("shows each literal entity it knows as written, not as its character", async () => {
     const text = await textOf("`&quot;` and `&#39;` and `&nbsp;` and `&amp;`");
     expect(text).toContain("&quot; and &#39; and &nbsp; and &amp;");
+  });
+
+  it("names a linked image by its alt text, before the link's address", async () => {
+    const text = await textOf(
+      "[![A chart of signups](https://cdn.example/chart.png)](https://x.com/report)",
+    );
+    expect(text).toContain("[A chart of signups] (https://x.com/report)");
   });
 
   it("shows the characters the renderer escapes as themselves", async () => {

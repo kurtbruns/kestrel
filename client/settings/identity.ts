@@ -2,6 +2,7 @@
 // address, which commit through the save bar, and the logo, which saves the moment it changes.
 
 import type { InUseView, LogoResponse } from "../../shared/settings";
+import { carriesAddressPlaceholder } from "../../shared/template_regions";
 import { MAX_WEB_ADDRESS } from "../../shared/web_address";
 import { api } from "../api";
 import { $ } from "../ui/dom";
@@ -137,7 +138,7 @@ export function mountIdentity(
   // --- the optional address: the Add row or the open field, and the field's warning,
   // shown while an address is set and the template leaves it out.
   let addressOpen = Boolean(state.address);
-  const templatePrintsAddress = (page.data.in_use.identity_fields || []).includes("address");
+  const templatePrintsAddress = carriesAddressPlaceholder(page.data.settings.email_template);
   const addrAdd = $("#addrAdd", root);
   const addrField = $("#addrField", root);
   const addrWarn = $("#addrWarn", root);

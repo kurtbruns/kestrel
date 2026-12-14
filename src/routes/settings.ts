@@ -43,6 +43,7 @@ import {
   type SettingsView,
   type TimeZoneReading,
 } from "../../shared/settings";
+import { carriesAddressPlaceholder } from "../../shared/template_regions";
 import { sameTimeZone, scheduledSendReading, timeZoneLabel } from "../../shared/time_zone";
 import { buildInfo } from "../build";
 import { notificationStatus, recordNotificationTest } from "../db/notifications";
@@ -81,7 +82,6 @@ import { getNotifier, notifiesFake } from "../notify/channel";
 import { sampleNotification } from "../notify/compose";
 import { requireConnectedProvider } from "../providers";
 import {
-  type IdentityField,
   identityFieldsInUse,
   resolveBranding,
   resolveTemplate,
@@ -174,15 +174,9 @@ function settingsView(settings: AppSettings, cfg: Config): SettingsView {
   };
 }
 
-/** The identity fields the template in effect renders: `in_use.identity_fields`, and what
- *  the mailing-address warning reads. */
-function renderedIdentityFields(settings: AppSettings, cfg: Config): IdentityField[] {
-  return identityFieldsInUse(resolveBranding(settings, cfg).template);
-}
-
 /** The scheduled sends a template or identity change would re-make (SPEC §9), the
- *  moment after which a save stops being refused for the lead, and the identity fields
- *  the current template renders: what a client reads before it saves. */
+ *  moment after which a save stops being refused for the lead, and the identity fields the
+ *  current template prints or tests: what a client reads before it saves. */
 async function inUseView(env: AppEnv, settings: AppSettings, cfg: Config): Promise<InUseView> {
   const scheduled = await listScheduledSends(env.DB);
   return {
@@ -191,7 +185,7 @@ async function inUseView(env: AppEnv, settings: AppSettings, cfg: Config): Promi
       scheduled.map((s) => s.id),
     ),
     retry_after: insideLead(scheduled, cfg.minLeadMs, Date.now()).retryAfter,
-    identity_fields: renderedIdentityFields(settings, cfg),
+    identity_fields: identityFieldsInUse(resolveBranding(settings, cfg).template),
   };
 }
 
@@ -353,7 +347,7 @@ export async function update(c: RequestContext): Promise<Response> {
       patch.email_template_name !== undefined ||
       patch.publication !== undefined) &&
     settings.publication.address.trim() &&
-    !renderedIdentityFields(settings, c.config).includes("address")
+    !carriesAddressPlaceholder(resolveBranding(settings, c.config).template)
   ) {
     warnings = [...warnings, ADDRESS_NOT_PRINTED];
   }

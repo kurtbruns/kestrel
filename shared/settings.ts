@@ -341,6 +341,7 @@ export interface InUseView {
   sends: SendView[];
   /** When a save stops being refused for the lead (ms since epoch), or null when it isn't. */
   retry_after: number | null;
+  /** The identity fields the template prints or tests in a region: a change to one re-makes. */
   identity_fields: IdentityField[];
 }
 

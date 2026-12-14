@@ -40,7 +40,7 @@ The built-in Signed template wraps the whole cell that holds its logo this way.
 
 A region is a marked part, not a general `if`: there's no `else`, no `not`, and no comparison. One region can't contain another, with one exception: a `.Publication` region can sit inside `{{ if .IsEmail }}`, as a line for your mailing address in the footer would. Kestrel won't save a template with a region left open, an `{{ end }}` with nothing to close, or a condition it doesn't support. It also refuses `{{ .Post.Body }}` inside any region, and `{{ .Email.UnsubscribeURL }}` inside a `.Publication` region, since an email could then go out without its post or its unsubscribe link. An unsubscribe link inside `{{ if .IsEmail }}` is fine, since every email still carries it.
 
-Keep each region's two tags inside the same element, outside any attribute, and not loose between a table's rows or cells, where the browser would move what's inside. A template that breaks that rule with an `{{ if .IsEmail }}` region saves, but every email shows the built-in template instead until it's fixed, and the preview and a test say so.
+Keep the two tags of an `{{ if .IsEmail }}` region inside the same element, outside any attribute, and not loose between a table's rows or cells, where the browser would move what's inside. A template that breaks that rule saves, but every email shows the built-in template instead until it's fixed, and the preview and a test say so. A region on a publication value has no such rule: Kestrel decides it before it builds the email, so it can wrap a whole cell or row.
 
 ## Styling
 
