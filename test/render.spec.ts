@@ -796,6 +796,13 @@ describe("the text part shows what the post says (SPEC §10)", () => {
     expect(text).toContain("&quot; and &#39; and &nbsp; and &amp;");
   });
 
+  it("names a linked image by its alt text, before the link's address", async () => {
+    const text = await textOf(
+      "[![A chart of signups](https://cdn.example/chart.png)](https://x.com/report)",
+    );
+    expect(text).toContain("[A chart of signups] (https://x.com/report)");
+  });
+
   it("shows the characters the renderer escapes as themselves", async () => {
     const text = await textOf(`a < b, a > b, AT&T, "quoted" and it's`);
     expect(text).toContain(`a < b, a > b, AT&T, "quoted" and it's`);
