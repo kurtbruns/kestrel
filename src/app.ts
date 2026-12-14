@@ -660,7 +660,7 @@ export function createRouter({
       summary:
         "Update runtime preferences: test recipients, the publication identity, the time zone, the email template, the confirmation email wording, where readers land after subscribing and confirming.",
       description:
-        "Every field is optional: send only what changes. Saving a changed template, or an identity field the template renders, re-makes every scheduled send's email at once, once the client acknowledges those sends by id in `remake`; a save that leaves the email's inputs unchanged asks nothing. `GET /api/settings` lists them under `in_use` beforehand. Changing `time_zone` moves no scheduled send: each keeps its moment, and `time_zone_readings` says how each now reads.",
+        "Every field is optional: send only what changes. Saving a changed template, or an identity field the template shows or tests in a region, re-makes every scheduled send's email at once, once the client acknowledges those sends by id in `remake`; a save that leaves the email's inputs unchanged asks nothing. `GET /api/settings` lists them under `in_use` beforehand. Changing `time_zone` moves no scheduled send: each keeps its moment, and `time_zone_readings` says how each now reads.",
       example: {
         request: { email_template_name: "plain", remake: ["s_xyz789"] },
         response: {
@@ -795,7 +795,7 @@ export function createRouter({
       title: "Upload the logo",
       summary: "Upload the publication logo (multipart `file`); served publicly via /media.",
       description:
-        "The logo is part of the identity, so when the template renders it and sends are scheduled this re-makes their emails under the same rule as `PUT /api/settings`, acknowledged in `remake`; the bytes are written only once the refusals are ruled out. The image is stored without its identifying metadata, as the `file` field says (the editor crops and scales it before uploading).",
+        "The logo is part of the identity, so when the template shows it or tests it in a region and sends are scheduled this re-makes their emails under the same rule as `PUT /api/settings`, acknowledged in `remake`; the bytes are written only once the refusals are ruled out. The image is stored without its identifying metadata, as the `file` field says (the editor crops and scales it before uploading).",
       query: [
         {
           name: "remake",
@@ -822,7 +822,7 @@ export function createRouter({
       title: "Remove the logo",
       summary: "Remove the publication logo.",
       description:
-        "Under the same re-make rule as `PUT /api/settings` when the template renders the logo and sends are scheduled: acknowledged in `remake`. The image itself stays served, since emails already sent still show it; only what renders from then on loses it.",
+        "Under the same re-make rule as `PUT /api/settings` when the template shows the logo or tests it in a region and sends are scheduled: acknowledged in `remake`. The image itself stays served, since emails already sent still show it; only what renders from then on loses it.",
       query: [
         {
           name: "remake",

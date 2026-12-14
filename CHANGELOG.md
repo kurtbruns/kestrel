@@ -23,7 +23,7 @@ Sections from 1.29.0 down are longer and are not the model. The Upgrading block 
 - **Settings:** none.
 - **Claude context:** `skills/upgrade/SKILL.md` and `CLAUDE.md`. Neither change bears on safety.
 - **Entries with an action:** none.
-- The upgrade skill's changes are in force from your next upgrade, since the skill running this one was loaded before the install. The guide's section When a built-in email template changes, rewritten in this release as numbered steps, is read after the install, so it holds for this upgrade.
+- **The upgrade skill:** Claude runs this upgrade on the skill you already have, so the changed `skills/upgrade/SKILL.md` first applies at your next upgrade. You miss nothing: the upgrade guide is read from 1.30.0 as soon as it is installed, and it has the same steps.
 
 ### Added
 
