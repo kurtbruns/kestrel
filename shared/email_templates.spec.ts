@@ -98,10 +98,10 @@ describe("the built-in email templates (SPEC §9)", () => {
     }
   });
 
-  it("link Signed's logo and name to the home page, each with its own link, the logo's only while there is a logo, the name keeping its color", () => {
+  it("link Signed's logo and name to the home page, each with its own link, the logo's cell there only while there is a logo, the name keeping its color", () => {
     const signed = html("signed");
     expect(signed).toContain(
-      '<td>{{ if .Publication.Logo }}<a href="{{ .Publication.BaseURL }}">{{ .Publication.Logo }}</a>{{ end }}</td>',
+      '{{ if .Publication.Logo }}<td><a href="{{ .Publication.BaseURL }}">{{ .Publication.Logo }}</a></td>{{ end }}',
     );
     expect(signed).toContain(
       '<div class="name"><a href="{{ .Publication.BaseURL }}">{{ .Publication.Name }}</a></div>',

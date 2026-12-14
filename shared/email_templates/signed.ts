@@ -11,8 +11,8 @@
 //
 // The sign-off's logo and name each link the publication's home page with a link of their
 // own: one link around the table is dropped by Outlook and some other mail apps. The logo's
-// link sits inside {{ if .Publication.Logo }}, so a publication with no logo gets no empty
-// link.
+// cell sits inside {{ if .Publication.Logo }}, so a publication with no logo gets neither an
+// empty link nor an empty cell.
 
 export const SIGNED_TEMPLATE = `<!doctype html>
 <html lang="en">
@@ -153,7 +153,7 @@ export const SIGNED_TEMPLATE = `<!doctype html>
 
         <table class="signoff" role="presentation" cellpadding="0" cellspacing="0">
           <tr>
-            <td>{{ if .Publication.Logo }}<a href="{{ .Publication.BaseURL }}">{{ .Publication.Logo }}</a>{{ end }}</td>
+            {{ if .Publication.Logo }}<td><a href="{{ .Publication.BaseURL }}">{{ .Publication.Logo }}</a></td>{{ end }}
             <td>
               <div class="name"><a href="{{ .Publication.BaseURL }}">{{ .Publication.Name }}</a></div>
               <div class="tagline">{{ .Publication.Tagline }}</div>
