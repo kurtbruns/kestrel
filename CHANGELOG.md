@@ -15,6 +15,16 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 Sections from 1.29.0 down are longer and are not the model. The Upgrading block is completed when the release is cut. -->
 
+## [1.30.0] - 2026-12-14
+
+**Upgrading from 1.29.0.** Follow [Upgrade to a new release](https://github.com/kurtbruns/kestrel/blob/v1.30.0/docs/guides/upgrade.md).
+
+- **Migrations:** none.
+- **Settings:** none.
+- **Claude context:** `skills/upgrade/SKILL.md` and `CLAUDE.md`. Neither change bears on safety.
+- **Entries with an action:** none.
+- The upgrade skill's changes are in force from your next upgrade, since the skill running this one was loaded before the install. The guide's new section, When a built-in email template changes, is read after the install, so it holds for this upgrade.
+
 ### Added
 
 - An email template can leave out a part while a publication value isn't set: `{{ if .Publication.Logo }} … {{ end }}`, or `.Publication.Name`, `.Publication.Tagline`, `.Publication.LogoURL`, or `.Publication.Address` as the condition (SPEC §9).
@@ -22,7 +32,7 @@ Sections from 1.29.0 down are longer and are not the model. The Upgrading block 
 
 ### Changed
 
-- The built-in Signed template links the sign-off's logo and publication name to the publication's home page, and its footer sits a little lower. It changes the sign-off's two cells and the `.signoff .name a` and `.footer` rules in `shared/email_templates/signed.ts`. A custom template is unchanged.
+- The built-in Signed template links the sign-off's logo and publication name to the publication's home page, and its footer sits a little lower. It changes the sign-off's two cells and the `.signoff .name a` and `.footer` rules in [`shared/email_templates/signed.ts`](https://github.com/kurtbruns/kestrel/blob/v1.30.0/shared/email_templates/signed.ts). A custom template is unchanged.
 - The upgrade guide and the upgrade skill in your instance's Claude files (`skills/upgrade/SKILL.md`) read each **Action** line under an entry, where a release now says what to do. When a release changes a built-in email template, they compare that template's file between the two releases and show the difference, which the notes no longer carry as markup. Bringing it into a custom template is supported for one that started as the built-in (SPEC §9). `CLAUDE.md` there says a save re-makes scheduled sends for an identity field the template shows or tests in a region. Neither change bears on safety.
 
 ### Fixed
@@ -1072,7 +1082,8 @@ The first tagged release: a self-contained newsletter app on a Cloudflare Worker
 - A build-version stamp: every instance reports its version, commit, and build time, read-only in the editor and at `GET /api/version`.
 - This changelog and a semantic-versioning release process.
 
-[Unreleased]: https://github.com/kurtbruns/kestrel/compare/v1.29.0...HEAD
+[Unreleased]: https://github.com/kurtbruns/kestrel/compare/v1.30.0...HEAD
+[1.30.0]: https://github.com/kurtbruns/kestrel/releases/tag/v1.30.0
 [1.29.0]: https://github.com/kurtbruns/kestrel/releases/tag/v1.29.0
 [1.28.0]: https://github.com/kurtbruns/kestrel/releases/tag/v1.28.0
 [1.27.0]: https://github.com/kurtbruns/kestrel/releases/tag/v1.27.0
