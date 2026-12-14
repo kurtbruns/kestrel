@@ -32,6 +32,7 @@ Sections from 1.29.0 down are longer and are not the model. The Upgrading block 
 
 - An image that is a link keeps its alt text in an email's plain-text part and in the inbox preview text, as `[alt] (address)`. It had shown as the address alone.
 - Committing an import no longer gets slower as the list gets longer. Importing 10,000 rows into a list of 60,000 took over a minute.
+- The hidden inbox preview text at the top of each email is now also hidden by Outlook for Windows' own rule (`mso-hide:all`), so classic Outlook doesn't show it in the email's body.
 - A post's web version in the editor, and the **Post page** preview in **Settings → Reader pages**, show the whole page. Since 1.29.0 the bottom 60px were cut off, the height of the bar across the top of a post's page, which hid the page's footer.
 
 ## [1.29.0] - 2026-12-11
