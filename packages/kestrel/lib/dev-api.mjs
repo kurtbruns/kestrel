@@ -49,15 +49,16 @@ export function ownsServer(target, reportedId) {
 /**
  * The dev server to act on and a local admin token for it, `{ base, token }`, or a CliError
  * saying why there is none to act on (see `planDevTarget`). `arg` is the command's port or URL
- * argument, if any; `tag` names the command, as in `npm run <tag>`. `kind` is the token's
+ * argument, if any; `tag` names the command, as in `npm run <tag>`, or `kestrel <tag>` for the
+ * client's own `api` and `import`. `kind` is the token's
  * principal: `service` for a script, as seed and reset are, and `human` for a person working
  * through a client, as `kestrel api` is (SPEC §11, Who acted).
  */
 export async function connectDevServer(arg, tag, kind = "service") {
   const target = planDevTarget({ arg, record: readDevServer() });
   const naming =
-    tag === "api"
-      ? "`npx kestrel api --url http://localhost:<port> …`"
+    tag === "api" || tag === "import"
+      ? `\`npx kestrel ${tag} --url http://localhost:<port> …\``
       : `\`npm run ${tag} -- <port>\``;
   const deliberately = [
     `To act on a server deliberately, name its port: ${naming}.`,

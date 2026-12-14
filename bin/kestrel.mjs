@@ -6,9 +6,9 @@
  * bringing a release's migrations and Claude context in, and the demo. This repository's npm
  * scripts run the same commands, so both use one implementation.
  *
- * Every command acts on the directory it runs in, except the sign-in: login, logout, and api
- * act as the person at this computer, whose sign-ins are theirs rather than a folder's. Those
- * three are Kestrel's client, published on its own as the unscoped `kestrel` (packages/kestrel),
+ * Every command acts on the directory it runs in, except the sign-in: login, logout, api, and
+ * import act as the person at this computer, whose sign-ins are theirs rather than a folder's.
+ * Those four are Kestrel's client, published on its own as the unscoped `kestrel` (packages/kestrel),
  * which runs from anywhere and hands the instance commands back to this package. This package
  * ships the client's source too, so an instance runs every command from its own install and
  * never needs the client as a second dependency, whose `kestrel` would collide with this one.
@@ -40,5 +40,7 @@ await main(process.argv.slice(2), {
     login: async (argv) => (await import("../packages/kestrel/lib/login.mjs")).loginCommand(argv),
     logout: async (argv) => (await import("../packages/kestrel/lib/login.mjs")).logoutCommand(argv),
     api: async (argv) => (await import("../packages/kestrel/lib/api.mjs")).apiCommand(argv),
+    import: async (argv) =>
+      (await import("../packages/kestrel/lib/import.mjs")).importCommand(argv),
   },
 });

@@ -89,7 +89,7 @@ function refuseOversize(c: RequestContext, bytes?: number): void {
   if ((bytes ?? declared) > IMPORT_LIMITS.maxBodyBytes) {
     throw new HttpError(
       "body_too_large",
-      `The request is over ${IMPORT_LIMITS.maxBodyBytes / (1024 * 1024)} MB. Split the file into smaller imports.`,
+      `The request is over ${IMPORT_LIMITS.maxBodyBytes / (1024 * 1024)} MB. Split the file into smaller imports, or import the whole file from a terminal with \`npx kestrel import\`, which splits it for you.`,
     );
   }
 }

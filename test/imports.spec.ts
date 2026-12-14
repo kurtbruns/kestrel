@@ -23,7 +23,7 @@ import { notifyPublisher } from "../src/notify/notify";
 import type { Principal } from "../src/router";
 import { Budget } from "../src/send/budget";
 import { commitImport, maxImportRows, planImport } from "../src/services/imports";
-import { guardD1 } from "./support/d1_guard";
+import { guardD1, meterD1 } from "./support/d1_guard";
 import { addresses, frozenSend, resetDatabase, seedConfirmed } from "./support/fixtures";
 import { AUTH, adminAuth, base, JSON_AUTH, readJson } from "./support/http";
 import { allowErrorLogs, logged } from "./support/log";
@@ -292,6 +292,8 @@ describe("refusals name what was wrong and what was expected (SPEC §7)", () => 
     const body = await readJson(res);
     expect(body).toMatchObject({ error: "too_many_rows", limit: IMPORT_LIMITS.maxRowsFree });
     expect(body.message).toContain("has 1,001 rows; one import takes at most 1,000.");
+    // The way past the limit, by its name (SPEC §7).
+    expect(body.message).toContain("npx kestrel import");
   });
 
   it("too_many_rows: a file far over the limit, refused before it is read", async () => {
@@ -946,6 +948,25 @@ describe("a commit is idempotent and atomic (SPEC §7)", () => {
     expect(loser).toMatchObject({ replayed: true, import: { id: winner.import.id } });
     expect(await count("SELECT COUNT(*) AS n FROM imports")).toBe(1);
     expect(await count("SELECT COUNT(*) AS n FROM subscribers")).toBe(1);
+  });
+
+  it("a commit reads the list only for the file's addresses, however long the list is (SPEC §7)", async () => {
+    // A long list, and a short file that unsubscribes one reader, adds one who left elsewhere,
+    // and confirms one new: each write must find its address by index. Reading every subscriber
+    // for every row is what makes a commit slower as the list grows, until D1 times it out.
+    await seedConfirmed(addresses(2_000));
+    const file = csvFile([
+      "r007@example.com,unsubscribed,unknown,sendy,,,,,,",
+      "left@x.io,unsubscribed,unknown,sendy,,,,,,",
+      "new@x.io,subscribed,double,sendy,,,,,,",
+    ]);
+    const p = await planImport(env.DB, { ...file, plainListStatus: null }, planOptions);
+    const meter = meterD1(env.DB);
+    const result = await commitImport(meter.db, p, HUMAN, Date.now());
+    expect(result.counts).toEqual(
+      counts({ unsubscribed: 1, added_unsubscribed: 1, added_confirmed: 1 }),
+    );
+    expect(meter.rowsRead).toBeLessThan(100);
   });
 
   it("answers what was applied when correcting the record fails after the batch, never a replay", async () => {

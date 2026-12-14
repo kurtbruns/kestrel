@@ -15,6 +15,19 @@ To move a running instance from one version to another, follow [Upgrade to a new
 
 Sections from 1.29.0 down are longer and are not the model. The Upgrading block is completed when the release is cut. -->
 
+### Added
+
+- `npx kestrel import <file>` brings in a list in Kestrel's import format of any size, as several imports under one approval, and resumes if it stops partway; `--dry-run` only plans (SPEC §7). Without a terminal it imports only when given back the code it printed with the plan, as `--approve <code>`.
+
+### Changed
+
+- An import refused as `too_many_rows` or `body_too_large` now names `npx kestrel import` as the way to bring in the whole file.
+- The migrate-list skill in your instance's Claude files (`skills/migrate-list/SKILL.md`) plans and imports with `kestrel import`, so a long list takes one approval and attestation, where each piece took its own. It also compares the rows that won't be confirmed by script, never in the conversation. The change bears on safety: the attestation is now asked once for the whole list.
+
+### Fixed
+
+- Committing an import no longer gets slower as the list gets longer. Importing 10,000 rows into a list of 60,000 took over a minute.
+
 ## [1.30.0] - 2026-12-14
 
 **Upgrading from 1.29.0.** Follow [Upgrade to a new release](https://github.com/kurtbruns/kestrel/blob/v1.30.0/docs/guides/upgrade.md).

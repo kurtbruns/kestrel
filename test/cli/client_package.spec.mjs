@@ -134,8 +134,10 @@ describe("the client package", () => {
     for (const folder of ["bin", "lib"]) {
       for (const file of readdirSync(join(CLIENT, folder))) {
         const source = readFileSync(join(CLIENT, folder, file), "utf8");
+        // A specifier holds no space, which sets it apart from prose and strings that say
+        // "import", the command's name.
         const specifiers = [
-          ...source.matchAll(/(?:\bfrom|\bimport\s*\(?)\s*["'`]([^"'`]+)["'`]/g),
+          ...source.matchAll(/(?:\bfrom|\bimport\s*\(?)\s*["'`]([^"'`\s]+)["'`]/g),
         ].map((m) => m[1]);
         // A module in lib/ reaches its siblings only; bin/ reaches into lib/. Nothing else is
         // in the client's tarball, or in the copy of lib/ the instance package ships.

@@ -279,6 +279,10 @@ export async function applyImport(
     }
   };
 
+  // The two updates below read `+subscribers.status`: the plus keeps SQLite off the status
+  // index, so it takes each row of the file and finds its subscriber by address. With the index
+  // open to it, it walks every subscriber in a status and scans the file's rows for each, and a
+  // commit slows with the list until D1 times it out.
   // Unsubscribe a pending or confirmed subscriber by the row's cause, unless they confirmed
   // here (not by an import) after the source says they left: their newer act stands. One who
   // already left, unsubscribed or pending again, takes the row's cause only when it is the
@@ -298,10 +302,10 @@ export async function applyImport(
             status = 'unsubscribed'
        FROM json_each(?1) AS j
       WHERE subscribers.email = ${v("e")}
-        AND ((subscribers.status IN ('pending', 'confirmed')
+        AND ((+subscribers.status IN ('pending', 'confirmed')
               AND NOT (subscribers.status = 'confirmed' AND subscribers.import_id IS NULL
                        AND ${v("uat")} IS NOT NULL AND COALESCE(subscribers.confirmed_at, 0) > ${v("uat")}))
-          OR (subscribers.status = 'unsubscribed'
+          OR (+subscribers.status = 'unsubscribed'
               AND ((${cause} = 'erased' AND ${held} <> 'erased')
                 OR (${cause} = 'complaint' AND ${held} NOT IN ('erased', 'complaint')))))
       RETURNING email`,
@@ -336,7 +340,7 @@ export async function applyImport(
                             origin = ${v("org")}, opt_in = ${v("opt")}, consent_evidence = ${v("ev")},
                             import_id = ?2
        FROM json_each(?1) AS j
-      WHERE subscribers.email = ${v("e")} AND subscribers.status = 'pending'
+      WHERE subscribers.email = ${v("e")} AND +subscribers.status = 'pending'
         AND subscribers.unsubscribed_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM suppressions s WHERE s.email = subscribers.email)
       RETURNING email`,

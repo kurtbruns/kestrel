@@ -31,7 +31,10 @@ const FIX_REQUEST = {
   ],
   unrecognized_format: [400, "A file that isn't in the import format at all: convert it."],
   invalid_field: [400, "A column or value the format doesn't take."],
-  too_many_rows: [400, "Over this deployment's import `limit`: split the file."],
+  too_many_rows: [
+    400,
+    "Over this deployment's import `limit`: split the file, or run `kestrel import` on it, which does.",
+  ],
   body_too_large: [413, "Over a fixed size: split the file."],
   unsupported_media_type: [415, "A body type the route doesn't take."],
   base_required: [428, "A post save without the revision it was based on."],
