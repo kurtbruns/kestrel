@@ -21,14 +21,15 @@ function decodeEntities(s: string): string {
 
 export function htmlToText(html: string): string {
   let t = html;
+  // Images → "[alt]", before links: a linked image's alt is its link's only text, and the
+  // link step keeps only the text inside it.
+  t = t.replace(/<img\b[^>]*\balt="([^"]*)"[^>]*>/gi, "[$1]");
+  t = t.replace(/<img\b[^>]*>/gi, "");
   // Links → "text (href)"
   t = t.replace(
     /<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi,
     (_m, href: string, inner: string) => `${stripTags(inner).trim()} (${href})`,
   );
-  // Images → "[alt]"
-  t = t.replace(/<img\b[^>]*\balt="([^"]*)"[^>]*>/gi, "[$1]");
-  t = t.replace(/<img\b[^>]*>/gi, "");
   // Block boundaries → blank lines; list items → bullets; <br> → newline
   t = t.replace(/<li\b[^>]*>/gi, "\n- ");
   t = t.replace(/<br\s*\/?>/gi, "\n");
