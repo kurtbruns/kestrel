@@ -182,7 +182,7 @@ describe("the space beside an email's text", () => {
     // inert anchors, and the hidden preview text.
     expect(html).toBe(
       '<!doctype html><html><head><meta charset="utf-8"><title>Subject</title><!--kestrel:head--></head>' +
-        '<body><!--kestrel:bar--><span style="display:none!important;opacity:0;color:transparent;height:0;width:0;overflow:hidden;">Hi body</span>' +
+        '<body><!--kestrel:bar--><span style="display:none !important;mso-hide:all;opacity:0;color:transparent;height:0;width:0;overflow:hidden;">Hi body</span>' +
         '<div style="padding:0 5px"><h1>Hi</h1>\n<p>body</p>\n<a href="%%UNSUBSCRIBE_URL%%">Leave</a></div></body></html>',
     );
   });

@@ -99,10 +99,14 @@ export function emailOnlyRegionsWhole(html: string): boolean {
  *  it, and the pages around it read as one publication. */
 const HEADING_FONT = SERIF_STACK;
 
-/** The inbox preview text, hidden in the email's body. */
+/**
+ * The inbox preview text, hidden in the email's body. `mso-hide:all` is Outlook for Windows'
+ * own hide rule, for its Word engine, and the space before `!important` is for it too: it is
+ * reported to drop a declaration written without one.
+ */
 function preheaderHtml(preheader: string): string {
   return preheader
-    ? `<span style="display:none!important;opacity:0;color:transparent;height:0;width:0;overflow:hidden;">${escapeHtml(
+    ? `<span style="display:none !important;mso-hide:all;opacity:0;color:transparent;height:0;width:0;overflow:hidden;">${escapeHtml(
         preheader,
       )}</span>`
     : "";

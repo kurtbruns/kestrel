@@ -563,7 +563,7 @@ describe("the template is the whole email (SPEC §9)", () => {
   const withTemplate = (template: string) =>
     render(input, config, { ...defaultBranding(), template });
   const PREHEADER =
-    '<span style="display:none!important;opacity:0;color:transparent;height:0;width:0;overflow:hidden;">Hi body</span>';
+    '<span style="display:none !important;mso-hide:all;opacity:0;color:transparent;height:0;width:0;overflow:hidden;">Hi body</span>';
   const count = (html: string, what: RegExp) => [...html.matchAll(what)].length;
 
   it.each(BUILT_IN_TEMPLATES.map((t) => [t.name, t.html] as const))(
