@@ -66,12 +66,7 @@ const response = (
       aws_region: "us-east-1",
       notify_from: "Birds Weekly via Kestrel <hello@send.birds.example>",
     },
-    in_use: {
-      sends: [],
-      retry_after: null,
-      identity_fields: ["name", "logo_url"],
-      address_printed: false,
-    },
+    in_use: { sends: [], retry_after: null, identity_fields: ["name", "logo_url"] },
     ...over,
     settings: {
       test_recipients: ["me@b.c"],
@@ -357,12 +352,7 @@ describe("settings view", () => {
         reply: () =>
           response({
             settings: { publication: pub },
-            in_use: {
-              sends: [],
-              retry_after: null,
-              identity_fields: ["name", "address"],
-              address_printed: true,
-            },
+            in_use: { sends: [], retry_after: null, identity_fields: ["name", "address"] },
           }),
       },
     ]);
@@ -372,36 +362,26 @@ describe("settings view", () => {
     expect($("#addrWarn").hidden).toBe(true);
   });
 
-  it("warns on the address field while the template tests the address in a region without printing it", async () => {
+  it("warns on the address field while the template only tests the address in a region", async () => {
+    const testsAddress = `<html><body>{{ .Post.Body }}{{ if .Publication.Address }}<p>By post too</p>{{ end }}<a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a></body></html>`;
     await open([
       {
         path: "/api/settings",
-        reply: () =>
-          response({
-            settings: {
-              publication: {
-                name: "Field Notes",
-                tagline: "",
-                website: "",
-                address: "PO Box 1142",
-                logo_url: "",
-              },
-            },
-            in_use: {
-              sends: [],
-              retry_after: null,
-              identity_fields: ["name", "address"],
-              address_printed: false,
-            },
-          }),
+        reply: () => response({ settings: customTemplate(testsAddress) }),
       },
     ]);
+    $("#addrAddBtn").click();
+    typeInto($<HTMLInputElement>("#setAddress"), "PO Box 1142");
     expect($("#addrWarn").hidden).toBe(false);
   });
 
   it("warns on the address field while the template leaves the address out", async () => {
-    // The fixture's template renders the name and logo, not the address.
-    await open();
+    await open([
+      {
+        path: "/api/settings",
+        reply: () => response({ settings: customTemplate() }),
+      },
+    ]);
     $("#addrAddBtn").click();
     typeInto($<HTMLInputElement>("#setAddress"), "PO Box 1142");
     expect($("#addrWarn").hidden).toBe(false);
@@ -890,10 +870,7 @@ describe("settings view", () => {
     await open([
       {
         path: "/api/settings",
-        reply: () =>
-          response({
-            in_use: { sends, retry_after: null, identity_fields: ["name"], address_printed: false },
-          }),
+        reply: () => response({ in_use: { sends, retry_after: null, identity_fields: ["name"] } }),
       },
       {
         method: "PUT",
@@ -934,10 +911,7 @@ describe("settings view", () => {
     await open([
       {
         path: "/api/settings",
-        reply: () =>
-          response({
-            in_use: { sends, retry_after: at, identity_fields: ["name"], address_printed: false },
-          }),
+        reply: () => response({ in_use: { sends, retry_after: at, identity_fields: ["name"] } }),
       },
     ]);
     const wait = ` A scheduled post sends at ${timeAt(at)}. You can save once it has sent.`;

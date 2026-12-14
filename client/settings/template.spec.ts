@@ -562,9 +562,7 @@ describe("template view", () => {
 
     it("asks before a picked template is applied to scheduled emails, and keeps the pick when the publisher backs out", async () => {
       const sends = scheduled();
-      const inUse = {
-        in_use: { sends, retry_after: null, identity_fields: [], address_printed: false },
-      };
+      const inUse = { in_use: { sends, retry_after: null, identity_fields: [] } };
       await open(
         routes(
           () => builtIn(inUse),
@@ -982,10 +980,7 @@ describe("template view", () => {
       const sends = scheduled();
       await open(
         routes(
-          () =>
-            custom({
-              in_use: { sends, retry_after: null, identity_fields: [], address_printed: false },
-            }),
+          () => custom({ in_use: { sends, retry_after: null, identity_fields: [] } }),
           [
             {
               method: "PUT",
@@ -1017,10 +1012,7 @@ describe("template view", () => {
       const sends = scheduled();
       await open(
         routes(
-          () =>
-            custom({
-              in_use: { sends, retry_after: null, identity_fields: [], address_printed: false },
-            }),
+          () => custom({ in_use: { sends, retry_after: null, identity_fields: [] } }),
           [refusedPut({ error: "remake_required", message: "ack", sends }, 409)],
         ),
       );
@@ -1240,13 +1232,7 @@ describe("template view", () => {
       const sends = [
         sendView(sendSummary({ id: "x1", post_id: "p1", subject: "Gulls", fire_at: at })),
       ];
-      await open(
-        routes(() =>
-          custom({
-            in_use: { sends, retry_after: at, identity_fields: [], address_printed: false },
-          }),
-        ),
-      );
+      await open(routes(() => custom({ in_use: { sends, retry_after: at, identity_fields: [] } })));
       expect($(".set-chip.inuse").textContent).toBe("In use by 1 scheduled post");
       expect($(".set-chip.inuse").hasAttribute("title")).toBe(false);
       expect($(".set-page-lede").contains($("#tplWait"))).toBe(true);
@@ -1260,13 +1246,7 @@ describe("template view", () => {
       const sends = [
         sendView(sendSummary({ id: "x1", post_id: "p1", subject: "Gulls", fire_at: at })),
       ];
-      await open(
-        routes(() =>
-          custom({
-            in_use: { sends, retry_after: at, identity_fields: [], address_printed: false },
-          }),
-        ),
-      );
+      await open(routes(() => custom({ in_use: { sends, retry_after: at, identity_fields: [] } })));
       await vi.advanceTimersByTimeAsync(119_000);
       expect($("#tplWait").textContent).toMatch(/You can save once it has sent\.$/);
       await vi.advanceTimersByTimeAsync(1_000);

@@ -18,7 +18,6 @@ Sections from 1.29.0 down are longer and are not the model. The Upgrading block 
 ### Added
 
 - An email template can leave out a part while a publication value isn't set: `{{ if .Publication.Logo }} … {{ end }}`, or `.Publication.Name`, `.Publication.Tagline`, `.Publication.LogoURL`, or `.Publication.Address` as the condition (SPEC §9).
-- `GET /api/settings` says whether the email template prints the mailing address, as `in_use.address_printed`. A template that only tests the address in a region doesn't print it, so it still gets the warning that the address is left out.
 - The API can read the built-in email templates without switching to one, at `GET /api/settings/template/built-ins`. Claude can now show you a built-in, or start a custom template from it, while your own template stays as it is.
 
 ### Changed

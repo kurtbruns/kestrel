@@ -146,7 +146,7 @@ describe("settings' time zone", () => {
           reply: () =>
             settingsResponse({
               settings: saved,
-              in_use: { sends, retry_after: null, identity_fields: [], address_printed: false },
+              in_use: { sends, retry_after: null, identity_fields: [] },
             }),
         },
         { path: /^\/api\/reader-pages\//, reply: () => new Response("<html></html>") },

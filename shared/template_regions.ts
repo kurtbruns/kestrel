@@ -79,6 +79,17 @@ export function resolveRegions(
   return dropping === 0 ? out + template.slice(at) : out;
 }
 
+/**
+ * Whether `template` carries the mailing address's placeholder, `{{ .Publication.Address }}`.
+ * A region that tests the address is not the placeholder, so a template that only tests it
+ * doesn't carry it. Asked of the template as written, it is what the warning that an address
+ * is left out reads (SPEC §9); asked of one whose regions are resolved, it is whether that
+ * email prints the address.
+ */
+export function carriesAddressPlaceholder(template: string): boolean {
+  return /\{\{\s*\.Publication\.Address\s*\}\}/.test(template);
+}
+
 /** The set-value conditions a template tests, whether or not it also prints the variable. */
 export function templateConditions(template: string): Set<SetCondition> {
   const conditions = new Set<SetCondition>();

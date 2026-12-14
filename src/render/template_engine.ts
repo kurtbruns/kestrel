@@ -245,29 +245,6 @@ export function identityFieldsInUse(template: string): IdentityField[] {
 const LOGO: SetCondition = ".Publication.Logo";
 
 /**
- * Whether an email made from `template` prints the mailing address when one is set: the
- * address placeholder stands outside every region these values leave out. Narrower than
- * `identityFieldsInUse`, which also counts an address the template only tests: what the
- * text part's footer, the save's warning, and Settings ask is whether a reader sees the
- * address in the HTML part (SPEC §9).
- */
-export function printsAddress(
-  template: string,
-  values: Pick<EmailBranding, "name" | "tagline" | "logoUrl">,
-): boolean {
-  const set: Record<SetCondition, boolean> = {
-    ".Publication.Name": values.name !== "",
-    ".Publication.Tagline": values.tagline !== "",
-    ".Publication.LogoURL": values.logoUrl !== "",
-    ".Publication.Logo": values.logoUrl !== "",
-    ".Publication.Address": true,
-  };
-  return templateTokens(resolveRegions(template, (variable) => set[variable])).has(
-    ".Publication.Address",
-  );
-}
-
-/**
  * Whether a settings save changes what an email would go out as: the template's text, an
  * identity field the template renders (`identityFieldsInUse`, taken from `next`, the
  * template the save leaves in place), or the sender's display name, which the publication
