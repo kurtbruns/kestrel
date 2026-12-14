@@ -434,7 +434,7 @@ While Amazon SES refuses the account (SPEC §13), a send can still be scheduled,
 
 ### Re-making scheduled emails
 
-A change to the template, or to an identity field the template shows, while posts are scheduled re-makes their emails (SPEC §8). The server refuses the save until the publisher acknowledges it, and the UI reacts to that refusal; it never decides which fields count.
+A change to the template, or to an identity field the template shows or tests in a region, while posts are scheduled re-makes their emails (SPEC §8). The server refuses the save until the publisher acknowledges it, and the UI reacts to that refusal; it never decides which fields count.
 
 - **The confirmation** is a dialog: one sentence on what the save reaches, the sends by subject and fire time, and three facts in a label column (what changes: the look; what stays: the content and fire time; what's next: a fresh test), so the consequence is scanned rather than read. The alternative, a second template, is named in muted text as not yet offered. Its Primary is "Save and apply". Declining leaves the edits unsaved.
 - **A save refused because a send is about to fire** shows where that surface's errors live (the save bar, or under the logo), naming when to try again.

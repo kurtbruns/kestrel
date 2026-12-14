@@ -383,7 +383,7 @@ export function settingsResponse(
       ...deployment,
     },
     notification_status: { last_sent: null, last_failure: null },
-    in_use: { sends: [], retry_after: null, identity_fields: ["name"] },
+    in_use: { sends: [], retry_after: null, identity_fields: ["name"], address_printed: false },
     ...rest,
   };
 }

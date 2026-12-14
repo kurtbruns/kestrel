@@ -222,7 +222,7 @@ A release can fix or improve a built-in email template (Signed, Plain, or Bare b
 
     Each file holds the template's whole HTML. Lines that start with `<` are the template as it was. Lines that start with `>` are the template as it is now. One comparison covers every release between the two, so run it once when you skip releases.
 
-    A release before 1.30.0 has no file to compare, and `curl` prints `The requested URL returned error: 404`. Use `1.30.0` as `OLD_VERSION`, and read the template's entry in the notes of 1.30.0 for what that release changed.
+    A release before 1.30.0 has no file to compare, and `curl` prints `The requested URL returned error: 404`. Use `1.30.0` as `OLD_VERSION`. For what 1.30.0 itself changed in Signed, read the entry in its notes, and see the change in the file's [history](https://github.com/kurtbruns/kestrel/commits/v1.30.0/shared/email_templates/signed.ts): the commits after the first are the change.
 
 2. In the editor, open **Template** and read the first lines of the custom template. A template that started as a built-in keeps that built-in's comment:
 

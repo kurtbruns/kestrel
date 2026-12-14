@@ -66,7 +66,12 @@ const response = (
       aws_region: "us-east-1",
       notify_from: "Birds Weekly via Kestrel <hello@send.birds.example>",
     },
-    in_use: { sends: [], retry_after: null, identity_fields: ["name", "logo_url"] },
+    in_use: {
+      sends: [],
+      retry_after: null,
+      identity_fields: ["name", "logo_url"],
+      address_printed: false,
+    },
     ...over,
     settings: {
       test_recipients: ["me@b.c"],
@@ -352,7 +357,12 @@ describe("settings view", () => {
         reply: () =>
           response({
             settings: { publication: pub },
-            in_use: { sends: [], retry_after: null, identity_fields: ["name", "address"] },
+            in_use: {
+              sends: [],
+              retry_after: null,
+              identity_fields: ["name", "address"],
+              address_printed: true,
+            },
           }),
       },
     ]);
@@ -360,6 +370,33 @@ describe("settings view", () => {
     expect($("#addrField").hidden).toBe(false);
     expect($<HTMLInputElement>("#setAddress").value).toBe("PO Box 1142");
     expect($("#addrWarn").hidden).toBe(true);
+  });
+
+  it("warns on the address field while the template tests the address in a region without printing it", async () => {
+    await open([
+      {
+        path: "/api/settings",
+        reply: () =>
+          response({
+            settings: {
+              publication: {
+                name: "Field Notes",
+                tagline: "",
+                website: "",
+                address: "PO Box 1142",
+                logo_url: "",
+              },
+            },
+            in_use: {
+              sends: [],
+              retry_after: null,
+              identity_fields: ["name", "address"],
+              address_printed: false,
+            },
+          }),
+      },
+    ]);
+    expect($("#addrWarn").hidden).toBe(false);
   });
 
   it("warns on the address field while the template leaves the address out", async () => {
@@ -853,7 +890,10 @@ describe("settings view", () => {
     await open([
       {
         path: "/api/settings",
-        reply: () => response({ in_use: { sends, retry_after: null, identity_fields: ["name"] } }),
+        reply: () =>
+          response({
+            in_use: { sends, retry_after: null, identity_fields: ["name"], address_printed: false },
+          }),
       },
       {
         method: "PUT",
@@ -894,7 +934,10 @@ describe("settings view", () => {
     await open([
       {
         path: "/api/settings",
-        reply: () => response({ in_use: { sends, retry_after: at, identity_fields: ["name"] } }),
+        reply: () =>
+          response({
+            in_use: { sends, retry_after: at, identity_fields: ["name"], address_printed: false },
+          }),
       },
     ]);
     const wait = ` A scheduled post sends at ${timeAt(at)}. You can save once it has sent.`;

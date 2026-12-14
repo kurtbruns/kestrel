@@ -179,13 +179,14 @@ describe("inUseChip", () => {
 
   it("says nothing is scheduled, or how many posts a change would reach, as a plain label (DESIGN §11)", () => {
     expect(chip(null).textContent?.trim()).toBe("No posts scheduled");
-    expect(chip({ sends: [], retry_after: null, identity_fields: [] }).classList).not.toContain(
-      "inuse",
-    );
+    expect(
+      chip({ sends: [], retry_after: null, identity_fields: [], address_printed: false }).classList,
+    ).not.toContain("inuse");
     const two = chip({
       sends: [ref("a", "A"), ref("b", "B")],
       retry_after: null,
       identity_fields: [],
+      address_printed: false,
     });
     expect(two.textContent).toBe("In use by 2 scheduled posts");
     expect(two.hasAttribute("title")).toBe(false);
@@ -193,6 +194,7 @@ describe("inUseChip", () => {
       sends: [ref("a", "A")],
       retry_after: 1_800_000_000_000,
       identity_fields: [],
+      address_printed: false,
     });
     expect(waiting.textContent).toBe("In use by 1 scheduled post");
     expect(waiting.hasAttribute("title")).toBe(false);
@@ -204,6 +206,7 @@ describe("remakeWait", () => {
     sends: fireAts.map((t, i) => ({ ...ref(`s${i}`, `S${i}`), fire_at: t })),
     retry_after: until,
     identity_fields: [],
+    address_printed: false,
   });
 
   it("names when a post about to send has gone, and that a save can follow (SPEC §9)", () => {

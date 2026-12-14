@@ -23,8 +23,8 @@ import {
   type EmailBranding,
   fillDeliveryTokens,
   fillEmailTemplate,
-  identityFieldsInUse,
   inlineEmailCss,
+  printsAddress,
   type RenderContext,
   SENTTO_SENTINEL,
   UNSUB_SENTINEL,
@@ -171,14 +171,12 @@ export async function render(
   }
 
   // The text part's footer is fixed, not the template's, but it carries the mailing
-  // address exactly when the HTML part does: a set address the template renders (SPEC
-  // §9). Keyed on the template in effect, so the two parts of one email never disagree
-  // and the re-make guard, which watches the identity fields the template renders,
-  // already covers the text part too.
+  // address exactly when the HTML part does: a set address the template prints, outside
+  // any region this publication's values leave out (SPEC §9). Keyed on the template in
+  // effect, so the two parts of one email never disagree, and the re-make guard, which
+  // watches every identity field the template prints or tests, covers the text part too.
   const address =
-    branding.address !== "" && identityFieldsInUse(template).includes("address")
-      ? [branding.address]
-      : [];
+    branding.address !== "" && printsAddress(template, branding) ? [branding.address] : [];
   const text = [
     contentText,
     "",

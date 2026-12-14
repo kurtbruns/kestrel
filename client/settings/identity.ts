@@ -137,7 +137,7 @@ export function mountIdentity(
   // --- the optional address: the Add row or the open field, and the field's warning,
   // shown while an address is set and the template leaves it out.
   let addressOpen = Boolean(state.address);
-  const templatePrintsAddress = (page.data.in_use.identity_fields || []).includes("address");
+  const templatePrintsAddress = page.data.in_use.address_printed;
   const addrAdd = $("#addrAdd", root);
   const addrField = $("#addrField", root);
   const addrWarn = $("#addrWarn", root);

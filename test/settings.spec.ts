@@ -64,6 +64,7 @@ async function getSettings() {
           reassurance: string;
         };
       };
+      in_use: { identity_fields: string[]; address_printed: boolean };
       deployment: Record<string, unknown>;
     },
   };
@@ -730,6 +731,31 @@ describe("email template (wired to the render path)", () => {
       expect(res.status).toBe(200);
       expect(await warningsOf(res)).toEqual([expect.stringMatching(notPrinted)]);
       expect((await getSettings()).body.settings.publication.address).toBe(ADDRESS);
+    });
+
+    it("warns when the template only tests the address in a region, and reads as not printing it", async () => {
+      await putSettings({ publication: { address: ADDRESS } });
+      const testsAddress = withUnsub(
+        '<a href="{{ .Email.ViewInBrowserURL }}">View</a>{{ if .Publication.Address }}<p>By post too</p>{{ end }}',
+      );
+      const res = await putSettings({ email_template: testsAddress });
+      expect(res.status).toBe(200);
+      expect(await warningsOf(res)).toEqual([expect.stringMatching(notPrinted)]);
+      const inUse = (await getSettings()).body.in_use;
+      // A change to the address still re-makes, since it adds or removes the region.
+      expect(inUse.identity_fields).toEqual(["address"]);
+      expect(inUse.address_printed).toBe(false);
+    });
+
+    it("reads a template that prints the address inside the address's own region as printing it, set or not", async () => {
+      const guarded = withUnsub(
+        '<a href="{{ .Email.ViewInBrowserURL }}">View</a>{{ if .Publication.Address }}<p>{{ .Publication.Address }}</p>{{ end }}',
+      );
+      expect(await warningsOf(await putSettings({ email_template: guarded }))).toEqual([]);
+      expect((await getSettings()).body.in_use.address_printed).toBe(true);
+      expect(await warningsOf(await putSettings({ publication: { address: ADDRESS } }))).toEqual(
+        [],
+      );
     });
 
     it("says nothing when the address is blank or the template prints it", async () => {

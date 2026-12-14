@@ -976,7 +976,7 @@ const SETTINGS_FIELDS: ReferenceField[] = [
     name: "in_use",
     type: "object",
     description:
-      "What a template or identity save would re-make: `sends`, every scheduled send as its send view, soonest first; `retry_after`, when a save stops being refused for the minimum lead (null when none is inside it); and `identity_fields`, the identity fields the template renders, the only ones whose change reaches the email.",
+      "What a template or identity save would re-make: `sends`, every scheduled send as its send view, soonest first; `retry_after`, when a save stops being refused for the minimum lead (null when none is inside it); `identity_fields`, the identity fields the template shows or tests in a region, the only ones whose change reaches the email; and `address_printed`, whether the template prints the mailing address when one is set, which testing it in a region is not.",
   },
   {
     name: "notification_status",
@@ -1239,6 +1239,7 @@ export const OBJECTS: Record<ObjectKey, Omit<ReferenceObject, "key">> = {
         sends: [sendBrief({ fire_at: 1768467600000 })],
         retry_after: null,
         identity_fields: ["name", "tagline", "logo_url", "address"],
+        address_printed: true,
       },
       notification_status: { last_sent: null, last_failure: null },
     } satisfies Abridged<SettingsResponse>,
