@@ -17,21 +17,40 @@ Sections from 1.29.0 down are longer and are not the model. The Upgrading block 
 
 ### Added
 
-- An email template can leave out a part while a publication value isn't set: `{{ if .Publication.Logo }} … {{ end }}`, or `.Publication.Name`, `.Publication.Tagline`, `.Publication.LogoURL`, or `.Publication.Address` as the condition (SPEC §9).
-- The API can read the built-in email templates without switching to one, at `GET /api/settings/template/built-ins`. Claude can now show you a built-in, or start a custom template from it, while your own template stays as it is.
 - `npx kestrel import <file>` brings in a list in Kestrel's import format of any size, as several imports under one approval, and resumes if it stops partway; `--dry-run` only plans (SPEC §7). Without a terminal it imports only when given back the code it printed with the plan, as `--approve <code>`.
 
 ### Changed
 
 - An import refused as `too_many_rows` or `body_too_large` now names `npx kestrel import` as the way to bring in the whole file.
 - The migrate-list skill in your instance's Claude files (`skills/migrate-list/SKILL.md`) plans and imports with `kestrel import`, so a long list takes one approval and attestation, where each piece took its own. It also compares the rows that won't be confirmed by script, never in the conversation. The change bears on safety: the attestation is now asked once for the whole list.
-- The built-in Signed template links the sign-off's logo and publication name to the publication's home page, and its footer sits a little lower. It changes the sign-off's two cells and the `.signoff .name a` and `.footer` rules in `shared/email_templates/signed.ts`. A custom template is unchanged.
+
+### Fixed
+
+- Committing an import no longer gets slower as the list gets longer. Importing 10,000 rows into a list of 60,000 took over a minute.
+
+## [1.30.0] - 2026-12-14
+
+**Upgrading from 1.29.0.** Follow [Upgrade to a new release](https://github.com/kurtbruns/kestrel/blob/v1.30.0/docs/guides/upgrade.md).
+
+- **Migrations:** none.
+- **Settings:** none.
+- **Claude context:** `skills/upgrade/SKILL.md` and `CLAUDE.md`. Neither change bears on safety.
+- **Entries with an action:** none.
+- **The upgrade skill:** Claude runs this upgrade on the skill you already have, so the changed `skills/upgrade/SKILL.md` first applies at your next upgrade. You miss nothing: the upgrade guide is read from 1.30.0 as soon as it is installed, and it has the same steps.
+
+### Added
+
+- An email template can leave out a part while a publication value isn't set: `{{ if .Publication.Logo }} … {{ end }}`, or `.Publication.Name`, `.Publication.Tagline`, `.Publication.LogoURL`, or `.Publication.Address` as the condition (SPEC §9).
+- The API can read the built-in email templates without switching to one, at `GET /api/settings/template/built-ins`. Claude can now show you a built-in, or start a custom template from it, while your own template stays as it is.
+
+### Changed
+
+- The built-in Signed template links the sign-off's logo and publication name to the publication's home page, and its footer sits a little lower. It changes the sign-off's two cells and the `.signoff .name a` and `.footer` rules in [`shared/email_templates/signed.ts`](https://github.com/kurtbruns/kestrel/blob/v1.30.0/shared/email_templates/signed.ts). A custom template is unchanged.
 - The upgrade guide and the upgrade skill in your instance's Claude files (`skills/upgrade/SKILL.md`) read each **Action** line under an entry, where a release now says what to do. When a release changes a built-in email template, they compare that template's file between the two releases and show the difference, which the notes no longer carry as markup. Bringing it into a custom template is supported for one that started as the built-in (SPEC §9). `CLAUDE.md` there says a save re-makes scheduled sends for an identity field the template shows or tests in a region. Neither change bears on safety.
 
 ### Fixed
 
 - An image that is a link keeps its alt text in an email's plain-text part and in the inbox preview text, as `[alt] (address)`. It had shown as the address alone.
-- Committing an import no longer gets slower as the list gets longer. Importing 10,000 rows into a list of 60,000 took over a minute.
 - The hidden inbox preview text at the top of each email is now also hidden by Outlook for Windows' own rule (`mso-hide:all`), so classic Outlook doesn't show it in the email's body.
 - A post's web version in the editor, and the **Post page** preview in **Settings → Reader pages**, show the whole page. Since 1.29.0 the bottom 60px were cut off, the height of the bar across the top of a post's page, which hid the page's footer.
 
@@ -1076,7 +1095,8 @@ The first tagged release: a self-contained newsletter app on a Cloudflare Worker
 - A build-version stamp: every instance reports its version, commit, and build time, read-only in the editor and at `GET /api/version`.
 - This changelog and a semantic-versioning release process.
 
-[Unreleased]: https://github.com/kurtbruns/kestrel/compare/v1.29.0...HEAD
+[Unreleased]: https://github.com/kurtbruns/kestrel/compare/v1.30.0...HEAD
+[1.30.0]: https://github.com/kurtbruns/kestrel/releases/tag/v1.30.0
 [1.29.0]: https://github.com/kurtbruns/kestrel/releases/tag/v1.29.0
 [1.28.0]: https://github.com/kurtbruns/kestrel/releases/tag/v1.28.0
 [1.27.0]: https://github.com/kurtbruns/kestrel/releases/tag/v1.27.0
