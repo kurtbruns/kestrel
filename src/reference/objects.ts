@@ -976,7 +976,7 @@ const SETTINGS_FIELDS: ReferenceField[] = [
     name: "in_use",
     type: "object",
     description:
-      "What a template or identity save would re-make: `sends`, every scheduled send as its send view, soonest first; `retry_after`, when a save stops being refused for the minimum lead (null when none is inside it); and `identity_fields`, the identity fields the template renders, the only ones whose change reaches the email.",
+      "What a template or identity save would re-make: `sends`, every scheduled send as its send view, soonest first; `retry_after`, when a save stops being refused for the minimum lead (null when none is inside it); and `identity_fields`, the identity fields the template shows or tests in a region, the only ones whose change reaches the email.",
   },
   {
     name: "notification_status",

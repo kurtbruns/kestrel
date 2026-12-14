@@ -22,9 +22,8 @@ Sections from 1.29.0 down are longer and are not the model. The Upgrading block 
 
 ### Changed
 
-- The upgrade guide and the upgrade skill in your instance's Claude files (`skills/upgrade/SKILL.md`) read each **Action** line under an entry, since that is where a release now says what to do. The change doesn't bear on safety.
 - The built-in Signed template links the sign-off's logo and publication name to the publication's home page, and its footer sits a little lower. It changes the sign-off's two cells and the `.signoff .name a` and `.footer` rules in `shared/email_templates/signed.ts`. A custom template is unchanged.
-- When a release changes a built-in email template, its notes no longer carry the markup: the upgrade guide and the upgrade skill (`skills/upgrade/SKILL.md`) compare that template's file between the two releases and show the difference. Bringing it into a custom template is supported for one that started as the built-in (SPEC §9). The change doesn't bear on safety.
+- The upgrade guide and the upgrade skill in your instance's Claude files (`skills/upgrade/SKILL.md`) read each **Action** line under an entry, where a release now says what to do. When a release changes a built-in email template, they compare that template's file between the two releases and show the difference, which the notes no longer carry as markup. Bringing it into a custom template is supported for one that started as the built-in (SPEC §9). `CLAUDE.md` there says a save re-makes scheduled sends for an identity field the template shows or tests in a region. Neither change bears on safety.
 
 ### Fixed
 

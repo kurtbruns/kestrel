@@ -9,6 +9,7 @@
 
 import { archivePostUrl, unlistedPostUrl } from "../../shared/archive_url";
 import { emailLogoHtml } from "../../shared/email_logo";
+import { carriesAddressPlaceholder, resolveRegions } from "../../shared/template_regions";
 import type { ImageRow } from "../db/images";
 import type { PostRow, RevisionRow } from "../db/posts";
 import type { Config } from "../env";
@@ -23,7 +24,6 @@ import {
   type EmailBranding,
   fillDeliveryTokens,
   fillEmailTemplate,
-  identityFieldsInUse,
   inlineEmailCss,
   type RenderContext,
   SENTTO_SENTINEL,
@@ -171,12 +171,13 @@ export async function render(
   }
 
   // The text part's footer is fixed, not the template's, but it carries the mailing
-  // address exactly when the HTML part does: a set address the template renders (SPEC
-  // §9). Keyed on the template in effect, so the two parts of one email never disagree
-  // and the re-make guard, which watches the identity fields the template renders,
-  // already covers the text part too.
+  // address exactly when the HTML part does: a set address whose placeholder is still there
+  // once the regions are resolved as the HTML part resolves them (SPEC §9). Keyed on the template in
+  // effect, so the two parts of one email never disagree, and the re-make guard, which
+  // watches every identity field the template prints or tests, covers the text part too.
   const address =
-    branding.address !== "" && identityFieldsInUse(template).includes("address")
+    branding.address !== "" &&
+    carriesAddressPlaceholder(resolveRegions(template, (variable) => context[variable] !== ""))
       ? [branding.address]
       : [];
   const text = [

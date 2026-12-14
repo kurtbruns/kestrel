@@ -362,9 +362,26 @@ describe("settings view", () => {
     expect($("#addrWarn").hidden).toBe(true);
   });
 
+  it("warns on the address field while the template only tests the address in a region", async () => {
+    const testsAddress = `<html><body>{{ .Post.Body }}{{ if .Publication.Address }}<p>By post too</p>{{ end }}<a href="{{ .Email.UnsubscribeURL }}">Unsubscribe</a></body></html>`;
+    await open([
+      {
+        path: "/api/settings",
+        reply: () => response({ settings: customTemplate(testsAddress) }),
+      },
+    ]);
+    $("#addrAddBtn").click();
+    typeInto($<HTMLInputElement>("#setAddress"), "PO Box 1142");
+    expect($("#addrWarn").hidden).toBe(false);
+  });
+
   it("warns on the address field while the template leaves the address out", async () => {
-    // The fixture's template renders the name and logo, not the address.
-    await open();
+    await open([
+      {
+        path: "/api/settings",
+        reply: () => response({ settings: customTemplate() }),
+      },
+    ]);
     $("#addrAddBtn").click();
     typeInto($<HTMLInputElement>("#setAddress"), "PO Box 1142");
     expect($("#addrWarn").hidden).toBe(false);
